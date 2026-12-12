@@ -232,13 +232,12 @@
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-variant-numeric: tabular-nums; }
   .stats div span { display: block; color: var(--muted); font-size: 12px; }
   .error { color: #fca5a5; font-size: 13px; }
-  /* Tarjeta US100 de Pepperstone: solo precio, con el widget gratuito de TradingView */
-  .tv-widget { height: 196px; margin: -4px -6px 0; }
-  .tv-widget .tradingview-widget-container, .tv-widget .tradingview-widget-container__widget { height: 100%; }
-  .tv-note { font-size: 12px; color: var(--muted); line-height: 1.45; }
-  .tv-link { margin-top: auto; display: block; text-align: center; font-size: 14px; font-weight: 600; color: var(--text);
-             text-decoration: none; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
-  .tv-link:hover { border-color: var(--muted); }
+  /* Tarjeta con datos de tu MT5: de dónde y de cuándo son los datos */
+  .src-note { font-size: 12px; color: var(--muted); line-height: 1.45; display: flex; align-items: center; gap: 6px; }
+  .src-note::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--up); flex: none; }
+  .src-note.wait::before { background: var(--muted); }
+  .src-note.stale { color: #fcd34d; }
+  .src-note.stale::before { background: #fbbf24; }
   .result { border-top: 1px solid var(--line); padding-top: 14px; display: none; }
   .result.show { display: block; }
   .verdict { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
@@ -566,18 +565,17 @@
 // Para añadir activos, copia una línea y cambia el símbolo.
 //  - source 'twelve'  -> datos de Twelve Data (necesita clave)
 //  - source 'binance' -> datos públicos de Binance (cripto, sin clave)
+//  - source 'mt5'     -> velas de tu MetaTrader 5, publicadas por tools/mt5_puente.py
 const ASSETS = [
   { id: 'nasdaq', name: 'Nasdaq 100', detail: 'ETF QQQ (replica el Nasdaq 100)', source: 'twelve',  symbol: 'QQQ',
     sparkSession: true },           // minigráfico: solo la última sesión (cotiza en horario de Wall Street)
+  { id: 'us100',  name: 'US100',      detail: 'CFD del Nasdaq 100 · tu MT5 (FTMO)', source: 'mt5', symbol: 'US100.cash',
+    file: 'us100.json' },           // velas que publica tools/mt5_puente.py desde tu MetaTrader 5
   { id: 'gold',   name: 'Oro',        detail: 'XAU/USD · onza en dólares',       source: 'twelve',  symbol: 'XAU/USD',
     st: { atr: 16, mult: 3.0 } },   // Supertrend XAU: ATR 16 (como Supertrend_XAU en MT5)
   { id: 'btc',    name: 'Bitcoin',    detail: 'BTC/USDT · Binance',              source: 'binance', symbol: 'BTCUSDT' },
   { id: 'btceur', name: 'Bitcoin (EUR)', detail: 'BTC/EUR · Binance · en euros', source: 'binance', symbol: 'BTCEUR' },
 ];
-
-// Tarjeta extra, solo de precio: el CFD del Nasdaq 100 de Pepperstone, igual que en tu TradingView.
-// No hay datos gratuitos de este CFD para calcular señales, así que se muestra con el widget oficial de TradingView.
-const TV_CARD = { id: 'us100', name: 'US100', detail: 'CFD del Nasdaq 100 · Pepperstone', symbol: 'PEPPERSTONE:NAS100', after: 'nasdaq' };
 
 // Configuración de tus indicadores (la misma que en MetaTrader 5).
 // Un activo puede tener su propia configuración con 'ut' o 'st' (ver el oro).
@@ -595,6 +593,9 @@ const INTERVALS = {
 
 const TWELVE  = 'https://api.twelvedata.com';
 const BINANCE = 'https://data-api.binance.vision';
+// Rama del repositorio donde el puente de tu ordenador deja las velas de MT5 (cada 5 minutos)
+const MT5_URL = 'https://raw.githubusercontent.com/rekis89/itraidingpanel/datos-mt5/';
+const MT5_STALE_MIN = 40;   // sin datos nuevos en este tiempo -> el puente está parado (ordenador o MT5 apagado)
 const AUTO_REFRESH_MIN = 5;
 
 // ===================== UTILIDADES =====================
@@ -648,7 +649,44 @@ function twelveUrl(path, params) {
 }
 
 // ===================== DATOS =====================
+// ---- Datos de tu MT5: un solo archivo con todas las temporalidades ----
+const mt5Mem = {};
+async function mt5Data(a) {
+  const m = mt5Mem[a.id];
+  if (m && Date.now() - m.at < 60000) return m.data;
+  if (m && m.p) return m.p;
+  const p = fetch(`${MT5_URL}${a.file}?m=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' })
+    .then(r => { if (!r.ok) throw new Error('No se han podido leer los datos de tu MT5 (' + r.status + ').'); return r.json(); })
+    .then(data => { mt5Mem[a.id] = { at: Date.now(), data }; return data; })
+    .finally(() => { if (mt5Mem[a.id] && mt5Mem[a.id].p) delete mt5Mem[a.id].p; });
+  mt5Mem[a.id] = { ...(m || {}), at: m ? m.at : 0, p };
+  return p;
+}
+// ¿Siguen llegando datos del puente? (si no, el semáforo los atenúa y no avisa con ellos)
+function mt5Status(a) {
+  const m = mt5Mem[a.id], d = m && m.data;
+  if (!d) return null;
+  const v5 = d.velas['5m'] || [], last = v5[v5.length - 1];
+  const ageMin = (Date.now() / 1000 - d.actualizado) / 60;
+  const barAgeMin = last ? (Date.now() / 1000 - (last[0] + 300)) / 60 : Infinity;
+  // Con el mercado abierto (desde hace un rato) debería haber una vela de 5 min nueva cada 5 min
+  const noBars = barAgeMin > 25 && cfdIsOpen(evNow()) && cfdIsOpen(new Date(evNow().getTime() - 25 * 60000));
+  return { ageMin, barTime: last ? last[0] + 300 : null, stale: ageMin > MT5_STALE_MIN || noBars, noBars };
+}
+const isStale = (a) => a.source === 'mt5' && !!(mt5Status(a) || {}).stale;
+
 async function fetchQuote(a) {
+  if (a.source === 'mt5') {
+    const d = await mt5Data(a), v5 = d.velas['5m'] || [];
+    if (!v5.length) throw new Error('El archivo de tu MT5 no trae velas.');
+    const off = (d.desfase_servidor_h || 0) * 3600, last = v5[v5.length - 1];
+    const dayStart = last[0] - ((last[0] + off) % 86400);   // el día de MT5 empieza a las 0:00 hora del servidor
+    const today = v5.filter(r => r[0] >= dayStart), before = v5.filter(r => r[0] < dayStart);
+    const prevClose = before.length ? before[before.length - 1][4] : today[0][1];
+    return { price: last[4], changePct: (last[4] / prevClose - 1) * 100, open: today[0][1],
+             high: Math.max(...today.map(r => r[2])), low: Math.min(...today.map(r => r[3])),
+             marketOpen: cfdIsOpen(evNow()), period: 'hoy' };
+  }
   if (a.source === 'binance') {
     const d = await getJSON(`${BINANCE}/api/v3/ticker/24hr?symbol=${a.symbol}`);
     return { price: +d.lastPrice, changePct: +d.priceChangePercent, open: +d.openPrice,
@@ -666,6 +704,7 @@ const candleMem = new Map(), candleInflight = new Map();
 const REFRESH_STEP_MIN = {   // cada cuántos minutos puede haber una vela nueva
   twelve:  { '5m': 5, '15m': 15, '1h': 30, '4h': 30, '1d': 60, '1w': 360 },
   binance: { '5m': 5, '15m': 15, '1h': 60, '4h': 60, '1d': 60, '1w': 60 },
+  mt5:     { '5m': 5, '15m': 5, '1h': 5, '4h': 5, '1d': 5, '1w': 5 },   // el puente publica cada 5 min
 };
 function candleExpiry(a, interval) {
   const step = (a.source === 'twelve' && marketOpen[a.id] === false) ? 60 : REFRESH_STEP_MIN[a.source][interval];
@@ -696,7 +735,13 @@ async function fetchCandles(a, interval) {
 // aún se está formando, se descarta.
 async function downloadCandles(a, interval, size = 300) {
   let rows, forming;
-  if (a.source === 'binance') {
+  if (a.source === 'mt5') {
+    const d = await mt5Data(a), v = (d.velas[interval] || []).slice(-size);
+    if (!v.length) throw new Error('No hay velas de MT5 en esta temporalidad.');
+    // hora universal -> hora local, igual que con Binance (el puente ya solo manda velas cerradas)
+    rows = v.map(k => ({ t: k[0] - new Date(k[0] * 1000).getTimezoneOffset() * 60, o: k[1], h: k[2], l: k[3], c: k[4] }));
+    forming = false;
+  } else if (a.source === 'binance') {
     const d = await getJSON(`${BINANCE}/api/v3/klines?symbol=${a.symbol}&interval=${INTERVALS[interval].binance}&limit=${size}`);
     // hora de apertura en segundos, desplazada a la hora local para que el gráfico la muestre así
     rows = d.map(k => ({ t: k[0] / 1000 - new Date(k[0]).getTimezoneOffset() * 60, o: +k[1], h: +k[2], l: +k[3], c: +k[4] }));
@@ -976,48 +1021,17 @@ function btHtml(stats, interval, verdict) {
 const VERDICT_TEXT = { buy: 'COMPRA', sell: 'VENTA', neutral: 'NEUTRAL' };
 const ICON = { 1: '▲', '-1': '▼', 0: '●' };
 
-function tvCardHtml(c) {
-  return `
-    <section class="card" id="card-${c.id}">
-      <div class="card-head">
-        <div><h2>${c.name}</h2><div class="muted">${c.detail}</div></div>
-        <span class="badge" id="badge-${c.id}" title="Horario aproximado: de domingo a medianoche a viernes a las 23:00 (hora de España), con una pausa diaria de 23:00 a 0:00">—</span>
-      </div>
-      <div class="tv-widget" id="tv-${c.id}"></div>
-      <div class="tv-note">El mismo precio que ves en TradingView. Es solo informativo: las señales y el análisis del Nasdaq se calculan con QQQ (la tarjeta anterior).</div>
-      <a class="tv-link" href="https://es.tradingview.com/chart/?symbol=${encodeURIComponent(c.symbol)}" target="_blank" rel="noopener">Abrir en TradingView ↗</a>
-    </section>`;
-}
-function mountTvWidget(c) {   // widget "mini symbol overview" de TradingView (gratuito)
-  const box = $('tv-' + c.id);
-  box.innerHTML = '<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div>';
-  const sc = document.createElement('script');
-  sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js';
-  sc.async = true;
-  sc.textContent = JSON.stringify({ symbol: c.symbol, width: '100%', height: '100%', locale: 'es', dateRange: '1D',
-    colorTheme: 'dark', isTransparent: true, autosize: true, trendLineColor: '#38bdf8',
-    underLineColor: 'rgba(56, 189, 248, 0.22)', underLineBottomColor: 'rgba(56, 189, 248, 0)' });
-  box.firstChild.appendChild(sc);
-}
 function cfdIsOpen(date) {   // los CFD de índices de EE. UU. siguen el horario de los futuros (hora de Nueva York)
   const t = tzParts(date, 'America/New_York');
   const wd = new Date(Date.UTC(t.y, t.m - 1, t.d)).getUTCDay();
   return (wd >= 1 && wd <= 4 && t.h !== 17) || (wd === 5 && t.h < 17) || (wd === 0 && t.h >= 18);
 }
-function updateCfdBadge() {
-  const badge = $('badge-' + TV_CARD.id);
-  if (!badge) return;
-  const open = cfdIsOpen(evNow());
-  badge.textContent = open ? 'Mercado abierto' : 'Mercado cerrado';
-  badge.className = 'badge ' + (open ? 'open' : 'closed');
-}
-
 function renderCards() {
   $('grid').innerHTML = ASSETS.map(a => `
     <section class="card" id="card-${a.id}">
       <div class="card-head">
         <div><h2>${a.name}</h2><div class="muted">${a.detail}</div></div>
-        <span class="badge" id="badge-${a.id}">—</span>
+        <span class="badge" id="badge-${a.id}"${a.source === 'mt5' ? ' title="Horario aproximado: de domingo a medianoche a viernes a las 23:00 (hora de España), con una pausa diaria de 23:00 a 0:00"' : ''}>—</span>
       </div>
       <div class="price-row">
         <div class="price-box"><span class="price" id="price-${a.id}">—</span><wbr><span class="change" id="chg-${a.id}"></span></div>
@@ -1028,12 +1042,11 @@ function renderCards() {
         <div><span>Máximo</span><b id="high-${a.id}">—</b></div>
         <div><span>Mínimo</span><b id="low-${a.id}">—</b></div>
       </div>
+      ${a.source === 'mt5' ? `<div class="src-note wait" id="note-${a.id}">Leyendo los datos de tu MT5…</div>` : ''}
       <div class="error" id="err-${a.id}"></div>
       <button class="primary" data-analyze="${a.id}">Analizar</button>
       <div class="result" id="res-${a.id}"></div>
-    </section>` + (a.id === TV_CARD.after ? tvCardHtml(TV_CARD) : '')).join('');
-  mountTvWidget(TV_CARD);
-  updateCfdBadge();
+    </section>`).join('');
   document.querySelectorAll('[data-analyze]').forEach(b =>
     b.addEventListener('click', () => runAnalysis(ASSETS.find(a => a.id === b.dataset.analyze), b)));
 }
@@ -1063,9 +1076,33 @@ async function loadQuote(a) {
     const badge = $('badge-' + a.id);
     badge.textContent = a.source === 'binance' ? 'Abierto 24/7' : q.marketOpen ? 'Mercado abierto' : 'Mercado cerrado';
     badge.className = 'badge ' + (q.marketOpen ? 'open' : 'closed');
+    if (a.source === 'mt5') paintMt5Note(a);
   } catch (e) {
     err.textContent = e.message;
+    if (a.source === 'mt5') paintMt5Note(a, e.message);
   }
+}
+
+function paintMt5Note(a, error) {
+  const el = $('note-' + a.id), st = mt5Status(a);
+  if (!el) return;
+  const hm = (t) => {   // "22:50", o "vie 22:50" si no es de hoy
+    const d = new Date(t * 1000), h = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    return d.toDateString() === new Date().toDateString() ? h : d.toLocaleDateString('es-ES', { weekday: 'short' }) + ' ' + h;
+  };
+  const hace = (min) => min < 1.5 ? 'hace un momento' : min < 90 ? `hace ${Math.round(min)} min` : `hace ${fmt(min / 60, 0)} h`;
+  if (!st) { el.className = 'src-note stale'; el.textContent = error || 'Sin datos de tu MT5.'; return; }
+  const when = st.barTime ? `última vela de 5 min: ${hm(st.barTime)}` : 'sin velas';
+  if (st.stale) {
+    el.className = 'src-note stale';
+    el.textContent = st.noBars
+      ? `Tu MT5 no recibe velas nuevas (${when}). ¿Está conectado a FTMO?`
+      : `El puente de MT5 no envía datos desde ${hace(st.ageMin)}. ¿Está apagado el ordenador o MT5? Se muestran los últimos datos recibidos.`;
+  } else {
+    el.className = 'src-note';
+    el.textContent = `Datos de tu MT5 (FTMO) · ${when} · recibidos ${hace(st.ageMin)}`;
+  }
+  el.title = 'El puente de tu ordenador publica las velas cada 5 minutos; pueden tardar unos minutos más en llegar.';
 }
 
 let lastRefresh = 0;
@@ -1084,7 +1121,7 @@ async function runAnalysis(a, btn) {
   try {
     const candles = await fetchCandles(a, interval);
     const r = analyze(candles, a);
-    if (MX_TF.includes(interval)) mxSet(a, interval, r);   // el semáforo se entera también
+    if (MX_TF.includes(interval)) mxSet(a, interval, r, isStale(a));   // el semáforo se entera también
     err.textContent = '';
     const label = INTERVALS[interval].label;
     res.innerHTML = `
@@ -1248,7 +1285,7 @@ async function refreshMatrix() {
     const order = [...ASSETS].sort((x, y) => (x.source === 'binance' ? -1 : 0) - (y.source === 'binance' ? -1 : 0));   // bitcoin primero (sin límites)
     for (const a of order) for (const tf of MX_TF) {
       try {
-        mxSet(a, tf, analyze(await fetchCandles(a, tf), a));
+        mxSet(a, tf, analyze(await fetchCandles(a, tf), a), isStale(a));
         if (tf === '15m') renderSpark(a);
       } catch (e) {
         const k = `${a.id}|${tf}`;
@@ -2193,7 +2230,6 @@ setInterval(() => { if (!document.hidden) refreshAll(); }, AUTO_REFRESH_MIN * 60
 setInterval(() => { if (!document.hidden) ASSETS.filter(a => a.source === 'binance').forEach(loadQuote); }, 10000);   // bitcoin casi en vivo
 setInterval(refreshMatrix, 60 * 1000);
 setInterval(updateSessions, 30 * 1000);
-setInterval(updateCfdBadge, 30 * 1000);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   if (Date.now() - lastRefresh > AUTO_REFRESH_MIN * 60 * 1000) refreshAll();
