@@ -52,6 +52,8 @@
   ul.checks li { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: baseline; }
   ul.checks b { font-weight: 600; }
   .val { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--accent);
+         border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); border-radius: 4px; padding: 0 4px; margin-left: 4px; }
   footer { max-width: 1100px; margin: 0 auto; padding: 0 24px 32px; color: var(--muted); font-size: 12px; line-height: 1.5; }
 </style>
 </head>
@@ -89,7 +91,7 @@
 </main>
 
 <footer>
-  Las señales se calculan automáticamente con indicadores técnicos (RSI, MACD y medias móviles exponenciales).
+  Las señales se calculan automáticamente sobre velas cerradas con indicadores técnicos (UT Bot v4, Supertrend, RSI, MACD y medias móviles exponenciales).
   Son orientativas, no son asesoramiento financiero y no tienen en cuenta noticias ni tu situación personal.
   Los datos de los planes gratuitos pueden llevar algo de retraso.
 </footer>
@@ -101,9 +103,15 @@
 //  - source 'binance' -> datos públicos de Binance (cripto, sin clave)
 const ASSETS = [
   { id: 'nasdaq', name: 'Nasdaq 100', detail: 'ETF QQQ (replica el Nasdaq 100)', source: 'twelve',  symbol: 'QQQ' },
-  { id: 'gold',   name: 'Oro',        detail: 'XAU/USD · onza en dólares',       source: 'twelve',  symbol: 'XAU/USD' },
+  { id: 'gold',   name: 'Oro',        detail: 'XAU/USD · onza en dólares',       source: 'twelve',  symbol: 'XAU/USD',
+    st: { atr: 16, mult: 3.0 } },   // Supertrend XAU: ATR 16 (como Supertrend_XAU en MT5)
   { id: 'btc',    name: 'Bitcoin',    detail: 'BTC/USDT · Binance',              source: 'binance', symbol: 'BTCUSDT' },
 ];
+
+// Configuración de tus indicadores (la misma que en MetaTrader 5).
+// Un activo puede tener su propia configuración con 'ut' o 'st' (ver el oro).
+const UT_DEFAULT = { key: 3.5, atr: 12 };    // UT Bot v4: KeyValue 3.5, ATR 12 (RMA), cierre normal (sin Heikin Ashi)
+const ST_DEFAULT = { atr: 10, mult: 3.0 };   // Supertrend: ATR 10 (RMA), multiplicador 3, fuente hl2
 
 const INTERVALS = {
   '1h': { twelve: '1h',   binance: '1h' },
@@ -117,6 +125,7 @@ const AUTO_REFRESH_MIN = 5;
 
 // ===================== UTILIDADES =====================
 const $ = (id) => document.getElementById(id);
+const marketOpen = {};   // estado del mercado por activo (lo rellena loadQuote)
 const getKey = () => localStorage.getItem('td_key') || '';
 const fmt = (n, d = 2) => Number(n).toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
 
@@ -153,13 +162,21 @@ async function fetchQuote(a) {
            high: +d.high, low: +d.low, marketOpen: !!d.is_market_open, period: 'hoy' };
 }
 
-async function fetchCloses(a, interval) {
+// Devuelve velas CERRADAS (como tus indicadores en MT5): si la última vela
+// aún se está formando, se descarta.
+async function fetchCandles(a, interval) {
+  let rows, forming;
   if (a.source === 'binance') {
     const d = await getJSON(`${BINANCE}/api/v3/klines?symbol=${a.symbol}&interval=${INTERVALS[interval].binance}&limit=300`);
-    return d.map(k => +k[4]);
+    rows = d.map(k => ({ o: +k[1], h: +k[2], l: +k[3], c: +k[4] }));
+    forming = +d[d.length - 1][6] > Date.now();          // hora de cierre aún no alcanzada
+  } else {
+    const d = await getJSON(twelveUrl('time_series', { symbol: a.symbol, interval: INTERVALS[interval].twelve, outputsize: 300 }));
+    rows = d.values.reverse().map(v => ({ o: +v.open, h: +v.high, l: +v.low, c: +v.close })); // de más antiguo a más reciente
+    forming = marketOpen[a.id] !== false;                 // con el mercado abierto, la última vela está en curso
   }
-  const d = await getJSON(twelveUrl('time_series', { symbol: a.symbol, interval: INTERVALS[interval].twelve, outputsize: 300 }));
-  return d.values.map(v => +v.close).reverse(); // de más antiguo a más reciente
+  if (forming) rows.pop();
+  return { o: rows.map(r => r.o), h: rows.map(r => r.h), l: rows.map(r => r.l), c: rows.map(r => r.c) };
 }
 
 // ===================== INDICADORES =====================
@@ -198,18 +215,96 @@ function macd(values) {
   return { hist: line[n] - sig[n], prevHist: line[n - 1] - sig[n - 1] };
 }
 
+// ATR con media RMA de Wilder (igual que atr() de TradingView)
+function atrRma(h, l, c, n) {
+  const tr = h.map((_, i) => i === 0 ? h[0] - l[0]
+    : Math.max(h[i] - l[i], Math.abs(h[i] - c[i - 1]), Math.abs(l[i] - c[i - 1])));
+  const out = new Array(tr.length).fill(null);
+  let prev = null;
+  for (let i = n - 1; i < tr.length; i++) {
+    prev = (i === n - 1) ? tr.slice(0, n).reduce((s, x) => s + x, 0) / n : (prev * (n - 1) + tr[i]) / n;
+    out[i] = prev;
+  }
+  return out;
+}
+
+// UT Bot Alerts (Pine v4): trailing stop de ATR sobre el cierre
+function utBot(cd, key, n) {
+  const atr = atrRma(cd.h, cd.l, cd.c, n), src = cd.c;
+  const trail = new Array(src.length).fill(null);
+  let lastSignalIdx = -1, lastSignal = 0;
+  for (let i = 1; i < src.length; i++) {
+    if (atr[i] === null) continue;
+    const loss = key * atr[i], prev = trail[i - 1] ?? 0, s = src[i], s1 = src[i - 1];
+    let t;
+    if (s > prev && s1 > prev)      t = Math.max(prev, s - loss);
+    else if (s < prev && s1 < prev) t = Math.min(prev, s + loss);
+    else                            t = s > prev ? s - loss : s + loss;
+    trail[i] = t;
+    if (trail[i - 1] !== null) {
+      if (s > t && s1 <= trail[i - 1])      { lastSignal = 1;  lastSignalIdx = i; }  // cruce al alza = BUY
+      else if (s < t && s1 >= trail[i - 1]) { lastSignal = -1; lastSignalIdx = i; }  // cruce a la baja = SELL
+    }
+  }
+  const last = src.length - 1;
+  return { trail: trail[last], trend: src[last] > trail[last] ? 1 : src[last] < trail[last] ? -1 : 0,
+           lastSignal, barsSince: lastSignalIdx < 0 ? null : last - lastSignalIdx };
+}
+
+// Supertrend (versión clásica de TradingView, fuente hl2)
+function superTrend(cd, n, mult) {
+  const atr = atrRma(cd.h, cd.l, cd.c, n);
+  let up = null, dn = null, trend = 1, flipIdx = -1;
+  for (let i = 0; i < cd.c.length; i++) {
+    if (atr[i] === null) continue;
+    const src = (cd.h[i] + cd.l[i]) / 2;
+    let u = src - mult * atr[i], d = src + mult * atr[i];
+    const up1 = up ?? u, dn1 = dn ?? d;
+    if (i > 0 && cd.c[i - 1] > up1) u = Math.max(u, up1);
+    if (i > 0 && cd.c[i - 1] < dn1) d = Math.min(d, dn1);
+    const prevTrend = trend;
+    if (trend === -1 && cd.c[i] > dn1)     trend = 1;
+    else if (trend === 1 && cd.c[i] < up1) trend = -1;
+    if (trend !== prevTrend) flipIdx = i;
+    up = u; dn = d;
+  }
+  return { trend, line: trend === 1 ? up : dn, barsSince: flipIdx < 0 ? null : cd.c.length - 1 - flipIdx };
+}
+
+// "en la última vela" / "hace N velas"
+const agoText = (n) => n === null ? '' : n === 0 ? 'en la última vela cerrada' : n === 1 ? 'hace 1 vela' : `hace ${n} velas`;
+
 // ===================== ANÁLISIS =====================
-// Cada indicador suma +1 (alcista), -1 (bajista) o 0 (neutral).
-// Total >= +2 -> COMPRA · Total <= -2 -> VENTA · resto -> NEUTRAL
-function analyze(closes) {
+// Cada indicador suma +1 (alcista), -1 (bajista) o 0 (neutral). Son 6 en total.
+// Total >= +3 -> COMPRA · Total <= -3 -> VENTA · resto -> NEUTRAL
+const MAX_SCORE = 6, THRESHOLD = 3;
+
+function analyze(cd, a) {
+  const closes = cd.c;
   if (closes.length < 210) throw new Error('No hay suficientes datos históricos para este marco temporal.');
   const last = closes[closes.length - 1];
   const r = rsi(closes);
   const m = macd(closes);
   const e20 = ema(closes, 20).at(-1), e50 = ema(closes, 50).at(-1), e200 = ema(closes, 200).at(-1);
+  const utCfg = a.ut || UT_DEFAULT, stCfg = a.st || ST_DEFAULT;
+  const ut = utBot(cd, utCfg.key, utCfg.atr);
+  const st = superTrend(cd, stCfg.atr, stCfg.mult);
   const checks = [];
 
-  let s = r < 30 ? 1 : r > 70 ? -1 : 0;
+  // --- Tus indicadores ---
+  let s = ut.trend;
+  const utSig = ut.lastSignal === 1 ? 'señal BUY' : ut.lastSignal === -1 ? 'señal SELL' : '';
+  checks.push({ name: `UT Bot v4 (${utCfg.key}, ${utCfg.atr})`, own: true, value: fmt(ut.trail), score: s,
+    text: (s > 0 ? 'Precio sobre el trailing: alcista' : s < 0 ? 'Precio bajo el trailing: bajista' : 'Precio en el trailing')
+          + (utSig ? ` · ${utSig} ${agoText(ut.barsSince)}` : '') });
+
+  s = st.trend;
+  checks.push({ name: `Supertrend (${stCfg.atr}, ${stCfg.mult})`, own: true, value: fmt(st.line), score: s,
+    text: (s > 0 ? 'Tendencia alcista' : 'Tendencia bajista')
+          + (st.barsSince !== null ? ` · cambió ${agoText(st.barsSince)}` : '') });
+
+  // --- Indicadores clásicos ---
+  s = r < 30 ? 1 : r > 70 ? -1 : 0;
   checks.push({ name: 'RSI (14)', value: fmt(r, 1), score: s,
     text: s === 1 ? 'Sobreventa (por debajo de 30)' : s === -1 ? 'Sobrecompra (por encima de 70)' : 'Zona neutral (entre 30 y 70)' });
 
@@ -227,7 +322,7 @@ function analyze(closes) {
     text: s > 0 ? 'Precio por encima: impulso alcista' : 'Precio por debajo: impulso bajista' });
 
   const total = checks.reduce((acc, c) => acc + c.score, 0);
-  const verdict = total >= 2 ? 'buy' : total <= -2 ? 'sell' : 'neutral';
+  const verdict = total >= THRESHOLD ? 'buy' : total <= -THRESHOLD ? 'sell' : 'neutral';
   return { checks, total, verdict };
 }
 
@@ -260,6 +355,7 @@ async function loadQuote(a) {
   const err = $('err-' + a.id);
   try {
     const q = await fetchQuote(a);
+    marketOpen[a.id] = q.marketOpen;
     err.textContent = '';
     $('price-' + a.id).textContent = fmt(q.price);
     const chg = $('chg-' + a.id);
@@ -288,20 +384,20 @@ async function runAnalysis(a, btn) {
   const interval = $('interval').value;
   if (btn) btn.disabled = true;
   try {
-    const closes = await fetchCloses(a, interval);
-    const r = analyze(closes);
+    const candles = await fetchCandles(a, interval);
+    const r = analyze(candles, a);
     err.textContent = '';
     const label = $('interval').selectedOptions[0].text.toLowerCase();
     res.innerHTML = `
       <div class="verdict">
         <span class="pill ${r.verdict}">${VERDICT_TEXT[r.verdict]}</span>
-        <span class="muted">Puntuación ${r.total > 0 ? '+' : ''}${r.total} de ±4 · velas de ${label}</span>
+        <span class="muted">Puntuación ${r.total > 0 ? '+' : ''}${r.total} de ±${MAX_SCORE} · velas cerradas de ${label}</span>
       </div>
       <ul class="checks">
         ${r.checks.map(c => `
           <li>
             <span class="${c.score > 0 ? 'up' : c.score < 0 ? 'down' : 'muted'}">${ICON[c.score]}</span>
-            <span><b>${c.name}</b><br><span class="muted">${c.text}</span></span>
+            <span><b>${c.name}</b>${c.own ? ' <span class="tag">tuyo</span>' : ''}<br><span class="muted">${c.text}</span></span>
             <span class="val">${c.value}</span>
           </li>`).join('')}
       </ul>`;
