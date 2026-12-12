@@ -116,6 +116,12 @@
   .nw-foot { margin-top: auto; padding-top: 4px; display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
   .nw-foot span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nw-foot .ev-link { flex: none; }
+  .nw-note { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+  .nw-refresh { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 3px 10px; border-radius: 999px; color: var(--muted); }
+  .nw-refresh:hover { color: var(--text); }
+  .nw-refresh svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .nw-refresh:disabled svg { animation: spin 1s linear infinite; }
+  .nw-refresh:disabled { cursor: progress; opacity: 1; }
 
   /* --- Carrusel de eventos económicos --- */
   .events { margin-bottom: 20px; }
@@ -319,7 +325,9 @@
     <div class="news-filter" id="nwFilter" role="group" aria-label="Filtrar noticias"></div>
     <div class="ev-track" id="nwTrack"><div class="ev ev-empty"><span><span class="spinner"></span>Cargando noticias…</span></div></div>
     <div class="ev-dots" id="nwDots"></div>
-    <div class="note" id="nwNote"></div>
+    <div class="note nw-note"><span id="nwNote"></span>
+      <button id="nwRefresh" class="nw-refresh" title="Cargar las últimas noticias recogidas" aria-label="Actualizar noticias">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Actualizar</button></div>
   </section>
 
   <section class="panel" aria-labelledby="sessTitle">
@@ -1307,7 +1315,7 @@ let nwAll = [], nwList = [], nwFilter = 'all', nwPaused = false, nwUpdated = nul
 async function loadNews() {
   for (const url of NEWS_URLS) {
     try {
-      const r = await fetch(url, { cache: 'no-cache' });
+      const r = await fetch(url.startsWith('https://') ? url + '?t=' + Date.now() : url, { cache: 'no-cache' });   // evita copias viejas
       if (!r.ok) continue;
       const j = await r.json();
       if (Array.isArray(j.items)) return j;
@@ -1360,9 +1368,13 @@ function renderNews() {
     track.scrollTo({ left: 0 });
     nwUpdateDots();
   }
-  const old = nwUpdated && Date.now() - nwUpdated > 6 * 3600e3;
-  $('nwNote').textContent = 'Titulares recientes en español · Fuente: Google Noticias · se actualiza cada hora'
-    + (old ? ' · ⚠️ Las noticias llevan varias horas sin actualizarse.' : '');
+  nwUpdateNote();
+}
+function nwUpdateNote() {
+  const old = nwUpdated && Date.now() - nwUpdated > 3 * 3600e3;
+  $('nwNote').textContent = 'Titulares recientes en español · Fuente: Google Noticias'
+    + (nwUpdated && !isNaN(nwUpdated) ? ` · recogidas ${timeAgo(nwUpdated)}` : '')
+    + (old ? ' · ⚠️ Llevan varias horas sin actualizarse.' : '');
 }
 async function refreshNews() {
   const j = await loadNews();
@@ -1375,6 +1387,15 @@ async function initNews() {
   const tr = $('nwTrack');
   $('nwPrev').addEventListener('click', () => nwStep(-1));
   $('nwNext').addEventListener('click', () => nwStep(1));
+  $('nwRefresh').addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget, before = nwUpdated && nwUpdated.getTime();
+    btn.disabled = true;
+    await Promise.all([refreshNews(), new Promise(r => setTimeout(r, 600))]);   // deja ver que gira
+    btn.disabled = false;
+    if (nwUpdated && nwUpdated.getTime() === before) {   // aún no hay una tanda nueva
+      btn.title = 'Ya tienes las últimas noticias recogidas. Se buscan nuevas cada 15 minutos.';
+    }
+  });
   tr.addEventListener('scroll', () => requestAnimationFrame(nwUpdateDots), { passive: true });
   tr.addEventListener('mouseenter', () => { nwPaused = true; });
   tr.addEventListener('mouseleave', () => { nwPaused = false; });
@@ -1383,8 +1404,8 @@ async function initNews() {
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     setInterval(() => { if (!nwPaused && !document.hidden) nwStep(1); }, 6000);   // avanza sola cada 6 s
   }
-  setInterval(() => document.querySelectorAll('.nw-ago').forEach(el => { el.textContent = timeAgo(new Date(el.dataset.t)); }), 60000);
-  setInterval(refreshNews, 30 * 60 * 1000);   // vuelve a mirar cada media hora
+  setInterval(() => { document.querySelectorAll('.nw-ago').forEach(el => { el.textContent = timeAgo(new Date(el.dataset.t)); }); nwUpdateNote(); }, 60000);
+  setInterval(refreshNews, 10 * 60 * 1000);   // vuelve a mirar cada 10 minutos
 }
 
 // ===================== ANÁLISIS DEL DÍA =====================
