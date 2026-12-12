@@ -194,7 +194,14 @@ const AUTO_REFRESH_MIN = 5;
 const $ = (id) => document.getElementById(id);
 const marketOpen = {};   // estado del mercado por activo (lo rellena loadQuote)
 const lastQuote = {};    // último precio de cada activo (lo rellena loadQuote)
-const getKey = () => localStorage.getItem('td_key') || '';
+// Almacenamiento del navegador "a prueba de fallos": si está bloqueado
+// (vistas previas, algunos modos privados), la web sigue funcionando sin guardar.
+const store = {
+  get(k)    { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* no disponible */ } },
+  del(k)    { try { localStorage.removeItem(k); } catch (e) { /* no disponible */ } },
+};
+const getKey = () => store.get('td_key') || '';
 const fmt = (n, d = 2) => Number(n).toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
 
 class NeedKey extends Error { constructor() { super('Falta la clave de Twelve Data (ábrela en Configuración).'); } }
@@ -545,7 +552,8 @@ Condiciones:
 Analiza el mercado para la apertura de hoy a las 9:00h España, basándote en el Nasdaq, ORO Y BITCOIN. Dime hola y el día de la semana.`;
 
 const GEMINI_MODEL = 'gemini-flash-latest';   // alias de Google: siempre apunta al Flash más reciente
-const getGeminiKey = () => localStorage.getItem('gemini_key') || '';
+const getGeminiKey = () => store.get('gemini_key') || '';
+let lastReport = null;   // último análisis generado en esta visita
 
 const todayText = () => new Date().toLocaleDateString('es-ES',
   { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' });
@@ -675,7 +683,7 @@ async function generateGemini(force) {
     return;
   }
   $('modal').classList.add('show');
-  const cached = JSON.parse(localStorage.getItem('gemini_report') || 'null');
+  const cached = JSON.parse(store.get('gemini_report') || 'null');
   if (!force && cached && cached.day === todayKey()) { showReport(cached); return; }
 
   $('report').innerHTML = '<p><span class="spinner"></span>Preparando el análisis… puede tardar hasta un minuto.</p>';
@@ -695,7 +703,8 @@ async function generateGemini(force) {
     rep.day = todayKey();
     rep.date = todayText();
     rep.time = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' });
-    localStorage.setItem('gemini_report', JSON.stringify(rep));
+    store.set('gemini_report', JSON.stringify(rep));
+    lastReport = rep;
     showReport(rep);
   } catch (e) {
     $('report').innerHTML = '';
@@ -717,14 +726,14 @@ $('modalClose').addEventListener('click', () => $('modal').classList.remove('sho
 $('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') $('modal').classList.remove('show'); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('modal').classList.remove('show'); });
 $('copyReport').addEventListener('click', async () => {
-  const rep = JSON.parse(localStorage.getItem('gemini_report') || 'null');
+  const rep = lastReport || JSON.parse(store.get('gemini_report') || 'null');
   if (rep) { try { await navigator.clipboard.writeText(rep.text); $('copyReport').textContent = 'Copiado ✔'; } catch (e) { /* sin permiso */ } }
   setTimeout(() => { $('copyReport').textContent = 'Copiar texto'; }, 2000);
 });
 $('geminiKey').value = getGeminiKey();
 $('saveGeminiKey').addEventListener('click', () => {
   const v = $('geminiKey').value.trim();
-  if (v) localStorage.setItem('gemini_key', v); else localStorage.removeItem('gemini_key');
+  if (v) store.set('gemini_key', v); else store.del('gemini_key');
   $('geminiKeyStatus').textContent = v ? 'Guardada ✔' : 'Clave borrada';
 });
 
@@ -736,7 +745,7 @@ $('analyzeAll').addEventListener('click', async (ev) => {
 });
 $('saveKey').addEventListener('click', () => {
   const v = $('apiKey').value.trim();
-  if (v) localStorage.setItem('td_key', v); else localStorage.removeItem('td_key');
+  if (v) store.set('td_key', v); else store.del('td_key');
   $('keyStatus').textContent = v ? 'Guardada ✔' : 'Clave borrada';
   refreshAll();
 });
