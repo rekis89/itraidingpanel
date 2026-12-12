@@ -39,6 +39,21 @@
   .icon-btn[hidden] { display: none; }
   #refresh:disabled svg { animation: spin 1s linear infinite; }   /* gira mientras actualiza */
   #refresh:disabled { cursor: progress; opacity: 1; }
+  /* Animación de "Analizar todo": se hunde al pulsar, late mientras analiza y se pone verde al terminar */
+  #analyzeAll { position: relative; transition: transform .12s, background-color .3s, border-color .3s; }
+  #analyzeAll:active { transform: scale(.9); }
+  #analyzeAll .ico-done { display: none; }
+  #analyzeAll:disabled { opacity: 1; cursor: progress; animation: aaGlow 1.1s ease-out infinite; }
+  #analyzeAll:disabled .ico-pulse path { stroke-dasharray: 42; animation: aaDraw 1.2s ease-in-out infinite; }   /* la línea se dibuja y se borra */
+  #analyzeAll.done { background: var(--up); border-color: var(--up); animation: aaPop .35s ease-out; }
+  #analyzeAll.done .ico-pulse { display: none; }
+  #analyzeAll.done .ico-done { display: block; }
+  #analyzeAll.done .ico-done path { stroke-dasharray: 22; animation: aaCheck .35s ease-out both; }
+  @keyframes aaGlow  { 0% { box-shadow: 0 0 0 0 rgb(59 130 246 / .65); } 100% { box-shadow: 0 0 0 12px rgb(59 130 246 / 0); } }
+  @keyframes aaDraw  { from { stroke-dashoffset: 42; } to { stroke-dashoffset: -42; } }
+  @keyframes aaPop   { 50% { transform: scale(1.12); } }
+  @keyframes aaCheck { from { stroke-dashoffset: 22; } to { stroke-dashoffset: 0; } }
+  @media (prefers-reduced-motion: reduce) { #analyzeAll:disabled, #analyzeAll:disabled .ico-pulse path, #analyzeAll.done { animation: none; } }
   @media (max-width: 640px) {
     header { padding: 12px 16px; row-gap: 10px; }
     main { padding: 16px; }
@@ -281,7 +296,8 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
       <span class="btn-txt">Actualizar</span></button>
     <button id="analyzeAll" class="icon-btn primary" title="Analizar todo" aria-label="Analizar todo">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+      <svg class="ico-pulse" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+      <svg class="ico-done" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
       <span class="btn-txt">Analizar todo</span></button>
     <button id="installBtn" class="icon-btn" hidden title="Instalar como app en este dispositivo" aria-label="Instalar app">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
@@ -1687,9 +1703,21 @@ $('saveGeminiKey').addEventListener('click', () => {
 
 $('refresh').addEventListener('click', refreshAll);
 $('analyzeAll').addEventListener('click', async (ev) => {
-  const btn = ev.currentTarget; btn.disabled = true;
-  await Promise.all(ASSETS.map(a => runAnalysis(a)));
-  btn.disabled = false;
+  const btn = ev.currentTarget, txt = btn.querySelector('.btn-txt');
+  clearTimeout(btn._done);
+  btn.classList.remove('done');
+  btn.disabled = true;
+  txt.textContent = 'Analizando…';
+  btn.title = 'Analizando los activos…';
+  try {   // como mínimo 0,8 s, para que se vea la animación aunque los datos ya estén guardados
+    await Promise.all([...ASSETS.map(a => runAnalysis(a)), new Promise(r => setTimeout(r, 800))]);
+  } finally {
+    btn.disabled = false;
+    btn.classList.add('done');          // verde con un ✓ durante un momento
+    txt.textContent = 'Hecho';
+    btn.title = 'Análisis terminado';
+    btn._done = setTimeout(() => { btn.classList.remove('done'); txt.textContent = 'Analizar todo'; btn.title = 'Analizar todo'; }, 1800);
+  }
 });
 $('saveKey').addEventListener('click', () => {
   const v = $('apiKey').value.trim();
