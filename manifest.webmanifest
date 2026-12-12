@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Mi panel de bolsa",
-  "short_name": "Mi panel",
+  "name": "iTraidingPanel",
+  "short_name": "iTraidingPanel",
   "description": "Señales de Nasdaq, oro y bitcoin con tus indicadores, sesiones de mercado y calendario económico.",
   "lang": "es",
   "start_url": "./",
