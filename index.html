@@ -105,6 +105,18 @@
   @keyframes flashUp   { from { background: color-mix(in srgb, var(--up) 35%, transparent); } to { background: transparent; } }
   @keyframes flashDown { from { background: color-mix(in srgb, var(--down) 35%, transparent); } to { background: transparent; } }
 
+  /* --- Carrusel de noticias (usa las mismas tarjetas .ev que los eventos) --- */
+  .news-filter { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .news-filter button { font-size: 12px; padding: 4px 10px; border-radius: 999px; color: var(--muted); }
+  .news-filter button.on { color: var(--text); border-color: var(--muted); background: color-mix(in srgb, var(--muted) 18%, var(--card)); }
+  .nw-tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; color: var(--c);
+            border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 10%, transparent); }
+  .nw-ago { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .nw-title { font-weight: 600; font-size: 15px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .nw-foot { margin-top: auto; padding-top: 4px; display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
+  .nw-foot span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nw-foot .ev-link { flex: none; }
+
   /* --- Carrusel de eventos económicos --- */
   .events { margin-bottom: 20px; }
   .events-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
@@ -294,6 +306,20 @@
     <div class="ev-track" id="evTrack"><div class="ev ev-empty"><span><span class="spinner"></span>Cargando calendario…</span></div></div>
     <div class="ev-dots" id="evDots"></div>
     <div class="note" id="evNote"></div>
+  </section>
+
+  <section class="events" aria-labelledby="newsTitle">
+    <div class="events-head">
+      <h2 id="newsTitle">Últimas noticias</h2>
+      <div class="events-nav" id="nwNav">
+        <button id="nwPrev" aria-label="Noticia anterior">‹</button>
+        <button id="nwNext" aria-label="Noticia siguiente">›</button>
+      </div>
+    </div>
+    <div class="news-filter" id="nwFilter" role="group" aria-label="Filtrar noticias"></div>
+    <div class="ev-track" id="nwTrack"><div class="ev ev-empty"><span><span class="spinner"></span>Cargando noticias…</span></div></div>
+    <div class="ev-dots" id="nwDots"></div>
+    <div class="note" id="nwNote"></div>
   </section>
 
   <section class="panel" aria-labelledby="sessTitle">
@@ -1272,6 +1298,95 @@ async function initEvents() {
   setInterval(async () => { const c = await loadCalendar(); if (c) renderEvents(c); }, 60 * 60 * 1000);   // recarga cada hora
 }
 
+// ===================== NOTICIAS =====================
+// Las junta cada hora una tarea automática de GitHub (Google Noticias, en español) en data/noticias.json.
+const NEWS_URLS = ['https://raw.githubusercontent.com/rekis89/itraidingpanel/main/data/noticias.json', 'data/noticias.json'];
+const NEWS_TAGS = { nasdaq: { name: 'Nasdaq', c: '#60a5fa' }, gold: { name: 'Oro', c: '#fbbf24' }, btc: { name: 'Bitcoin', c: '#f7931a' } };
+let nwAll = [], nwList = [], nwFilter = 'all', nwPaused = false, nwUpdated = null;
+
+async function loadNews() {
+  for (const url of NEWS_URLS) {
+    try {
+      const r = await fetch(url, { cache: 'no-cache' });
+      if (!r.ok) continue;
+      const j = await r.json();
+      if (Array.isArray(j.items)) return j;
+    } catch (e) { /* probamos la siguiente dirección */ }
+  }
+  return null;
+}
+function timeAgo(t, now = new Date()) {
+  const m = Math.max(1, Math.round((now - t) / 60000));
+  return m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : 'ayer';
+}
+function nwCardWidth() { const c = $('nwTrack').querySelector('.ev'); return c ? c.offsetWidth + 12 : 0; }
+function nwStep(dir) {
+  const tr = $('nwTrack'), max = tr.scrollWidth - tr.clientWidth;
+  if (max <= 4) return;
+  if (dir > 0 && tr.scrollLeft >= max - 4) tr.scrollTo({ left: 0, behavior: 'smooth' });
+  else if (dir < 0 && tr.scrollLeft <= 4) tr.scrollTo({ left: max, behavior: 'smooth' });
+  else tr.scrollBy({ left: dir * nwCardWidth(), behavior: 'smooth' });
+}
+function nwUpdateDots() {
+  const tr = $('nwTrack'), max = tr.scrollWidth - tr.clientWidth;
+  const idx = tr.scrollLeft >= max - 4 ? nwList.length - 1 : Math.round(tr.scrollLeft / (nwCardWidth() || 1));
+  $('nwDots').querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === idx));
+}
+function renderNews() {
+  const track = $('nwTrack');
+  const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  $('nwFilter').innerHTML = [['all', 'Todas'], ...Object.entries(NEWS_TAGS).map(([k, v]) => [k, v.name])]
+    .map(([k, name]) => `<button data-f="${k}" class="${k === nwFilter ? 'on' : ''}" aria-pressed="${k === nwFilter}">${name}</button>`).join('');
+  $('nwFilter').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { nwFilter = b.dataset.f; renderNews(); }));
+  nwList = nwAll.filter(n => nwFilter === 'all' || n.asset === nwFilter);
+  $('nwNav').style.visibility = nwList.length > 1 ? '' : 'hidden';
+  if (!nwList.length) {
+    track.innerHTML = `<div class="ev ev-empty">${nwAll.length ? 'No hay noticias recientes de este activo.' : 'No se han podido cargar las noticias.'}</div>`;
+    $('nwDots').innerHTML = '';
+  } else {
+    const now = new Date();
+    track.innerHTML = nwList.map(n => {
+      const tag = NEWS_TAGS[n.asset] || { name: n.asset, c: 'var(--muted)' };
+      return `<a class="ev" href="${esc(n.link)}" target="_blank" rel="noopener" title="${esc(n.title)} (${esc(n.source)})">
+        <div class="ev-top"><span class="nw-tag" style="--c:${tag.c}">${esc(tag.name)}</span>
+          <span class="nw-ago" data-t="${esc(n.time)}">${timeAgo(new Date(n.time), now)}</span></div>
+        <div class="nw-title">${esc(n.title)}</div>
+        <div class="nw-foot"><span>${esc(n.source)}</span><span class="ev-link">Leer ↗</span></div>
+      </a>`;
+    }).join('');
+    $('nwDots').innerHTML = nwList.map((_, i) => `<button aria-label="Ir a la noticia ${i + 1}"></button>`).join('');
+    $('nwDots').querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () =>
+      $('nwTrack').scrollTo({ left: i * nwCardWidth(), behavior: 'smooth' })));
+    track.scrollTo({ left: 0 });
+    nwUpdateDots();
+  }
+  const old = nwUpdated && Date.now() - nwUpdated > 6 * 3600e3;
+  $('nwNote').textContent = 'Titulares recientes en español · Fuente: Google Noticias · se actualiza cada hora'
+    + (old ? ' · ⚠️ Las noticias llevan varias horas sin actualizarse.' : '');
+}
+async function refreshNews() {
+  const j = await loadNews();
+  if (!j) { if (!nwAll.length) renderNews(); return; }
+  nwAll = j.items.filter(n => n.title && /^https:\/\//.test(n.link));
+  nwUpdated = new Date(j.updated);
+  renderNews();
+}
+async function initNews() {
+  const tr = $('nwTrack');
+  $('nwPrev').addEventListener('click', () => nwStep(-1));
+  $('nwNext').addEventListener('click', () => nwStep(1));
+  tr.addEventListener('scroll', () => requestAnimationFrame(nwUpdateDots), { passive: true });
+  tr.addEventListener('mouseenter', () => { nwPaused = true; });
+  tr.addEventListener('mouseleave', () => { nwPaused = false; });
+  tr.addEventListener('touchstart', () => { nwPaused = true; clearTimeout(tr._t); tr._t = setTimeout(() => { nwPaused = false; }, 8000); }, { passive: true });
+  await refreshNews();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    setInterval(() => { if (!nwPaused && !document.hidden) nwStep(1); }, 6000);   // avanza sola cada 6 s
+  }
+  setInterval(() => document.querySelectorAll('.nw-ago').forEach(el => { el.textContent = timeAgo(new Date(el.dataset.t)); }), 60000);
+  setInterval(refreshNews, 30 * 60 * 1000);   // vuelve a mirar cada media hora
+}
+
 // ===================== ANÁLISIS DEL DÍA =====================
 // Tu prompt. Se le añade la fecha de hoy automáticamente.
 const DAILY_PROMPT = `Actúa como un analista macro-financiero senior y trader institucional con experiencia en hedge funds. Tu objetivo es determinar con la mayor precisión posible la DIRECCIÓN PROBABLE DEL MERCADO en el corto plazo (intradía y próximos 2-5 días), basándote en datos reales, contexto macroeconómico y psicología del mercado.
@@ -1579,6 +1694,7 @@ renderMatrix();
 updateSessions();
 refreshAll().then(initMatrix);   // el semáforo, después de saber si cada mercado está abierto
 initEvents();
+initNews();
 // Actualizaciones automáticas (en pausa mientras la pestaña está oculta, para no gastar consultas)
 setInterval(() => { if (!document.hidden) refreshAll(); }, AUTO_REFRESH_MIN * 60 * 1000);
 setInterval(() => { if (!document.hidden) ASSETS.filter(a => a.source === 'binance').forEach(loadQuote); }, 10000);   // bitcoin casi en vivo
