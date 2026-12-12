@@ -208,6 +208,21 @@
   .result { border-top: 1px solid var(--line); padding-top: 14px; display: none; }
   .result.show { display: block; }
   .verdict { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  /* Fiabilidad de las señales */
+  .bt { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; font-size: 13px;
+        background: color-mix(in srgb, var(--bg) 55%, transparent); border: 1px solid var(--line); }
+  .bt-head { font-weight: 600; margin-bottom: 6px; }
+  .bt-head .muted { font-weight: 400; font-size: 12px; }
+  .bt-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 4px 6px; margin: 0 -6px; border-radius: 8px; }
+  .bt-row.now { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .bt-row .pill { font-size: 10px; padding: 2px 7px; min-width: 56px; text-align: center; }
+  .bt-r.good { color: var(--up); } .bt-r.bad { color: var(--down); } .bt-r.flat, .bt-r.weak { color: var(--muted); }
+  .bt-tag { margin-left: auto; font-size: 11px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); }
+  .bt-tag.good { color: var(--up); border-color: color-mix(in srgb, var(--up) 45%, var(--line)); }
+  .bt-tag.bad { color: var(--down); border-color: color-mix(in srgb, var(--down) 45%, var(--line)); }
+  .bt-help { margin-top: 6px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .bt-help summary { cursor: pointer; width: fit-content; }
+  .bt-help summary:hover { color: var(--text); }
   .pill { font-weight: 800; letter-spacing: .5px; padding: 6px 14px; border-radius: 8px; font-size: 16px; }
   .pill.buy { background: color-mix(in srgb, var(--up) 18%, transparent); color: var(--up); }
   .pill.sell { background: color-mix(in srgb, var(--down) 18%, transparent); color: var(--down); }
@@ -628,15 +643,15 @@ async function fetchCandles(a, interval) {
 
 // Descarga velas CERRADAS (como tus indicadores en MT5): si la última vela
 // aún se está formando, se descarta.
-async function downloadCandles(a, interval) {
+async function downloadCandles(a, interval, size = 300) {
   let rows, forming;
   if (a.source === 'binance') {
-    const d = await getJSON(`${BINANCE}/api/v3/klines?symbol=${a.symbol}&interval=${INTERVALS[interval].binance}&limit=300`);
+    const d = await getJSON(`${BINANCE}/api/v3/klines?symbol=${a.symbol}&interval=${INTERVALS[interval].binance}&limit=${size}`);
     // hora de apertura en segundos, desplazada a la hora local para que el gráfico la muestre así
     rows = d.map(k => ({ t: k[0] / 1000 - new Date(k[0]).getTimezoneOffset() * 60, o: +k[1], h: +k[2], l: +k[3], c: +k[4] }));
     forming = +d[d.length - 1][6] > Date.now();          // hora de cierre aún no alcanzada
   } else {
-    const d = await getJSON(twelveUrl('time_series', { symbol: a.symbol, interval: INTERVALS[interval].twelve, outputsize: 300,
+    const d = await getJSON(twelveUrl('time_series', { symbol: a.symbol, interval: INTERVALS[interval].twelve, outputsize: size,
                                                        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }));
     rows = d.values.reverse().map(v => ({ t: Date.parse(v.datetime.replace(' ', 'T') + 'Z') / 1000,   // ya viene en hora local
                                           o: +v.open, h: +v.high, l: +v.low, c: +v.close })); // de más antiguo a más reciente
@@ -800,6 +815,112 @@ function analyze(cd, a) {
   return { checks, total, verdict, ut, st, utCfg, stCfg };
 }
 
+// ===================== FIABILIDAD DE LAS SEÑALES (backtest sencillo) =====================
+// Repite el análisis vela a vela sobre ~1000 velas cerradas, como si hubieras seguido cada señal nueva:
+// entrada al cierre de la vela en la que aparece COMPRA o VENTA, stop a 1,5 ATR y objetivo al doble (1:2),
+// con un máximo de 20 velas (si no toca ninguno, sale al cierre). Resultado en R (1 R = lo que arriesgas).
+// Si en una misma vela tocaría stop y objetivo, se cuenta como stop (lo más prudente).
+const BT = { stopAtr: 1.5, rr: 2, maxBars: 20, size: 1000 };
+function rsiSeries(values, period = 14) {
+  const out = new Array(values.length).fill(null);
+  let gain = 0, loss = 0;
+  for (let i = 1; i <= period && i < values.length; i++) {
+    const d = values[i] - values[i - 1];
+    if (d > 0) gain += d; else loss -= d;
+  }
+  gain /= period; loss /= period;
+  out[period] = loss === 0 ? 100 : 100 - 100 / (1 + gain / loss);
+  for (let i = period + 1; i < values.length; i++) {
+    const d = values[i] - values[i - 1];
+    gain = (gain * (period - 1) + Math.max(d, 0)) / period;
+    loss = (loss * (period - 1) + Math.max(-d, 0)) / period;
+    out[i] = loss === 0 ? 100 : 100 - 100 / (1 + gain / loss);
+  }
+  return out;
+}
+// Puntuación de cada vela: exactamente la misma suma que analyze(), pero para todo el histórico de una vez
+function scoreSeries(cd, a) {
+  const c = cd.c, n = c.length;
+  const utCfg = a.ut || UT_DEFAULT, stCfg = a.st || ST_DEFAULT;
+  const ut = utBot(cd, utCfg.key, utCfg.atr), st = superTrend(cd, stCfg.atr, stCfg.mult);
+  const r = rsiSeries(c), e20 = ema(c, 20), e50 = ema(c, 50), e200 = ema(c, 200);
+  const e12 = ema(c, 12), e26 = ema(c, 26);
+  const first = e26.findIndex(v => v !== null);
+  const line = c.map((_, i) => (e26[i] === null ? null : e12[i] - e26[i]));
+  const sig = ema(line.slice(first), 9);
+  const out = new Array(n).fill(null);
+  for (let i = 209; i < n; i++) {
+    const t = ut.trailArr[i];
+    const macdH = line[i] - sig[i - first];
+    out[i] = (c[i] > t ? 1 : c[i] < t ? -1 : 0) + st.trendArr[i]
+      + (r[i] < 30 ? 1 : r[i] > 70 ? -1 : 0) + (macdH > 0 ? 1 : -1)
+      + (e50[i] > e200[i] ? 1 : -1) + (c[i] > e20[i] ? 1 : -1);
+  }
+  return out;
+}
+function backtestSignals(cd, a) {
+  const score = scoreSeries(cd, a), atr = atrRma(cd.h, cd.l, cd.c, 14), n = cd.c.length;
+  const verdictOf = (t) => t === null ? null : t >= THRESHOLD ? 'buy' : t <= -THRESHOLD ? 'sell' : 'neutral';
+  const res = { buy: [], sell: [], bars: 0, from: null, to: cd.t[n - 1] };
+  for (let i = 210; i < n; i++) {
+    const v = verdictOf(score[i]), prev = verdictOf(score[i - 1]);
+    if (res.from === null) res.from = cd.t[i];
+    res.bars++;
+    if (v === prev || v === 'neutral' || !atr[i]) continue;   // solo cuenta cuando APARECE una señal nueva
+    const dir = v === 'buy' ? 1 : -1, entry = cd.c[i], risk = BT.stopAtr * atr[i];
+    const stop = entry - dir * risk, target = entry + dir * BT.rr * risk;
+    let R = null;
+    for (let j = i + 1; j < n && j <= i + BT.maxBars; j++) {
+      const hitStop = dir > 0 ? cd.l[j] <= stop : cd.h[j] >= stop;
+      const hitTarget = dir > 0 ? cd.h[j] >= target : cd.l[j] <= target;
+      if (hitStop) { R = -1; break; }
+      if (hitTarget) { R = BT.rr; break; }
+      if (j === i + BT.maxBars) R = dir * (cd.c[j] - entry) / risk;
+    }
+    if (R !== null) res[v].push(R);   // las señales demasiado recientes (aún sin resultado) no cuentan
+  }
+  const sum = (arr) => {
+    if (!arr.length) return { n: 0 };
+    const wins = arr.filter(x => x > 0).length;
+    return { n: arr.length, win: wins / arr.length, avgR: arr.reduce((t, x) => t + x, 0) / arr.length };
+  };
+  return { buy: sum(res.buy), sell: sum(res.sell), bars: res.bars, from: res.from, to: res.to };
+}
+// Se guarda un rato para no gastar consultas: el resultado sobre 1000 velas apenas cambia con una vela más
+async function getBacktest(a, interval) {
+  const k = `bt|${a.id}|${interval}`;
+  try { const c = JSON.parse(store.get(k) || 'null'); if (c && c.exp > Date.now()) return c.stats; } catch (e) { }
+  const cd = await downloadCandles(a, interval, BT.size);
+  if (cd.c.length < 260) throw new Error('No hay suficiente histórico');
+  const stats = backtestSignals(cd, a);
+  const step = Math.max(REFRESH_STEP_MIN[a.source][interval], 60);
+  store.set(k, JSON.stringify({ exp: Date.now() + step * 60000, stats }));
+  return stats;
+}
+function btRowHtml(kind, st, current) {
+  const name = kind === 'buy' ? 'COMPRA' : 'VENTA';
+  if (!st.n) return `<div class="bt-row"><span class="pill ${kind}">${name}</span><span class="muted">sin señales en este periodo</span></div>`;
+  const avg = Math.round(st.avgR * 100) / 100 || 0;   // sin «-0,00»
+  const cls = st.n < 10 ? 'weak' : st.avgR > 0.1 ? 'good' : st.avgR < -0.1 ? 'bad' : 'flat';
+  const word = st.n < 10 ? 'pocas señales' : cls === 'good' ? 'ha funcionado' : cls === 'bad' ? 'no ha funcionado' : 'sin ventaja clara';
+  return `<div class="bt-row${current ? ' now' : ''}"><span class="pill ${kind}">${name}</span>
+    <span><b>${st.n}</b> señales · <b>${Math.round(st.win * 100)} %</b> ganadoras · <b class="bt-r ${cls}">${avg > 0 ? '+' : ''}${fmt(avg, 2)} R</b> de media</span>
+    <span class="bt-tag ${cls}">${word}</span></div>`;
+}
+function btHtml(stats, interval, verdict) {
+  const d = (t) => new Date(t * 1000).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: '2-digit', timeZone: 'UTC' });
+  return `<div class="bt-head">🎯 Fiabilidad de las señales en ${MX_HEAD[interval] || INTERVALS[interval].label}
+      <span class="muted">· ${stats.bars} velas, del ${d(stats.from)} al ${d(stats.to)}</span></div>
+    ${btRowHtml('buy', stats.buy, verdict === 'buy')}${btRowHtml('sell', stats.sell, verdict === 'sell')}
+    <details class="bt-help"><summary>¿Cómo se calcula?</summary>
+      Se repite el análisis del panel vela a vela, como si hubieras seguido cada señal nueva de COMPRA o VENTA:
+      entrada al cierre de esa vela, stop a 1,5 ATR y objetivo al doble de lo arriesgado (1:2), con un máximo de 20 velas.
+      <b>R</b> es lo que arriesgas en cada operación: +2 R es ganar el doble de lo arriesgado y −1 R es perderlo.
+      Con 1:2 basta con acertar algo más de 1 de cada 3 para ganar, por eso lo importante es la media en R: si es positiva, esas señales han tenido ventaja.
+      No incluye comisiones ni deslizamiento, y que haya funcionado en el pasado no garantiza que funcione en el futuro.
+    </details>`;
+}
+
 // ===================== INTERFAZ =====================
 const VERDICT_TEXT = { buy: 'COMPRA', sell: 'VENTA', neutral: 'NEUTRAL' };
 const ICON = { 1: '▲', '-1': '▼', 0: '●' };
@@ -920,6 +1041,7 @@ async function runAnalysis(a, btn) {
         <span class="pill ${r.verdict}">${VERDICT_TEXT[r.verdict]}</span>
         <span class="muted">Puntuación ${r.total > 0 ? '+' : ''}${r.total} de ±${MAX_SCORE} · velas cerradas de ${label}</span>
       </div>
+      <div class="bt" id="bt-${a.id}"><span class="muted"><span class="spinner"></span>Calculando la fiabilidad de las señales…</span></div>
       ${CHART_LEGEND}
       <div class="chart" id="chart-${a.id}"></div>
       <div class="chart-actions"><button data-expand="${a.id}">⤢ Ampliar gráfico</button></div>
@@ -932,6 +1054,9 @@ async function runAnalysis(a, btn) {
           </li>`).join('')}
       </ul>`;
     res.classList.add('show');
+    getBacktest(a, interval)
+      .then(stats => { const el = $('bt-' + a.id); if (el && $('interval').value === interval) el.innerHTML = btHtml(stats, interval, r.verdict); })
+      .catch(e => { const el = $('bt-' + a.id); if (el) el.innerHTML = `<span class="muted">No se ha podido calcular la fiabilidad: ${e.message}</span>`; });
     // Velas diarias para los niveles clave (casi siempre ya guardadas por el semáforo: no gasta consultas)
     const daily = interval === '1d' ? candles : await fetchCandles(a, '1d').catch(() => null);
     chartData[a.id] = { candles, r, title: `${a.name} · velas de ${label}`, levels: keyLevels(daily) };
