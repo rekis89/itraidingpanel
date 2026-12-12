@@ -571,7 +571,8 @@ const ASSETS = [
     sparkSession: true },           // minigráfico: solo la última sesión (cotiza en horario de Wall Street)
   { id: 'us100',  name: 'US100',      detail: 'CFD del Nasdaq 100 · tu MT5 (FTMO)', source: 'mt5', symbol: 'US100.cash',
     file: 'us100.json' },           // velas que publica tools/mt5_puente.py desde tu MetaTrader 5
-  { id: 'gold',   name: 'Oro',        detail: 'XAU/USD · onza en dólares',       source: 'twelve',  symbol: 'XAU/USD',
+  { id: 'gold',   name: 'Oro',        detail: 'XAU/USD · tu MT5 (FTMO)',         source: 'mt5',     symbol: 'XAUUSD',
+    file: 'xauusd.json',
     st: { atr: 16, mult: 3.0 } },   // Supertrend XAU: ATR 16 (como Supertrend_XAU en MT5)
   { id: 'btc',    name: 'Bitcoin',    detail: 'BTC/USDT · Binance',              source: 'binance', symbol: 'BTCUSDT' },
   { id: 'btceur', name: 'Bitcoin (EUR)', detail: 'BTC/EUR · Binance · en euros', source: 'binance', symbol: 'BTCEUR' },
@@ -711,13 +712,14 @@ function candleExpiry(a, interval) {
   const ms = step * 60000;
   return Math.ceil((Date.now() + 1) / ms) * ms + 20000;   // hasta el próximo cierre posible (+20 s de margen)
 }
+const candleKey = (a, interval) => `cc|${a.id}${a.source === 'mt5' ? '.mt5' : ''}|${interval}`;
 function cachedCandles(a, interval) {   // lo último guardado, aunque esté caducado (o null)
-  const k = `cc|${a.id}|${interval}`;
+  const k = candleKey(a, interval);
   if (!candleMem.has(k)) { try { const s = JSON.parse(store.get(k) || 'null'); if (s) candleMem.set(k, s); } catch (e) { } }
   return candleMem.get(k) || null;
 }
 async function fetchCandles(a, interval) {
-  const k = `cc|${a.id}|${interval}`;
+  const k = candleKey(a, interval);
   const c = cachedCandles(a, interval);
   if (c && c.exp > Date.now()) return c.data;
   if (candleInflight.has(k)) return candleInflight.get(k);
@@ -984,7 +986,7 @@ function backtestSignals(cd, a) {
 }
 // Se guarda un rato para no gastar consultas: el resultado sobre 1000 velas apenas cambia con una vela más
 async function getBacktest(a, interval) {
-  const k = `bt|${a.id}|${interval}`;
+  const k = `bt|${a.id}${a.source === 'mt5' ? '.mt5' : ''}|${interval}`;
   try { const c = JSON.parse(store.get(k) || 'null'); if (c && c.exp > Date.now()) return c.stats; } catch (e) { }
   const cd = await downloadCandles(a, interval, BT.size);
   if (cd.c.length < 260) throw new Error('No hay suficiente histórico');

@@ -1,11 +1,11 @@
 """
 Puente MT5 -> iTraidingPanel
 
-Lee las velas del US100.cash de tu MetaTrader 5 principal (FTMO) y las
-publica en la rama "datos-mt5" del repositorio, de donde las lee el panel.
+Lee las velas del US100.cash y del XAUUSD de tu MetaTrader 5 principal (FTMO)
+y las publica en la rama "datos-mt5" del repositorio, de donde las lee el panel.
 
 SOLO LEE PRECIOS: no envía órdenes, no lee datos de la cuenta y no toca
-tus robots. Lo único que se publica son las velas del US100.cash.
+tus robots. Lo único que se publica son las velas de estos símbolos.
 
 Para subir a GitHub usa el acceso que este ordenador ya tiene guardado
 (el mismo con el que se sube la web). No guarda ninguna clave.
@@ -21,8 +21,10 @@ import hashlib
 import json
 import os
 import shutil
+import ctypes
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -31,13 +33,16 @@ import MetaTrader5 as mt5
 # Tu MT5 principal (el de los robots). Si ya está abierto, el puente se
 # engancha a él; no abre otra sesión ni cambia de cuenta.
 TERMINAL = r"C:\Program Files\MetaTrader 5\terminal64.exe"
-SIMBOLO = "US100.cash"
+# Símbolo de MT5 -> archivo que lee el panel
+SIMBOLOS = {
+    "US100.cash": "us100.json",
+    "XAUUSD": "xauusd.json",
+}
 VELAS = 1000          # por temporalidad (el panel necesita ~1000 para la fiabilidad)
 CADA = 5 * 60         # segundos entre lecturas
 LATIDO = 30 * 60      # aunque no cambie nada (mercado cerrado), publica cada 30 min
 
 RAMA = "datos-mt5"
-ARCHIVO = "us100.json"
 
 TEMPORALIDADES = {
     "5m": mt5.TIMEFRAME_M5,
@@ -96,30 +101,57 @@ def desfase_servidor_horas():
     UTC+3 con horario de verano de EE. UU. y UTC+2 el resto del año.
     """
     ahora = time.time()
-    tick = mt5.symbol_info_tick(SIMBOLO)
-    if tick and tick.time:
-        dif = tick.time - ahora
-        horas = round(dif / 3600)
-        if abs(dif - horas * 3600) < 600 and 0 <= horas <= 4:
-            return horas
+    for simbolo in SIMBOLOS:
+        tick = mt5.symbol_info_tick(simbolo)
+        if tick and tick.time:
+            dif = tick.time - ahora
+            horas = round(dif / 3600)
+            if abs(dif - horas * 3600) < 600 and 0 <= horas <= 4:
+                return horas
     return 3 if verano_eeuu(dt.datetime.now(dt.timezone.utc)) else 2
 
 
+def mt5_abierto():
+    """¿Está abierto ya tu MT5? (sin abrirlo: si lo cerraste a propósito, se queda cerrado)."""
+    k32 = ctypes.windll.kernel32
+    psapi = ctypes.windll.psapi
+    ids = (ctypes.c_ulong * 4096)()
+    usados = ctypes.c_ulong()
+    psapi.EnumProcesses(ctypes.byref(ids), ctypes.sizeof(ids), ctypes.byref(usados))
+    buscado = TERMINAL.lower()
+    for pid in ids[: usados.value // ctypes.sizeof(ctypes.c_ulong)]:
+        h = k32.OpenProcess(0x1000, False, pid)  # solo consultar el nombre
+        if not h:
+            continue
+        try:
+            buf = ctypes.create_unicode_buffer(1024)
+            n = ctypes.c_ulong(1024)
+            if k32.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(n)) and buf.value.lower() == buscado:
+                return True
+        finally:
+            k32.CloseHandle(h)
+    return False
+
+
 def conectar():
-    if not mt5.initialize(path=TERMINAL):
+    # Ojo: initialize() abre MT5 si está cerrado. No queremos eso: si lo has
+    # cerrado (por ejemplo, para parar los robots), el puente espera sin tocarlo.
+    if not mt5_abierto():
+        raise RuntimeError("MT5 está cerrado; se espera a que lo abras (el puente no lo abre).")
+    if not mt5.initialize(path=TERMINAL, timeout=60000):
         raise RuntimeError(f"No se pudo conectar con MT5: {mt5.last_error()}")
-    if not mt5.symbol_select(SIMBOLO, True):
-        mt5.shutdown()
-        raise RuntimeError(f"El símbolo {SIMBOLO} no está disponible en este MT5.")
+    for simbolo in SIMBOLOS:
+        if not mt5.symbol_select(simbolo, True):
+            mt5.shutdown()
+            raise RuntimeError(f"El símbolo {simbolo} no está disponible en este MT5.")
 
 
-def leer_velas():
+def leer_velas(simbolo, desfase):
     """Devuelve {tf: [[t_utc, o, h, l, c], ...]} solo con velas ya cerradas."""
-    desfase = desfase_servidor_horas() * 3600
     ahora_servidor = time.time() + desfase
     datos = {}
     for tf, codigo in TEMPORALIDADES.items():
-        velas = mt5.copy_rates_from_pos(SIMBOLO, codigo, 0, VELAS + 1)
+        velas = mt5.copy_rates_from_pos(simbolo, codigo, 0, VELAS + 1)
         if velas is None or len(velas) == 0:
             datos[tf] = []
             continue
@@ -134,21 +166,27 @@ def leer_velas():
              round(float(v["low"]), 2), round(float(v["close"]), 2)]
             for v in velas
         ]
-    return datos, desfase // 3600
+    return datos
 
 
 def generar():
+    """Devuelve {archivo: datos} con todos los símbolos."""
     conectar()
     try:
-        velas, desfase = leer_velas()
+        horas = desfase_servidor_horas()
+        velas = {s: leer_velas(s, horas * 3600) for s in SIMBOLOS}
     finally:
         mt5.shutdown()  # solo cierra el enlace con Python; MT5 sigue abierto
+    ahora = int(time.time())
     return {
-        "simbolo": SIMBOLO,
-        "fuente": "MT5 FTMO",
-        "actualizado": int(time.time()),
-        "desfase_servidor_h": desfase,
-        "velas": velas,
+        archivo: {
+            "simbolo": simbolo,
+            "fuente": "MT5 FTMO",
+            "actualizado": ahora,
+            "desfase_servidor_h": horas,
+            "velas": velas[simbolo],
+        }
+        for simbolo, archivo in SIMBOLOS.items()
     }
 
 
@@ -175,13 +213,14 @@ def preparar_repo():
     git("config", "user.email", correo)
 
 
-def publicar(datos, publicaciones=[0]):
-    """Sube us100.json a la rama datos-mt5 como un único commit sin historial."""
+def publicar(todos, publicaciones=[0]):
+    """Sube los archivos a la rama datos-mt5 como un único commit sin historial."""
     preparar_repo()
-    (PUB / ARCHIVO).write_text(json.dumps(datos, separators=(",", ":")), encoding="utf-8")
-    git("add", ARCHIVO)
+    for archivo, datos in todos.items():
+        (PUB / archivo).write_text(json.dumps(datos, separators=(",", ":")), encoding="utf-8")
+        git("add", archivo)
     arbol = git("write-tree")
-    hora = dt.datetime.fromtimestamp(datos["actualizado"], dt.timezone.utc)
+    hora = dt.datetime.fromtimestamp(time.time(), dt.timezone.utc)
     commit = git("commit-tree", arbol, "-m", f"Datos MT5 {hora:%Y-%m-%d %H:%M} UTC")
     git("push", "-q", "-f", "origin", f"{commit}:refs/heads/{RAMA}")
     # Cada cierto tiempo, borra del disco las versiones antiguas
@@ -190,13 +229,18 @@ def publicar(datos, publicaciones=[0]):
         git("gc", "-q", "--prune=now")
 
 
-def huella(datos):
-    return hashlib.sha1(json.dumps(datos["velas"]).encode()).hexdigest()
+def huella(todos):
+    return hashlib.sha1(json.dumps([d["velas"] for d in todos.values()]).encode()).hexdigest()
 
 
 # ---------------------------------------------------------------- modos
 
-def resumen(datos):
+def resumen(todos):
+    for datos in todos.values():
+        resumen_simbolo(datos)
+
+
+def resumen_simbolo(datos):
     print(f"Símbolo: {datos['simbolo']}  (servidor = UTC+{datos['desfase_servidor_h']})")
     for tf, lista in datos["velas"].items():
         if not lista:
@@ -212,12 +256,30 @@ def un_solo_puente():
     import msvcrt
     SALIDA.mkdir(parents=True, exist_ok=True)
     f = open(CERROJO, "w")
-    try:
-        msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
-    except OSError:
-        log("Ya hay un puente funcionando; este se cierra.")
-        sys.exit(0)
-    return f  # hay que mantenerlo abierto mientras dure el bucle
+    intentos = 20 if "--reinicio" in sys.argv else 1   # al reiniciar, espera a que se cierre el anterior
+    for i in range(intentos):
+        try:
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            return f
+        except OSError:
+            if i < intentos - 1:
+                time.sleep(1)
+    log("Ya hay un puente funcionando; este se cierra.")
+    sys.exit(0)  # hay que mantenerlo abierto mientras dure el bucle
+
+
+def vigilante(segundos):
+    """Si una lectura se queda colgada, arranca un puente nuevo y cierra este."""
+    def cortar():
+        log(f"Una lectura lleva más de {segundos // 60} min colgada; el puente se reinicia.")
+        subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "--bucle", "--reinicio"],
+                         cwd=str(Path(__file__).resolve().parent),
+                         creationflags=SIN_VENTANA | getattr(subprocess, "DETACHED_PROCESS", 0))
+        os._exit(3)
+    t = threading.Timer(segundos, cortar)
+    t.daemon = True
+    t.start()
+    return t
 
 
 def bucle():
@@ -225,13 +287,16 @@ def bucle():
     log("Puente MT5 iniciado.")
     ultima_huella, ultima_pub, fallos = None, 0, 0
     while True:
+        guardia = vigilante(180)
         try:
             datos = generar()
             h = huella(datos)
             if h != ultima_huella or time.time() - ultima_pub >= LATIDO:
                 publicar(datos)
                 ultima_huella, ultima_pub = h, time.time()
-                log(f"Publicado (última vela 5M: {datos['velas']['5m'][-1][4] if datos['velas']['5m'] else '-'}).")
+                ultimos = ", ".join(f"{d['simbolo']} {d['velas']['5m'][-1][4] if d['velas']['5m'] else '-'}"
+                                    for d in datos.values())
+                log(f"Publicado (última vela 5M: {ultimos}).")
             if fallos:
                 log("Vuelve a funcionar.")
             fallos = 0
@@ -239,6 +304,8 @@ def bucle():
             fallos += 1
             if fallos <= 3 or fallos % 12 == 0:
                 log(f"Error: {e}")
+        finally:
+            guardia.cancel()
         # Espera hasta el siguiente múltiplo de 5 min (+20 s para que la vela cierre)
         ahora = time.time()
         time.sleep(CADA - (ahora % CADA) + 20)

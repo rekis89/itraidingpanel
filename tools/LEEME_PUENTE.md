@@ -1,9 +1,11 @@
 # Puente MT5 → iTraidingPanel
 
-El puente es un pequeño programa que lee las velas del **US100.cash** de tu MetaTrader 5 (FTMO) y las publica cada 5 minutos en la rama `datos-mt5` del repositorio. La tarjeta del US100 de la web las lee de ahí.
+El puente es un pequeño programa que lee las velas del **US100.cash** y del **XAUUSD** de tu MetaTrader 5 (FTMO) y las publica cada 5 minutos en la rama `datos-mt5` del repositorio. Las tarjetas del US100 y del oro de la web las leen de ahí.
 
 - **Solo lee precios.** No envía órdenes, no lee datos de tu cuenta y no toca tus robots.
-- Solo funciona mientras el ordenador y MT5 están encendidos. Si se paran, la tarjeta lo indica en amarillo.
+- Solo funciona mientras el ordenador y MT5 están encendidos. Si se paran, las tarjetas lo indican en amarillo.
+- **Nunca abre MetaTrader.** Si cierras MT5 (por ejemplo, para parar los robots), el puente espera sin tocarlo y vuelve a publicar cuando lo abras.
+- Si una lectura se quedara colgada más de 3 minutos, el puente se reinicia solo.
 
 ## Archivos (carpeta `tools`)
 
@@ -26,7 +28,7 @@ El puente es un pequeño programa que lee las velas del **US100.cash** de tu Met
 
 Lo que hace falta, en este orden:
 
-1. **MetaTrader 5** con tu cuenta de FTMO, abierto. Abre el gráfico del US100.cash una vez para que descargue el histórico.
+1. **MetaTrader 5** con tu cuenta de FTMO, abierto. Abre una vez los gráficos del US100.cash y del XAUUSD para que descargue el histórico.
 2. **Python** desde [python.org](https://www.python.org/downloads/). En el instalador, marca la casilla **"Add python.exe to PATH"**.
 3. **El paquete de MetaTrader para Python.** Abre PowerShell y escribe:
    ```
@@ -44,7 +46,7 @@ Lo que hace falta, en este orden:
    ```
    TERMINAL = r"C:\Program Files\MetaTrader 5\terminal64.exe"
    ```
-7. Doble clic en `probar_puente.bat`. Debe salir una lista con 5m, 15m, 1h, 4h, 1d y 1w y sus velas.
+7. Doble clic en `probar_puente.bat`. Debe salir, para cada símbolo, una lista con 5m, 15m, 1h, 4h, 1d y 1w y sus velas.
 8. Doble clic en `arrancar_puente.bat`, o crea la tarea programada (siguiente apartado).
 
 ## Crear tú mismo la tarea programada
@@ -75,9 +77,14 @@ Así el puente arranca solo cada vez que inicias sesión en Windows.
 
 **Para quitarla:** en el Programador de tareas, clic derecho en `iTraidingPanel puente MT5` → **Eliminar**. Después, `parar_puente.bat` si sigue en marcha.
 
+## Añadir otro símbolo de MT5
+
+En `mt5_puente.py`, añade una línea en `SIMBOLOS` con el nombre exacto del símbolo en MT5 y el archivo que quieres que lea el panel (por ejemplo `"EURUSD": "eurusd.json",`). Después, en `index.html`, cambia o añade el activo con `source: 'mt5'` y ese `file`.
+
 ## Si algo no va
 
 - **Mira `salida\puente.log`.** Errores habituales:
-  - *No se pudo conectar con MT5*: MetaTrader está cerrado o la ruta `TERMINAL` no es la correcta.
+  - *MT5 está cerrado*: ábrelo y el puente seguirá solo en el siguiente ciclo (cada 5 min).
+  - *No se pudo conectar con MT5*: la ruta `TERMINAL` no es la correcta.
   - *git push*: no hay internet o falta entrar en GitHub. Haz una vez `git push` a mano en la carpeta del proyecto.
 - **La tarjeta dice que tu MT5 no recibe velas nuevas:** MetaTrader está abierto pero desconectado de FTMO. Mira la esquina de abajo a la derecha de MT5.
