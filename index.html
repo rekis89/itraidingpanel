@@ -21,6 +21,14 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  /* Fondo: degradado sutil en los tonos azul pizarra de las tarjetas, con luces suaves azul e índigo.
+     Va en una capa fija para que no se mueva al hacer scroll (también en el móvil). */
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(900px 520px at 8% -8%, rgb(59 130 246 / .16), transparent 65%),
+      radial-gradient(760px 480px at 100% 4%, rgb(99 102 241 / .12), transparent 65%),
+      radial-gradient(900px 600px at 50% 115%, rgb(56 189 248 / .07), transparent 70%),
+      linear-gradient(180deg, #121722 0%, var(--bg) 45%, #0c0f15 100%); }
   header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
            padding: 16px 24px; border-bottom: 1px solid var(--line); }
   /* Barra superior compacta: marco temporal + botones de icono */
