@@ -573,13 +573,15 @@ const ASSETS = [
     file: 'us100.json' },           // velas que publica tools/mt5_puente.py desde tu MetaTrader 5
   { id: 'gold',   name: 'Oro',        detail: 'XAU/USD · tu MT5 (FTMO)',         source: 'mt5',     symbol: 'XAUUSD',
     file: 'xauusd.json',
-    st: { atr: 16, mult: 3.0 } },   // Supertrend XAU: ATR 16 (como Supertrend_XAU en MT5)
+    // Tu Supertrend_XAU (indicador y robot del oro en MT5): Supertrend 16/3 y filtro Supertrend H4 10/3.
+    // Sustituye al UT Bot y al Supertrend genérico; RSI, MACD y medias siguen votando igual.
+    xau: { atr: 16, mult: 3.0, htfAtr: 10, htfMult: 3.0, warmup: 50, exclFrom: 13, exclTo: 16 } },   // warmup: velas sin señales al principio (el robot usa 200 sobre 3000 velas; aquí hay 300)
   { id: 'btc',    name: 'Bitcoin',    detail: 'BTC/USDT · Binance',              source: 'binance', symbol: 'BTCUSDT' },
   { id: 'btceur', name: 'Bitcoin (EUR)', detail: 'BTC/EUR · Binance · en euros', source: 'binance', symbol: 'BTCEUR' },
 ];
 
 // Configuración de tus indicadores (la misma que en MetaTrader 5).
-// Un activo puede tener su propia configuración con 'ut' o 'st' (ver el oro).
+// Un activo puede tener su propia configuración con 'ut' o 'st'; el oro usa su propio sistema ('xau').
 const UT_DEFAULT = { key: 3.5, atr: 12 };    // UT Bot v4: KeyValue 3.5, ATR 12 (RMA), cierre normal (sin Heikin Ashi)
 const ST_DEFAULT = { atr: 10, mult: 3.0 };   // Supertrend: ATR 10 (RMA), multiplicador 3, fuente hl2
 
@@ -719,6 +721,7 @@ function cachedCandles(a, interval) {   // lo último guardado, aunque esté cad
   return candleMem.get(k) || null;
 }
 async function fetchCandles(a, interval) {
+  if (a.xau && interval !== '4h') await fetchCandles(a, '4h').catch(() => null);   // filtro H4 del Supertrend_XAU
   const k = candleKey(a, interval);
   const c = cachedCandles(a, interval);
   if (c && c.exp > Date.now()) return c.data;
@@ -858,6 +861,47 @@ function superTrend(cd, n, mult) {
            lineArr, trendArr };   // valores vela a vela (para el gráfico)
 }
 
+// ===================== SUPERTREND_XAU (solo el oro) =====================
+// Mismas reglas que tu indicador y tu robot Supertrend_XAU de MT5.
+const TF_SEC = { '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
+function barSeconds(t) {   // duración de las velas: la menor separación entre dos velas seguidas
+  let m = Infinity;
+  for (let i = Math.max(1, t.length - 60); i < t.length; i++) { const d = t[i] - t[i - 1]; if (d > 0 && d < m) m = d; }
+  return Number.isFinite(m) ? m : 0;
+}
+// Filtro del robot: tendencia del Supertrend H4 (10, 3) en la última vela H4 YA CERRADA al cerrar cada vela (0 = sin datos)
+function xauHtfSeries(cd, a, htfCd) {
+  const arr = new Array(cd.t.length).fill(0);
+  if (!htfCd || htfCd.t.length < 30) return { arr, line: null };
+  const h = superTrend(htfCd, a.xau.htfAtr, a.xau.htfMult), dur = barSeconds(cd.t);
+  let j = -1;
+  for (let i = 0; i < cd.t.length; i++) {
+    while (j + 1 < htfCd.t.length && htfCd.t[j + 1] + TF_SEC['4h'] <= cd.t[i] + dur) j++;
+    arr[i] = j >= 0 ? h.trendArr[j] : 0;
+  }
+  return { arr, line: j >= 0 ? h.lineArr[j] : null };
+}
+// Hora del servidor de MT5 (FTMO) a partir de una hora del panel (que va en hora local)
+function serverHour(a, tLocal) {
+  const d = mt5Mem[a.id] && mt5Mem[a.id].data, off = d && Number.isFinite(d.desfase_servidor_h) ? d.desfase_servidor_h : 2;
+  const utc = tLocal + new Date(tLocal * 1000).getTimezoneOffset() * 60;
+  return new Date((utc + off * 3600) * 1000).getUTCHours();
+}
+const xauExcluded = (a, h) => h >= a.xau.exclFrom && h < a.xau.exclTo;
+// Señales del robot: cambio de tendencia del Supertrend en una vela cerrada (tras el calentamiento).
+// Se descartan si van contra el H4 o, en 15 min (la temporalidad del robot), si la entrada cae de 13 a 16 h del servidor.
+function xauSignals(cd, a, st, htf) {
+  const out = [], dur = barSeconds(cd.t), first = Math.max(1, a.xau.atr - 1 + a.xau.warmup);
+  for (let i = first; i < cd.t.length; i++) {
+    const d = st.trendArr[i], p = st.trendArr[i - 1];
+    if (!d || !p || d === p) continue;
+    const why = dur === TF_SEC['15m'] && xauExcluded(a, serverHour(a, cd.t[i] + dur)) ? 'hora'
+              : htf[i] && htf[i] !== d ? 'H4' : '';
+    out.push({ i, dir: d, ok: !why, why });
+  }
+  return out;
+}
+
 // "en la última vela" / "hace N velas"
 const agoText = (n) => n === null ? '' : n === 0 ? 'en la última vela cerrada' : n === 1 ? 'hace 1 vela' : `hace ${n} velas`;
 
@@ -866,20 +910,38 @@ const agoText = (n) => n === null ? '' : n === 0 ? 'en la última vela cerrada' 
 // Total >= +3 -> COMPRA · Total <= -3 -> VENTA · resto -> NEUTRAL
 const MAX_SCORE = 6, THRESHOLD = 3;
 
-function analyze(cd, a) {
+function analyze(cd, a, htfCd) {
   const closes = cd.c;
   if (closes.length < 210) throw new Error('No hay suficientes datos históricos para este marco temporal.');
   const last = closes[closes.length - 1];
   const r = rsi(closes);
   const m = macd(closes);
   const e20 = ema(closes, 20).at(-1), e50 = ema(closes, 50).at(-1), e200 = ema(closes, 200).at(-1);
-  const utCfg = a.ut || UT_DEFAULT, stCfg = a.st || ST_DEFAULT;
-  const ut = utBot(cd, utCfg.key, utCfg.atr);
+  const utCfg = a.ut || UT_DEFAULT, stCfg = a.xau || a.st || ST_DEFAULT;
+  const ut = a.xau ? null : utBot(cd, utCfg.key, utCfg.atr);
   const st = superTrend(cd, stCfg.atr, stCfg.mult);
   const checks = [];
+  let s, xauSigs = null;
 
+  if (a.xau) {
+    // --- Tu Supertrend_XAU (en lugar del UT Bot y del Supertrend genérico) ---
+    const x = a.xau, last = closes.length - 1;
+    const htf = xauHtfSeries(cd, a, htfCd || (cachedCandles(a, '4h') || {}).data);
+    xauSigs = xauSignals(cd, a, st, htf.arr);
+    const ls = xauSigs[xauSigs.length - 1];
+    const lsText = !ls ? '' : ` · última señal ${ls.dir > 0 ? 'COMPRA' : 'VENTA'} ${agoText(last - ls.i)}`
+      + (ls.ok ? ' (el robot la opera)' : ls.why === 'H4' ? ' (descartada: contra el H4)' : ' (descartada: hora excluida)');
+    const nowExcl = barSeconds(cd.t) === TF_SEC['15m'] && xauExcluded(a, serverHour(a, Date.now() / 1000 - new Date().getTimezoneOffset() * 60));
+    checks.push({ name: `Supertrend_XAU (${x.atr}, ${x.mult})`, own: true, value: fmt(st.line), score: st.trend,
+      text: (st.trend > 0 ? 'Tendencia alcista' : 'Tendencia bajista') + lsText
+            + (nowExcl ? ` · ahora el robot no abre (de ${x.exclFrom} a ${x.exclTo} h del servidor)` : '') });
+    s = htf.arr[last];
+    checks.push({ name: `Filtro H4 del robot (Supertrend ${x.htfAtr}, ${x.htfMult})`, own: true,
+      value: htf.line === null ? '—' : fmt(htf.line), score: s,
+      text: s > 0 ? 'H4 alcista: el robot solo busca compras' : s < 0 ? 'H4 bajista: el robot solo busca ventas' : 'Sin datos de H4' });
+  } else {
   // --- Tus indicadores ---
-  let s = ut.trend;
+  s = ut.trend;
   const utSig = ut.lastSignal === 1 ? 'señal BUY' : ut.lastSignal === -1 ? 'señal SELL' : '';
   checks.push({ name: `UT Bot v4 (${utCfg.key}, ${utCfg.atr})`, own: true, value: fmt(ut.trail), score: s,
     text: (s > 0 ? 'Precio sobre el trailing: alcista' : s < 0 ? 'Precio bajo el trailing: bajista' : 'Precio en el trailing')
@@ -889,6 +951,7 @@ function analyze(cd, a) {
   checks.push({ name: `Supertrend (${stCfg.atr}, ${stCfg.mult})`, own: true, value: fmt(st.line), score: s,
     text: (s > 0 ? 'Tendencia alcista' : 'Tendencia bajista')
           + (st.barsSince !== null ? ` · cambió ${agoText(st.barsSince)}` : '') });
+  }
 
   // --- Indicadores clásicos ---
   s = r < 30 ? 1 : r > 70 ? -1 : 0;
@@ -910,7 +973,7 @@ function analyze(cd, a) {
 
   const total = checks.reduce((acc, c) => acc + c.score, 0);
   const verdict = total >= THRESHOLD ? 'buy' : total <= -THRESHOLD ? 'sell' : 'neutral';
-  return { checks, total, verdict, ut, st, utCfg, stCfg };
+  return { checks, total, verdict, ut, st, utCfg, stCfg, xauSigs };
 }
 
 // ===================== FIABILIDAD DE LAS SEÑALES (backtest sencillo) =====================
@@ -937,10 +1000,11 @@ function rsiSeries(values, period = 14) {
   return out;
 }
 // Puntuación de cada vela: exactamente la misma suma que analyze(), pero para todo el histórico de una vez
-function scoreSeries(cd, a) {
+function scoreSeries(cd, a, htfCd) {
   const c = cd.c, n = c.length;
-  const utCfg = a.ut || UT_DEFAULT, stCfg = a.st || ST_DEFAULT;
-  const ut = utBot(cd, utCfg.key, utCfg.atr), st = superTrend(cd, stCfg.atr, stCfg.mult);
+  const utCfg = a.ut || UT_DEFAULT, stCfg = a.xau || a.st || ST_DEFAULT;
+  const ut = a.xau ? null : utBot(cd, utCfg.key, utCfg.atr), st = superTrend(cd, stCfg.atr, stCfg.mult);
+  const htf = a.xau ? xauHtfSeries(cd, a, htfCd).arr : null;
   const r = rsiSeries(c), e20 = ema(c, 20), e50 = ema(c, 50), e200 = ema(c, 200);
   const e12 = ema(c, 12), e26 = ema(c, 26);
   const first = e26.findIndex(v => v !== null);
@@ -948,16 +1012,16 @@ function scoreSeries(cd, a) {
   const sig = ema(line.slice(first), 9);
   const out = new Array(n).fill(null);
   for (let i = 209; i < n; i++) {
-    const t = ut.trailArr[i];
     const macdH = line[i] - sig[i - first];
-    out[i] = (c[i] > t ? 1 : c[i] < t ? -1 : 0) + st.trendArr[i]
+    const own = a.xau ? htf[i] : (c[i] > ut.trailArr[i] ? 1 : c[i] < ut.trailArr[i] ? -1 : 0);
+    out[i] = own + st.trendArr[i]
       + (r[i] < 30 ? 1 : r[i] > 70 ? -1 : 0) + (macdH > 0 ? 1 : -1)
       + (e50[i] > e200[i] ? 1 : -1) + (c[i] > e20[i] ? 1 : -1);
   }
   return out;
 }
-function backtestSignals(cd, a) {
-  const score = scoreSeries(cd, a), atr = atrRma(cd.h, cd.l, cd.c, 14), n = cd.c.length;
+function backtestSignals(cd, a, htfCd) {
+  const score = scoreSeries(cd, a, htfCd), atr = atrRma(cd.h, cd.l, cd.c, 14), n = cd.c.length;
   const verdictOf = (t) => t === null ? null : t >= THRESHOLD ? 'buy' : t <= -THRESHOLD ? 'sell' : 'neutral';
   const res = { buy: [], sell: [], bars: 0, from: null, to: cd.t[n - 1] };
   for (let i = 210; i < n; i++) {
@@ -990,7 +1054,8 @@ async function getBacktest(a, interval) {
   try { const c = JSON.parse(store.get(k) || 'null'); if (c && c.exp > Date.now()) return c.stats; } catch (e) { }
   const cd = await downloadCandles(a, interval, BT.size);
   if (cd.c.length < 260) throw new Error('No hay suficiente histórico');
-  const stats = backtestSignals(cd, a);
+  const htf = a.xau ? await downloadCandles(a, '4h', BT.size).catch(() => null) : null;   // el filtro H4 del oro
+  const stats = backtestSignals(cd, a, htf);
   const step = Math.max(REFRESH_STEP_MIN[a.source][interval], 60);
   store.set(k, JSON.stringify({ exp: Date.now() + step * 60000, stats }));
   return stats;
@@ -1132,7 +1197,7 @@ async function runAnalysis(a, btn) {
         <span class="muted">Puntuación ${r.total > 0 ? '+' : ''}${r.total} de ±${MAX_SCORE} · velas cerradas de ${label}</span>
       </div>
       <div class="bt" id="bt-${a.id}"><span class="muted"><span class="spinner"></span>Calculando la fiabilidad de las señales…</span></div>
-      ${CHART_LEGEND}
+      ${chartLegend(a)}
       <div class="chart" id="chart-${a.id}"></div>
       <div class="chart-actions"><button data-expand="${a.id}">⤢ Ampliar gráfico</button></div>
       <ul class="checks">
@@ -1368,10 +1433,13 @@ let bigChart = null;      // gráfico de la vista ampliada
 const CH_COLORS = { up: '#22c55e', down: '#ef4444', ut: '#3b82f6', st: '#f97316',
                     ema20: '#38bdf8', ema50: '#9ca3af', ema200: '#ffffff' };   // EMA 20 azul claro (distinto del azul del UT Bot), 50 gris, 200 blanco
 const LV_COLORS = { day: '#fbbf24', week: '#f472b6' };   // niveles del día anterior (ámbar) y de la semana anterior (rosa)
-const CHART_LEGEND = `<div class="legend">
-  <span><i style="background:${CH_COLORS.ut}"></i>UT Bot</span>
+const chartLegend = (a) => `<div class="legend">
+  ${a && a.xau ? `<span><i class="dotted" style="border-color:${CH_COLORS.st}"></i>Supertrend_XAU</span>
+  <span><b class="up">▲</b> COMPRA</span><span><b class="down">▼</b> VENTA</span>
+  <span title="Señales que tu robot no opera: contra el H4 o, en 15 min, de 13 a 16 h del servidor"><b style="color:#6b7280">▲▼</b> no opera</span>`
+  : `<span><i style="background:${CH_COLORS.ut}"></i>UT Bot</span>
   <span><i class="dotted" style="border-color:${CH_COLORS.st}"></i>Supertrend</span>
-  <span><b class="up">▲</b> BUY</span><span><b class="down">▼</b> SELL</span>
+  <span><b class="up">▲</b> BUY</span><span><b class="down">▼</b> SELL</span>`}
   <span title="Máximo y mínimo del día anterior"><i class="dashed" style="border-color:${LV_COLORS.day}"></i>Día anterior</span>
   <span title="Máximo y mínimo de la semana anterior"><i class="dashed" style="border-color:${LV_COLORS.week}"></i>Semana anterior</span></div>`;
 
@@ -1428,9 +1496,11 @@ function buildChart(container, id, opts = {}) {
                                                 wickUpColor: CH_COLORS.up, wickDownColor: CH_COLORS.down });
   candles.setData(cd.t.map((t, i) => ({ time: t, open: cd.o[i], high: cd.h[i], low: cd.l[i], close: cd.c[i] })));
 
-  // UT Bot: línea de trailing
-  const ut = chart.addLineSeries({ color: CH_COLORS.ut, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
-  ut.setData(toLine(cd.t, r.ut.trailArr));
+  // UT Bot: línea de trailing (el oro no lo usa)
+  if (r.ut) {
+    const ut = chart.addLineSeries({ color: CH_COLORS.ut, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+    ut.setData(toLine(cd.t, r.ut.trailArr));
+  }
 
   // Supertrend: el tramo que salta de una banda a otra al cambiar de tendencia se pinta transparente
   const st = chart.addLineSeries({ color: CH_COLORS.st, lineWidth: 2, lineStyle: LightweightCharts.LineStyle.Dotted,
@@ -1442,8 +1512,12 @@ function buildChart(container, id, opts = {}) {
     return flip ? { time: t, value: v, color: 'rgba(0,0,0,0)' } : { time: t, value: v };
   }).filter(Boolean));
 
-  // Flechas BUY / SELL del UT Bot
-  candles.setMarkers(r.ut.sigArr.map((sg, i) => sg === 0 ? null : sg > 0
+  // Flechas BUY / SELL del UT Bot, o en el oro las señales de tu Supertrend_XAU (en gris las que el robot no opera)
+  if (r.xauSigs) candles.setMarkers(r.xauSigs.map(sg => ({ time: cd.t[sg.i],
+      position: sg.dir > 0 ? 'belowBar' : 'aboveBar', shape: sg.dir > 0 ? 'arrowUp' : 'arrowDown',
+      color: !sg.ok ? '#6b7280' : sg.dir > 0 ? CH_COLORS.up : CH_COLORS.down,
+      text: sg.ok ? (sg.dir > 0 ? 'COMPRA' : 'VENTA') : `no ${sg.dir > 0 ? 'compra' : 'vende'} (${sg.why})` })));
+  else candles.setMarkers(r.ut.sigArr.map((sg, i) => sg === 0 ? null : sg > 0
     ? { time: cd.t[i], position: 'belowBar', color: CH_COLORS.up, shape: 'arrowUp', text: 'BUY' }
     : { time: cd.t[i], position: 'aboveBar', color: CH_COLORS.down, shape: 'arrowDown', text: 'SELL' }).filter(Boolean));
 
@@ -1481,6 +1555,7 @@ function renderSmallChart(id) {
 function openBigChart(id) {
   if (!chartsAvailable() || !chartData[id]) return;
   $('chartTitle').textContent = chartData[id].title;
+  $('bigLegend').innerHTML = chartLegend(ASSETS.find(x => x.id === id));
   $('chartModal').classList.add('show');
   if (bigChart) bigChart.chart.remove();
   bigChart = buildChart($('bigChart'), id, { bars: 150, withEmas: true, levels: $('showLevels').checked });
@@ -2156,7 +2231,6 @@ paintAlertSettings();
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.card) goToCard(e.data.card); });
 $('settingsClose').addEventListener('click', closeSettings);
 $('settingsModal').addEventListener('click', (e) => { if (e.target.id === 'settingsModal') closeSettings(); });
-$('bigLegend').innerHTML = CHART_LEGEND;
 $('chartClose').addEventListener('click', closeBigChart);
 $('chartModal').addEventListener('click', (e) => { if (e.target.id === 'chartModal') closeBigChart(); });
 document.querySelectorAll('[data-ema]').forEach(cb => cb.addEventListener('change', () => {
