@@ -238,6 +238,20 @@
   .src-note.wait::before { background: var(--muted); }
   .src-note.stale { color: #fcd34d; }
   .src-note.stale::before { background: #fbbf24; }
+  /* Estado del puente MT5 (en Ajustes) */
+  .bridge { margin-top: 20px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: rgb(255 255 255 / .02); }
+  .bridge-head { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  .bridge-head b { flex: 1; }
+  .bridge-head button { font-size: 12px; padding: 4px 10px; }
+  .bridge-row { display: flex; gap: 8px; align-items: baseline; margin-top: 8px; font-size: 13px; line-height: 1.45; }
+  .bridge-row .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--up); flex: none; transform: translateY(-1px); }
+  .bridge-row.warn .dot { background: #fbbf24; }
+  .bridge-row.bad .dot { background: var(--down); }
+  .bridge-row.wait .dot { background: var(--muted); }
+  .bridge-row .st { font-weight: 600; }
+  .bridge-row.warn .st { color: #fcd34d; }
+  .bridge-row.bad .st { color: #fca5a5; }
+  .bridge .muted { font-size: 12px; margin: 8px 0 0; }
   .result { border-top: 1px solid var(--line); padding-top: 14px; display: none; }
   .result.show { display: block; }
   .verdict { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
@@ -501,6 +515,12 @@
       <input id="geminiKey" type="password" placeholder="Pega aquí tu clave de Gemini" autocomplete="off">
       <button id="saveGeminiKey" class="primary">Guardar</button>
       <span class="muted" id="geminiKeyStatus"></span>
+    </div>
+    <div class="bridge" id="bridgeBox" aria-live="polite">
+      <div class="bridge-head"><span aria-hidden="true">ℹ️</span><b>Puente MT5 · sincronización</b>
+        <button id="bridgeCheck" title="Volver a leer los datos de tu MT5">Comprobar</button></div>
+      <div id="bridgeRows"></div>
+      <p class="muted" id="bridgeHelp"></p>
     </div>
     <div class="alert-set">
       <label class="switch-row"><input type="checkbox" id="alertOn" role="switch">
@@ -2255,11 +2275,52 @@ $('regenerate').addEventListener('click', () => generateGemini(true));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeBigChart(); closeSettings(); } });
 
 // Ventana de configuración (botón redondo abajo a la derecha)
+// ---- Estado del puente MT5 (recuadro de Ajustes) ----
+let bridgeTimer = null;
+async function paintBridge(force) {
+  const list = ASSETS.filter(a => a.source === 'mt5');
+  if (force) list.forEach(a => { if (mt5Mem[a.id]) mt5Mem[a.id].at = 0; });
+  const errs = {};
+  await Promise.all(list.map(a => mt5Data(a).catch(e => { errs[a.id] = e.message; })));
+  const hm = (t) => {
+    const d = new Date(t * 1000), h = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    return d.toDateString() === new Date().toDateString() ? h : d.toLocaleDateString('es-ES', { weekday: 'short' }) + ' ' + h;
+  };
+  const hace = (min) => min < 1.5 ? 'hace un momento' : min < 90 ? `hace ${Math.round(min)} min` : `hace ${fmt(min / 60, 0)} h`;
+  let worst = 0;
+  $('bridgeRows').innerHTML = list.map(a => {
+    const st = mt5Status(a);
+    let cls, label, info;
+    if (!st) { cls = 'bad'; label = 'Sin datos'; info = errs[a.id] || 'No se han podido leer.'; worst = 2; }
+    else {
+      info = `última vela de 5 min: ${st.barTime ? hm(st.barTime) : '—'} · enviado ${hace(st.ageMin)}`;
+      if (st.ageMin > MT5_STALE_MIN) { cls = 'bad'; label = 'Parado'; worst = 2; }
+      else if (st.noBars) { cls = 'warn'; label = 'Sin velas nuevas'; worst = Math.max(worst, 1); }
+      else { cls = ''; label = 'Al día'; }
+    }
+    return `<div class="bridge-row ${cls}"><span class="dot"></span><span><b>${a.name}</b> · <span class="st">${label}</span><br>
+      <span class="muted" style="font-size:12px">${info}</span></span></div>`;
+  }).join('');
+  $('bridgeHelp').textContent = worst === 2
+    ? `Hace más de ${MT5_STALE_MIN} min que no llegan datos. Revisa que el ordenador esté encendido, MetaTrader 5 abierto y la tarea «iTraidingPanel puente MT5» en ejecución. Mientras tanto el semáforo se atenúa y no hay avisos.`
+    : worst === 1
+      ? 'El puente funciona, pero tu MT5 no recibe velas nuevas con el mercado abierto. ¿Está conectado a FTMO?'
+      : cfdIsOpen(evNow())
+        ? 'Todo bien. Con el mercado abierto el puente envía datos cada 5 min.'
+        : 'Todo bien. Con el mercado cerrado el puente envía un «sigo vivo» cada 30 min.';
+}
+$('bridgeCheck').addEventListener('click', async (e) => {
+  e.target.disabled = true; e.target.textContent = 'Comprobando…';
+  try { await paintBridge(true); } finally { e.target.disabled = false; e.target.textContent = 'Comprobar'; }
+});
+
 function openSettings(focusId) {
   $('settingsModal').classList.add('show');
+  paintBridge();
+  clearInterval(bridgeTimer); bridgeTimer = setInterval(() => paintBridge(), 30000);   // se actualiza solo con Ajustes abierto
   $(focusId || 'apiKey').focus();
 }
-function closeSettings() { $('settingsModal').classList.remove('show'); }
+function closeSettings() { $('settingsModal').classList.remove('show'); clearInterval(bridgeTimer); }
 $('settingsBtn').addEventListener('click', () => openSettings());
 // Interruptores de los avisos
 function alertStatusText() {
