@@ -572,15 +572,15 @@
 const XAU_SYSTEM = { atr: 16, mult: 3.0, htfAtr: 10, htfMult: 3.0, warmup: 50, exclFrom: 13, exclTo: 16 };
 
 const ASSETS = [
-  { id: 'nasdaq', name: 'Nasdaq 100', detail: 'ETF QQQ (replica el Nasdaq 100)', source: 'twelve',  symbol: 'QQQ',
-    sparkSession: true },           // minigráfico: solo la última sesión (cotiza en horario de Wall Street)
   { id: 'us100',  name: 'US100',      detail: 'CFD del Nasdaq 100 · tu MT5 (FTMO)', source: 'mt5', symbol: 'US100.cash',
     file: 'us100.json' },           // velas que publica tools/mt5_puente.py desde tu MetaTrader 5
   { id: 'gold',   name: 'Oro',        detail: 'XAU/USD · tu MT5 (FTMO)',         source: 'mt5',     symbol: 'XAUUSD',
     file: 'xauusd.json', xau: XAU_SYSTEM },
+  { id: 'btc',    name: 'Bitcoin',    detail: 'BTC/USDT · Binance',              source: 'binance', symbol: 'BTCUSDT' },
+  { id: 'nasdaq', name: 'Nasdaq 100', detail: 'ETF QQQ (replica el Nasdaq 100)', source: 'twelve',  symbol: 'QQQ',
+    sparkSession: true },           // minigráfico: solo la última sesión (cotiza en horario de Wall Street)
   { id: 'goldtd', name: 'Oro (Twelve Data)', detail: 'XAU/USD · Twelve Data',   source: 'twelve',  symbol: 'XAU/USD',
     xau: XAU_SYSTEM },              // el mismo oro con otra fuente, con los mismos indicadores
-  { id: 'btc',    name: 'Bitcoin',    detail: 'BTC/USDT · Binance',              source: 'binance', symbol: 'BTCUSDT' },
   { id: 'btceur', name: 'Bitcoin (EUR)', detail: 'BTC/EUR · Binance · en euros', source: 'binance', symbol: 'BTCEUR' },
 ];
 
