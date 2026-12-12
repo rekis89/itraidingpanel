@@ -95,9 +95,12 @@
   <div class="toolbar" style="margin:0">
     <label class="muted" for="interval">Marco temporal</label>
     <select id="interval">
+      <option value="5m">5 minutos</option>
+      <option value="15m">15 minutos</option>
       <option value="1h">1 hora</option>
       <option value="4h">4 horas</option>
       <option value="1d" selected>Diario</option>
+      <option value="1w">Semanal</option>
     </select>
     <button id="refresh">Actualizar precios</button>
     <button id="analyzeAll" class="primary">Analizar todo</button>
@@ -181,9 +184,12 @@ const UT_DEFAULT = { key: 3.5, atr: 12 };    // UT Bot v4: KeyValue 3.5, ATR 12 
 const ST_DEFAULT = { atr: 10, mult: 3.0 };   // Supertrend: ATR 10 (RMA), multiplicador 3, fuente hl2
 
 const INTERVALS = {
-  '1h': { twelve: '1h',   binance: '1h' },
-  '4h': { twelve: '4h',   binance: '4h' },
-  '1d': { twelve: '1day', binance: '1d' },
+  '5m':  { twelve: '5min',  binance: '5m',  label: '5 minutos' },
+  '15m': { twelve: '15min', binance: '15m', label: '15 minutos' },
+  '1h':  { twelve: '1h',    binance: '1h',  label: '1 hora' },
+  '4h':  { twelve: '4h',    binance: '4h',  label: '4 horas' },
+  '1d':  { twelve: '1day',  binance: '1d',  label: '1 día' },
+  '1w':  { twelve: '1week', binance: '1w',  label: '1 semana' },
 };
 
 const TWELVE  = 'https://api.twelvedata.com';
@@ -463,7 +469,7 @@ async function runAnalysis(a, btn) {
     const candles = await fetchCandles(a, interval);
     const r = analyze(candles, a);
     err.textContent = '';
-    const label = $('interval').selectedOptions[0].text.toLowerCase();
+    const label = INTERVALS[interval].label;
     res.innerHTML = `
       <div class="verdict">
         <span class="pill ${r.verdict}">${VERDICT_TEXT[r.verdict]}</span>
