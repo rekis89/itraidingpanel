@@ -196,6 +196,8 @@
   .alert-more { margin: 10px 0 0 52px; }
   .alert-set:not(.on) .alert-more { display: none; }
   .alert-assets { display: flex; gap: 6px; flex-wrap: wrap; }
+  .alert-label { font-size: 12px; color: var(--muted); margin: 10px 0 6px; }
+  .alert-label:first-child { margin-top: 0; }
   .alert-assets label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 4px 10px; border-radius: 14px;
                         border: 1px solid var(--line); cursor: pointer; user-select: none; }
   .alert-assets label:has(input:checked) { border-color: color-mix(in srgb, var(--up) 55%, var(--line)); color: var(--text); }
@@ -503,9 +505,12 @@
     </div>
     <div class="alert-set">
       <label class="switch-row"><input type="checkbox" id="alertOn" role="switch">
-        <span><b>Avisos de alineación</b><br><span class="muted">Te aviso cuando un activo se pone del mismo color en 15M, 1H, 4H y D del semáforo
-          (todo COMPRA o todo VENTA): son sus señales más sólidas.</span></span></label>
+        <span><b>Avisos de alineación</b><br><span class="muted">Te aviso cuando un activo se pone del mismo color en las temporalidades del semáforo
+          que elijas (todas en COMPRA o todas en VENTA). Cuantas más coincidan, más sólida es la señal.</span></span></label>
       <div class="alert-more" id="alertMore">
+        <div class="alert-label">Temporalidades que deben coincidir</div>
+        <div class="alert-assets" id="alertTfs" role="group" aria-label="Temporalidades que deben coincidir"></div>
+        <div class="alert-label">Activos</div>
         <div class="alert-assets" id="alertAssets" role="group" aria-label="Activos con aviso"></div>
         <div class="alert-actions"><button id="alertTest">Probar aviso</button><span class="muted" id="alertStatus"></span></div>
         <p class="muted alert-note">Funciona mientras el panel esté abierto: en el ordenador, aunque esté en otra pestaña o minimizado.
@@ -1180,23 +1185,31 @@ function mxPaint(a, tf) {
 }
 
 // ===================== AVISOS DE ALINEACIÓN =====================
-// Avisa una sola vez cuando un activo pasa a estar alineado (los 4 marcos del semáforo en COMPRA o en VENTA),
+// Avisa una sola vez cuando un activo pasa a estar alineado (las temporalidades elegidas, todas en COMPRA o todas en VENTA),
 // solo con datos recién calculados (nunca con lo guardado de otra visita). Vuelve a avisar cuando se rompe y se repite.
 const alertsOn = () => store.get('alert_on') === '1';
 function alertAssets() { try { return JSON.parse(store.get('alert_assets') || 'null') || ASSETS.map(a => a.id); } catch (e) { return ASSETS.map(a => a.id); } }
+// Temporalidades elegidas en Ajustes (por defecto, las 4 del semáforo)
+function alertTfs() {
+  try { const v = JSON.parse(store.get('alert_tfs') || 'null'); const ok = Array.isArray(v) ? MX_TF.filter(t => v.includes(t)) : []; return ok.length ? ok : MX_TF; }
+  catch (e) { return MX_TF; }
+}
+const listaEs = (arr) => arr.length > 1 ? arr.slice(0, -1).join(', ') + ' y ' + arr.at(-1) : arr[0];
 function checkAlignment(a) {
   if (!alertsOn()) return;
-  const states = MX_TF.map(t => mxState[`${a.id}|${t}`]);
+  const tfs = alertTfs(), cfg = tfs.join(',');
+  const states = tfs.map(t => mxState[`${a.id}|${t}`]);
   if (states.some(x => !x || !x.verdict || x.stale || x.error)) return;   // falta algún marco o no es reciente
   const v = states.every(x => x.verdict === 'buy') ? 'buy' : states.every(x => x.verdict === 'sell') ? 'sell' : null;
   const k = 'al|' + a.id, prev = JSON.parse(store.get(k) || 'null'), now = Date.now();
   if (!v) { if (prev) store.del(k); return; }
-  const isNew = !prev || prev.v !== v || now - prev.t > 12 * 3600000;   // nuevo, o no lo veíamos desde hace más de 12 h
-  store.set(k, JSON.stringify({ v, t: now }));
+  // nuevo, con otras temporalidades elegidas, o no lo veíamos desde hace más de 12 h
+  const isNew = !prev || prev.v !== v || prev.cfg !== cfg || now - prev.t > 12 * 3600000;
+  store.set(k, JSON.stringify({ v, t: now, cfg }));
   if (!isNew || !alertAssets().includes(a.id)) return;
-  const scores = states.map((x, i) => `${MX_HEAD[MX_TF[i]]} ${x.total > 0 ? '+' : ''}${x.total}`).join(' · ');
+  const scores = states.map((x, i) => `${MX_HEAD[tfs[i]]} ${x.total > 0 ? '+' : ''}${x.total}`).join(' · ');
   sendAlert(`${v === 'buy' ? '🟢' : '🔴'} ${a.name}: alineado ${v === 'buy' ? 'al alza ▲' : 'a la baja ▼'}`,
-            `${VERDICT_TEXT[v]} en 15M, 1H, 4H y D (${scores}). Revisa el gráfico antes de operar.`, a.id, v);
+            `${VERDICT_TEXT[v]} en ${listaEs(tfs.map(t => MX_HEAD[t]))} (${scores}). Revisa el gráfico antes de operar.`, a.id, v);
 }
 async function sendAlert(title, body, assetId, v) {
   showToast(title, body, assetId, v);
@@ -2068,6 +2081,8 @@ function paintAlertSettings() {
   const on = alertsOn();
   $('alertOn').checked = on;
   document.querySelector('.alert-set').classList.toggle('on', on);
+  const tfs = alertTfs();
+  $('alertTfs').innerHTML = MX_TF.map(t => `<label><input type="checkbox" value="${t}" ${tfs.includes(t) ? 'checked' : ''}>${MX_HEAD[t]}</label>`).join('');
   const sel = alertAssets();
   $('alertAssets').innerHTML = ASSETS.map(a => `<label><input type="checkbox" value="${a.id}" ${sel.includes(a.id) ? 'checked' : ''}>${a.name}</label>`).join('');
   $('alertStatus').textContent = alertStatusText();
@@ -2082,12 +2097,19 @@ $('alertOn').addEventListener('change', async (e) => {
   }
   paintAlertSettings();
 });
+$('alertTfs').addEventListener('change', (e) => {
+  const chosen = [...$('alertTfs').querySelectorAll('input:checked')].map(i => i.value);
+  if (!chosen.length) { e.target.checked = true; $('alertStatus').textContent = 'Elige al menos una temporalidad.'; return; }
+  store.set('alert_tfs', JSON.stringify(chosen));
+  $('alertStatus').textContent = chosen.length === 1 ? `Con una sola temporalidad te avisaré de cada señal nueva en ${MX_HEAD[chosen[0]]}.` : alertStatusText();
+  for (const a of ASSETS) checkAlignment(a);   // comprueba ya con la nueva elección
+});
 $('alertAssets').addEventListener('change', () => {
   store.set('alert_assets', JSON.stringify([...$('alertAssets').querySelectorAll('input:checked')].map(i => i.value)));
 });
 $('alertTest').addEventListener('click', async () => {
   const a = ASSETS.find(x => x.id === 'btc') || ASSETS[0];
-  const ok = await sendAlert(`🟢 ${a.name}: alineado al alza ▲ (prueba)`, 'Así te llegará el aviso cuando los 4 marcos del semáforo coincidan.', a.id, 'buy');
+  const ok = await sendAlert(`🟢 ${a.name}: alineado al alza ▲ (prueba)`, `Así te llegará el aviso cuando coincidan ${listaEs(alertTfs().map(t => MX_HEAD[t]))}.`, a.id, 'buy');
   $('alertStatus').textContent = ok ? 'Aviso de prueba enviado ✔' : alertStatusText() || 'Sin permiso para notificaciones: el aviso sale solo dentro del panel.';
 });
 paintAlertSettings();
