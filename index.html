@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi panel de bolsa</title>
+<style>
+  :root {
+    --bg: #0f1218; --card: #171b24; --line: #262c38; --text: #e7eaf0; --muted: #8b93a5;
+    --up: #22c55e; --down: #ef4444; --neutral: #eab308; --accent: #3b82f6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+           padding: 16px 24px; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 20px; margin: 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
+  select, button, input { font: inherit; font-size: 14px; background: var(--card); color: var(--text);
+                          border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button.primary { background: var(--accent); border-color: var(--accent); font-weight: 600; }
+  button:disabled { opacity: .5; cursor: wait; }
+  details { margin-bottom: 20px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  summary { cursor: pointer; font-weight: 600; }
+  .settings { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+  .settings input { flex: 1; min-width: 220px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px;
+          display: flex; flex-direction: column; gap: 14px; }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .card-head h2 { margin: 0; font-size: 18px; }
+  .badge { font-size: 12px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+  .badge.open { color: var(--up); border-color: color-mix(in srgb, var(--up) 40%, transparent); }
+  .badge.closed { color: var(--muted); }
+  .price { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .change { font-size: 15px; font-weight: 600; margin-left: 8px; }
+  .up { color: var(--up); } .down { color: var(--down); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-variant-numeric: tabular-nums; }
+  .stats div span { display: block; color: var(--muted); font-size: 12px; }
+  .error { color: #fca5a5; font-size: 13px; }
+  .result { border-top: 1px solid var(--line); padding-top: 14px; display: none; }
+  .result.show { display: block; }
+  .verdict { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .pill { font-weight: 800; letter-spacing: .5px; padding: 6px 14px; border-radius: 8px; font-size: 16px; }
+  .pill.buy { background: color-mix(in srgb, var(--up) 18%, transparent); color: var(--up); }
+  .pill.sell { background: color-mix(in srgb, var(--down) 18%, transparent); color: var(--down); }
+  .pill.neutral { background: color-mix(in srgb, var(--neutral) 18%, transparent); color: var(--neutral); }
+  ul.checks { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+  ul.checks li { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: baseline; }
+  ul.checks b { font-weight: 600; }
+  .val { color: var(--muted); font-variant-numeric: tabular-nums; }
+  footer { max-width: 1100px; margin: 0 auto; padding: 0 24px 32px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Mi panel de bolsa</h1>
+    <div class="muted" id="updated">Cargando…</div>
+  </div>
+  <div class="toolbar" style="margin:0">
+    <label class="muted" for="interval">Marco temporal</label>
+    <select id="interval">
+      <option value="1h">1 hora</option>
+      <option value="4h">4 horas</option>
+      <option value="1d" selected>Diario</option>
+    </select>
+    <button id="refresh">Actualizar precios</button>
+    <button id="analyzeAll" class="primary">Analizar todo</button>
+  </div>
+</header>
+
+<main>
+  <details id="settingsBox">
+    <summary>Configuración (clave de Twelve Data)</summary>
+    <p class="muted">El Nasdaq y el oro necesitan una clave gratuita de <a href="https://twelvedata.com/pricing" target="_blank" rel="noopener" style="color:var(--accent)">twelvedata.com</a>.
+      Se guarda solo en este navegador, nunca en GitHub. Bitcoin funciona sin clave.</p>
+    <div class="settings">
+      <input id="apiKey" type="password" placeholder="Pega aquí tu clave de Twelve Data" autocomplete="off">
+      <button id="saveKey" class="primary">Guardar</button>
+      <span class="muted" id="keyStatus"></span>
+    </div>
+  </details>
+
+  <div class="grid" id="grid"></div>
+</main>
+
+<footer>
+  Las señales se calculan automáticamente con indicadores técnicos (RSI, MACD y medias móviles exponenciales).
+  Son orientativas, no son asesoramiento financiero y no tienen en cuenta noticias ni tu situación personal.
+  Los datos de los planes gratuitos pueden llevar algo de retraso.
+</footer>
+
+<script>
+// ===================== CONFIGURACIÓN =====================
+// Para añadir activos, copia una línea y cambia el símbolo.
+//  - source 'twelve'  -> datos de Twelve Data (necesita clave)
+//  - source 'binance' -> datos públicos de Binance (cripto, sin clave)
+const ASSETS = [
+  { id: 'nasdaq', name: 'Nasdaq 100', detail: 'ETF QQQ (replica el Nasdaq 100)', source: 'twelve',  symbol: 'QQQ' },
+  { id: 'gold',   name: 'Oro',        detail: 'XAU/USD · onza en dólares',       source: 'twelve',  symbol: 'XAU/USD' },
+  { id: 'btc',    name: 'Bitcoin',    detail: 'BTC/USDT · Binance',              source: 'binance', symbol: 'BTCUSDT' },
+];
+
+const INTERVALS = {
+  '1h': { twelve: '1h',   binance: '1h' },
+  '4h': { twelve: '4h',   binance: '4h' },
+  '1d': { twelve: '1day', binance: '1d' },
+};
+
+const TWELVE  = 'https://api.twelvedata.com';
+const BINANCE = 'https://data-api.binance.vision';
+const AUTO_REFRESH_MIN = 5;
+
+// ===================== UTILIDADES =====================
+const $ = (id) => document.getElementById(id);
+const getKey = () => localStorage.getItem('td_key') || '';
+const fmt = (n, d = 2) => Number(n).toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+class NeedKey extends Error { constructor() { super('Falta la clave de Twelve Data (ábrela en Configuración).'); } }
+
+async function getJSON(url) {
+  const r = await fetch(url);
+  const d = await r.json().catch(() => null);
+  if (d && d.status === 'error') {
+    if (d.code === 401) throw new Error('La clave de Twelve Data no es válida. Revísala en Configuración.');
+    if (d.code === 429) throw new Error('Límite de consultas gratuitas alcanzado. Espera un minuto y vuelve a probar.');
+    throw new Error(d.message || 'Error de la API');
+  }
+  if (!r.ok || !d) throw new Error('Error de conexión (' + r.status + ')');
+  return d;
+}
+
+function twelveUrl(path, params) {
+  const key = getKey();
+  if (!key) throw new NeedKey();
+  const q = new URLSearchParams({ ...params, apikey: key });
+  return `${TWELVE}/${path}?${q}`;
+}
+
+// ===================== DATOS =====================
+async function fetchQuote(a) {
+  if (a.source === 'binance') {
+    const d = await getJSON(`${BINANCE}/api/v3/ticker/24hr?symbol=${a.symbol}`);
+    return { price: +d.lastPrice, changePct: +d.priceChangePercent, open: +d.openPrice,
+             high: +d.highPrice, low: +d.lowPrice, marketOpen: true, period: 'últimas 24 h' };
+  }
+  const d = await getJSON(twelveUrl('quote', { symbol: a.symbol }));
+  return { price: +d.close, changePct: +d.percent_change, open: +d.open,
+           high: +d.high, low: +d.low, marketOpen: !!d.is_market_open, period: 'hoy' };
+}
+
+async function fetchCloses(a, interval) {
+  if (a.source === 'binance') {
+    const d = await getJSON(`${BINANCE}/api/v3/klines?symbol=${a.symbol}&interval=${INTERVALS[interval].binance}&limit=300`);
+    return d.map(k => +k[4]);
+  }
+  const d = await getJSON(twelveUrl('time_series', { symbol: a.symbol, interval: INTERVALS[interval].twelve, outputsize: 300 }));
+  return d.values.map(v => +v.close).reverse(); // de más antiguo a más reciente
+}
+
+// ===================== INDICADORES =====================
+function ema(values, period) {
+  const k = 2 / (period + 1), out = [];
+  let prev = null;
+  values.forEach((v, i) => {
+    if (i < period - 1) { out.push(null); return; }
+    prev = (i === period - 1) ? values.slice(0, period).reduce((s, x) => s + x, 0) / period
+                              : v * k + prev * (1 - k);
+    out.push(prev);
+  });
+  return out;
+}
+
+function rsi(values, period = 14) {
+  let gain = 0, loss = 0;
+  for (let i = 1; i <= period; i++) {
+    const d = values[i] - values[i - 1];
+    if (d > 0) gain += d; else loss -= d;
+  }
+  gain /= period; loss /= period;
+  for (let i = period + 1; i < values.length; i++) {
+    const d = values[i] - values[i - 1];
+    gain = (gain * (period - 1) + Math.max(d, 0)) / period;
+    loss = (loss * (period - 1) + Math.max(-d, 0)) / period;
+  }
+  return loss === 0 ? 100 : 100 - 100 / (1 + gain / loss);
+}
+
+function macd(values) {
+  const e12 = ema(values, 12), e26 = ema(values, 26);
+  const line = values.map((_, i) => (e26[i] === null ? null : e12[i] - e26[i])).filter(v => v !== null);
+  const sig = ema(line, 9);
+  const n = line.length - 1;
+  return { hist: line[n] - sig[n], prevHist: line[n - 1] - sig[n - 1] };
+}
+
+// ===================== ANÁLISIS =====================
+// Cada indicador suma +1 (alcista), -1 (bajista) o 0 (neutral).
+// Total >= +2 -> COMPRA · Total <= -2 -> VENTA · resto -> NEUTRAL
+function analyze(closes) {
+  if (closes.length < 210) throw new Error('No hay suficientes datos históricos para este marco temporal.');
+  const last = closes[closes.length - 1];
+  const r = rsi(closes);
+  const m = macd(closes);
+  const e20 = ema(closes, 20).at(-1), e50 = ema(closes, 50).at(-1), e200 = ema(closes, 200).at(-1);
+  const checks = [];
+
+  let s = r < 30 ? 1 : r > 70 ? -1 : 0;
+  checks.push({ name: 'RSI (14)', value: fmt(r, 1), score: s,
+    text: s === 1 ? 'Sobreventa (por debajo de 30)' : s === -1 ? 'Sobrecompra (por encima de 70)' : 'Zona neutral (entre 30 y 70)' });
+
+  s = m.hist > 0 ? 1 : -1;
+  const cross = Math.sign(m.hist) !== Math.sign(m.prevHist);
+  checks.push({ name: 'MACD (12, 26, 9)', value: fmt(m.hist), score: s,
+    text: (s > 0 ? 'MACD por encima de su señal' : 'MACD por debajo de su señal') + (cross ? ' · cruce en la última vela' : '') });
+
+  s = e50 > e200 ? 1 : -1;
+  checks.push({ name: 'Medias 50 / 200', value: `${fmt(e50, 0)} / ${fmt(e200, 0)}`, score: s,
+    text: s > 0 ? 'Tendencia alcista (EMA 50 sobre EMA 200)' : 'Tendencia bajista (EMA 50 bajo EMA 200)' });
+
+  s = last > e20 ? 1 : -1;
+  checks.push({ name: 'Precio vs EMA 20', value: fmt(e20), score: s,
+    text: s > 0 ? 'Precio por encima: impulso alcista' : 'Precio por debajo: impulso bajista' });
+
+  const total = checks.reduce((acc, c) => acc + c.score, 0);
+  const verdict = total >= 2 ? 'buy' : total <= -2 ? 'sell' : 'neutral';
+  return { checks, total, verdict };
+}
+
+// ===================== INTERFAZ =====================
+const VERDICT_TEXT = { buy: 'COMPRA', sell: 'VENTA', neutral: 'NEUTRAL' };
+const ICON = { 1: '▲', '-1': '▼', 0: '●' };
+
+function renderCards() {
+  $('grid').innerHTML = ASSETS.map(a => `
+    <section class="card" id="card-${a.id}">
+      <div class="card-head">
+        <div><h2>${a.name}</h2><div class="muted">${a.detail}</div></div>
+        <span class="badge" id="badge-${a.id}">—</span>
+      </div>
+      <div><span class="price" id="price-${a.id}">—</span><span class="change" id="chg-${a.id}"></span></div>
+      <div class="stats">
+        <div><span>Apertura</span><b id="open-${a.id}">—</b></div>
+        <div><span>Máximo</span><b id="high-${a.id}">—</b></div>
+        <div><span>Mínimo</span><b id="low-${a.id}">—</b></div>
+      </div>
+      <div class="error" id="err-${a.id}"></div>
+      <button class="primary" data-analyze="${a.id}">Analizar</button>
+      <div class="result" id="res-${a.id}"></div>
+    </section>`).join('');
+  document.querySelectorAll('[data-analyze]').forEach(b =>
+    b.addEventListener('click', () => runAnalysis(ASSETS.find(a => a.id === b.dataset.analyze), b)));
+}
+
+async function loadQuote(a) {
+  const err = $('err-' + a.id);
+  try {
+    const q = await fetchQuote(a);
+    err.textContent = '';
+    $('price-' + a.id).textContent = fmt(q.price);
+    const chg = $('chg-' + a.id);
+    chg.textContent = `${q.changePct >= 0 ? '+' : ''}${fmt(q.changePct)}% ${q.period}`;
+    chg.className = 'change ' + (q.changePct >= 0 ? 'up' : 'down');
+    $('open-' + a.id).textContent = fmt(q.open);
+    $('high-' + a.id).textContent = fmt(q.high);
+    $('low-' + a.id).textContent = fmt(q.low);
+    const badge = $('badge-' + a.id);
+    badge.textContent = a.source === 'binance' ? 'Abierto 24/7' : q.marketOpen ? 'Mercado abierto' : 'Mercado cerrado';
+    badge.className = 'badge ' + (q.marketOpen ? 'open' : 'closed');
+  } catch (e) {
+    err.textContent = e.message;
+  }
+}
+
+async function refreshAll() {
+  $('refresh').disabled = true;
+  await Promise.all(ASSETS.map(loadQuote));
+  $('refresh').disabled = false;
+  $('updated').textContent = 'Precios actualizados a las ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+}
+
+async function runAnalysis(a, btn) {
+  const res = $('res-' + a.id), err = $('err-' + a.id);
+  const interval = $('interval').value;
+  if (btn) btn.disabled = true;
+  try {
+    const closes = await fetchCloses(a, interval);
+    const r = analyze(closes);
+    err.textContent = '';
+    const label = $('interval').selectedOptions[0].text.toLowerCase();
+    res.innerHTML = `
+      <div class="verdict">
+        <span class="pill ${r.verdict}">${VERDICT_TEXT[r.verdict]}</span>
+        <span class="muted">Puntuación ${r.total > 0 ? '+' : ''}${r.total} de ±4 · velas de ${label}</span>
+      </div>
+      <ul class="checks">
+        ${r.checks.map(c => `
+          <li>
+            <span class="${c.score > 0 ? 'up' : c.score < 0 ? 'down' : 'muted'}">${ICON[c.score]}</span>
+            <span><b>${c.name}</b><br><span class="muted">${c.text}</span></span>
+            <span class="val">${c.value}</span>
+          </li>`).join('')}
+      </ul>`;
+    res.classList.add('show');
+  } catch (e) {
+    err.textContent = e.message;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+$('refresh').addEventListener('click', refreshAll);
+$('analyzeAll').addEventListener('click', async (ev) => {
+  ev.target.disabled = true;
+  await Promise.all(ASSETS.map(a => runAnalysis(a)));
+  ev.target.disabled = false;
+});
+$('saveKey').addEventListener('click', () => {
+  const v = $('apiKey').value.trim();
+  if (v) localStorage.setItem('td_key', v); else localStorage.removeItem('td_key');
+  $('keyStatus').textContent = v ? 'Guardada ✔' : 'Clave borrada';
+  refreshAll();
+});
+
+$('apiKey').value = getKey();
+if (!getKey()) $('settingsBox').open = true;
+renderCards();
+refreshAll();
+setInterval(refreshAll, AUTO_REFRESH_MIN * 60 * 1000);
+</script>
+</body>
+</html>
