@@ -223,12 +223,30 @@
   /* --- Análisis del día --- */
   .daily { margin-bottom: 20px; padding: 18px 20px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
            background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, var(--card)), var(--card) 60%);
-           display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+           display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
   .daily > div:first-child { min-width: 0; }
+  /* Caja del resumen rápido, a lo ancho de la tarjeta del análisis */
+  .quick-sum { grid-column: 1 / -1; border-top: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); padding-top: 12px;
+               animation: qsIn .35s ease-out; }
+  .quick-sum[hidden] { display: none; }
+  .qs-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .qs-title { font-weight: 700; font-size: 14px; background: linear-gradient(90deg, #38bdf8, #a78bfa); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .qs-meta { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .qs-close { margin-left: auto; width: 28px; height: 28px; padding: 0; border-radius: 50%; font-size: 17px; line-height: 1; background: transparent; color: var(--muted); }
+  .qs-body { font-size: 14px; line-height: 1.55; }
+  .qs-body ul { padding-left: 4px; list-style: none; margin: 4px 0 8px; }
+  .qs-body li { margin: 5px 0; }
+  .qs-body p { margin: 6px 0; }
+  .ai-btn.busy { opacity: 1; cursor: progress; animation: qsGlow 1.2s ease-out infinite; }
+  .ai-btn.busy svg { animation: qsBreath 1.2s ease-in-out infinite; }
+  @keyframes qsGlow { 0% { box-shadow: 0 0 0 0 rgb(167 139 250 / .55); } 100% { box-shadow: 0 0 0 11px rgb(167 139 250 / 0); } }
+  @keyframes qsBreath { 50% { transform: scale(.86); opacity: .7; } }
+  @keyframes qsIn { from { opacity: 0; transform: translateY(-4px); } }
   .daily h2 { margin: 0 0 4px; font-size: 18px; }
   @media (max-width: 640px) {
     .daily { padding: 14px 14px 14px 16px; }
     .daily h2 { font-size: 15px; white-space: nowrap; }
+    .daily { grid-template-columns: 1fr; }   /* en el móvil, los botones van debajo del título */
     .daily-actions { gap: 8px; }
     .ai-btn { width: 42px; height: 42px; }
   }
@@ -322,6 +340,17 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="gemGrad" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stop-color="#4796E3"/><stop offset=".55" stop-color="#9177C7"/><stop offset="1" stop-color="#CA6673"/></linearGradient></defs>
           <path fill="url(#gemGrad)" d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"/></svg></button>
+      <!-- Resumen rápido: tres líneas de texto con un destello (icono propio) -->
+      <button id="quickSum" class="ai-btn" title="Resumen rápido del mercado ahora (Gemini)" aria-label="Resumen rápido del mercado ahora, con Gemini">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="qsGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs>
+          <g fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"><path d="M4 8h7"/><path d="M4 13h14"/><path d="M4 18h10"/></g>
+          <path fill="url(#qsGrad)" d="M18.5 1.5c.4 2.3 1.7 3.6 4 4-2.3.4-3.6 1.7-4 4-.4-2.3-1.7-3.6-4-4 2.3-.4 3.6-1.7 4-4z"/></svg></button>
+    </div>
+    <div class="quick-sum" id="quickSumBox" hidden>
+      <div class="qs-head"><span class="qs-title">Resumen rápido</span><span class="qs-meta" id="quickSumMeta"></span>
+        <button class="qs-close" id="quickSumClose" aria-label="Cerrar el resumen" title="Cerrar">×</button></div>
+      <div class="qs-body report" id="quickSumBody"></div>
     </div>
   </section>
 
@@ -1663,6 +1692,99 @@ async function generateGemini(force) {
     $('regenerate').disabled = false;
   }
 }
+
+// ===================== RESUMEN RÁPIDO (Gemini) =====================
+// Cada vez que se pulsa, Gemini escribe un resumen corto del Nasdaq, el oro y el bitcoin con los datos del panel.
+const QS_ASSETS = ['nasdaq', 'gold', 'btc'];
+async function quickSummaryData() {
+  const lines = [];
+  for (const id of QS_ASSETS) {
+    const a = ASSETS.find(x => x.id === id);
+    if (!a) continue;
+    const q = lastQuote[id];
+    let daily = 'sin datos';
+    try { const r = analyze(await fetchCandles(a, '1d'), a); daily = `${VERDICT_TEXT[r.verdict]} (${r.total > 0 ? '+' : ''}${r.total} de ±${MAX_SCORE})`; }
+    catch (e) { /* sin velas diarias */ }
+    const mx = MX_TF.map(tf => { const st = mxState[`${id}|${tf}`]; return `${MX_HEAD[tf]} ${st && Number.isFinite(st.total) ? (st.total > 0 ? '+' : '') + st.total : '—'}`; }).join(' · ');
+    lines.push(`- ${a.name} (${a.symbol}): ` + (q ? `precio ${fmt(q.price)} (${q.changePct >= 0 ? '+' : ''}${fmt(q.changePct)}% ${q.period}), mercado ${a.source === 'binance' ? 'abierto 24/7' : q.marketOpen ? 'abierto' : 'cerrado'}; ` : '')
+      + `señal diaria del panel ${daily}; semáforo (puntuación de -6 a +6) ${mx}.`);
+  }
+  const events = evMode === 'today' && evList.length
+    ? evList.map(e => `- ${madridTime(e.t)} ${e.country}: ${evToEs(e.title)}`).join('\n') : '- Ninguno hoy.';
+  const heads = QS_ASSETS.flatMap(id => nwAll.filter(n => n.asset === id).slice(0, 3).map(n => `- [${NEWS_TAGS[id].name}] ${n.title} (${n.source})`)).join('\n') || '- Sin titulares.';
+  return { panel: lines.join('\n'), events, heads };
+}
+function showQuickSummary(qs) {
+  $('quickSumBox').hidden = false;
+  $('quickSumBody').innerHTML = mdToHtml(qs.text);
+  const meta = $('quickSumMeta');
+  meta.innerHTML = '';
+  meta.append(`a las ${qs.time}`);
+  const b = document.createElement('span');
+  b.className = 'badge ' + (qs.grounded ? 'open' : 'warn');
+  b.textContent = qs.grounded ? 'con noticias de Google' : 'con los datos del panel';
+  meta.appendChild(b);
+}
+async function quickSummary() {
+  if (!getGeminiKey()) {
+    openSettings('geminiKey');
+    setDailyNote('Para el resumen rápido, primero pega tu clave gratuita de Gemini en Configuración (botón ⚙️ abajo a la derecha).');
+    return;
+  }
+  const btn = $('quickSum');
+  if (btn.classList.contains('busy')) return;
+  btn.classList.add('busy');
+  btn.setAttribute('aria-busy', 'true');
+  setDailyNote('');
+  $('quickSumBox').hidden = false;
+  $('quickSumMeta').textContent = '';
+  $('quickSumBody').innerHTML = '<p><span class="spinner"></span>Preparando el resumen…</p>';
+  try {
+    const d = await quickSummaryData();
+    const now = new Date();
+    const prompt = `Eres un analista de mercados. Escribe un RESUMEN MUY CORTO (máximo 110 palabras) de cómo está ahora mismo el mercado del Nasdaq 100, el oro (XAU/USD) y el bitcoin, en español, para un trader particular.
+Formato exacto, en Markdown, sin títulos ni introducción ni despedida:
+- 🟢/🔴/🟡 **Nasdaq**: una sola frase con la tendencia y su motivo principal.
+- 🟢/🔴/🟡 **Oro**: una sola frase.
+- 🟢/🔴/🟡 **Bitcoin**: una sola frase.
+**Clave ahora:** una sola frase con lo más importante a vigilar (un evento, un dato o un nivel).
+Pon 🟢 si el sesgo es alcista, 🔴 si es bajista y 🟡 si es mixto. Basa el sesgo sobre todo en los datos de mi panel y usa las noticias como contexto. Si un mercado está cerrado, dilo. No inventes cifras ni noticias: si no sabes algo, no lo menciones. No des consejos de inversión.
+
+Ahora es ${now.toLocaleString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' })} (hora de España).
+
+DATOS DE MI PANEL (indicadores técnicos sobre velas cerradas):
+${d.panel}
+
+EVENTOS ECONÓMICOS DE ALTO IMPACTO DE HOY (hora de España):
+${d.events}
+
+TITULARES RECIENTES:
+${d.heads}`;
+    let rep;
+    try { rep = await callGemini(prompt, true); }                 // con búsqueda de Google
+    catch (e) {
+      if (e.status === 400 && /clave/.test(e.message)) throw e;
+      rep = await callGemini(prompt, false);                      // sin búsqueda (si el plan gratuito no la deja)
+    }
+    const qs = { text: rep.text.trim(), grounded: rep.grounded, day: todayKey(),
+                 time: now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' }) };
+    store.set('quick_summary', JSON.stringify(qs));
+    showQuickSummary(qs);
+  } catch (e) {
+    $('quickSumBody').innerHTML = '';
+    const p = document.createElement('p');
+    p.className = 'error';
+    p.textContent = 'No se ha podido hacer el resumen: ' + e.message;
+    $('quickSumBody').appendChild(p);
+  } finally {
+    btn.classList.remove('busy');
+    btn.removeAttribute('aria-busy');
+  }
+}
+$('quickSum').addEventListener('click', quickSummary);
+$('quickSumClose').addEventListener('click', () => { $('quickSumBox').hidden = true; });
+{ const qs = JSON.parse(store.get('quick_summary') || 'null');   // muestra el último resumen de hoy, si lo hay
+  if (qs && qs.day === todayKey()) showQuickSummary(qs); }
 
 $('dailyDate').textContent = todayText().replace(/^./, c => c.toUpperCase());
 $('openClaude').addEventListener('click', () => openChat('https://claude.ai/new?q=', 'Claude'));
