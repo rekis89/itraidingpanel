@@ -97,7 +97,8 @@
 
   /* --- Minigráfico y parpadeo del precio --- */
   .price-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .spark { width: 120px; height: 38px; flex: none; overflow: visible; }
+  .price-box { min-width: 0; }
+  .spark { flex: 0 1 120px; min-width: 64px; height: 38px; overflow: visible; }   /* encoge si el precio es largo */
   .price { border-radius: 6px; padding: 0 4px; margin-left: -4px; }
   .flash-up   { animation: flashUp 1.2s ease-out; }
   .flash-down { animation: flashDown 1.2s ease-out; }
@@ -701,7 +702,7 @@ function renderCards() {
         <span class="badge" id="badge-${a.id}">—</span>
       </div>
       <div class="price-row">
-        <div><span class="price" id="price-${a.id}">—</span><span class="change" id="chg-${a.id}"></span></div>
+        <div class="price-box"><span class="price" id="price-${a.id}">—</span><wbr><span class="change" id="chg-${a.id}"></span></div>
         <svg class="spark" id="spark-${a.id}" viewBox="0 0 120 38" preserveAspectRatio="none" aria-hidden="true"></svg>
       </div>
       <div class="stats">
