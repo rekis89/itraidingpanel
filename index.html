@@ -109,10 +109,10 @@
     <label class="muted" for="interval">Marco temporal</label>
     <select id="interval">
       <option value="5m">5 minutos</option>
-      <option value="15m">15 minutos</option>
+      <option value="15m" selected>15 minutos</option>
       <option value="1h">1 hora</option>
       <option value="4h">4 horas</option>
-      <option value="1d" selected>Diario</option>
+      <option value="1d">Diario</option>
       <option value="1w">Semanal</option>
     </select>
     <button id="refresh">Actualizar precios</button>
@@ -185,9 +185,9 @@
     <div class="big-chart" id="bigChart"></div>
     <div class="ema-toggles">
       <span>Mostrar medias:</span>
-      <label><input type="checkbox" data-ema="ema20"> <i style="color:#eab308">━</i> EMA 20</label>
-      <label><input type="checkbox" data-ema="ema50"> <i style="color:#a855f7">━</i> EMA 50</label>
-      <label><input type="checkbox" data-ema="ema200"> <i style="color:#e5e7eb">━</i> EMA 200</label>
+      <label><input type="checkbox" data-ema="ema20"> <i style="color:#38bdf8">━</i> EMA 20</label>
+      <label><input type="checkbox" data-ema="ema50"> <i style="color:#9ca3af">━</i> EMA 50</label>
+      <label><input type="checkbox" data-ema="ema200"> <i style="color:#ffffff">━</i> EMA 200</label>
     </div>
   </div>
 </div>
@@ -549,7 +549,7 @@ const chartData = {};     // velas e indicadores del último análisis de cada a
 const smallCharts = {};   // gráfico pequeño de cada tarjeta
 let bigChart = null;      // gráfico de la vista ampliada
 const CH_COLORS = { up: '#22c55e', down: '#ef4444', ut: '#3b82f6', st: '#f97316',
-                    ema20: '#eab308', ema50: '#a855f7', ema200: '#e5e7eb' };
+                    ema20: '#38bdf8', ema50: '#9ca3af', ema200: '#ffffff' };   // EMA 20 azul claro (distinto del azul del UT Bot), 50 gris, 200 blanco
 const CHART_LEGEND = `<div class="legend">
   <span><i style="background:${CH_COLORS.ut}"></i>UT Bot</span>
   <span><i class="dotted" style="border-color:${CH_COLORS.st}"></i>Supertrend</span>
@@ -581,12 +581,15 @@ function buildChart(container, id, opts = {}) {
   const ut = chart.addLineSeries({ color: CH_COLORS.ut, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
   ut.setData(toLine(cd.t, r.ut.trailArr));
 
-  // Supertrend: dos tramos (alcista / bajista) para que la línea se corte en cada cambio
-  for (const dir of [1, -1]) {
-    const s = chart.addLineSeries({ color: CH_COLORS.st, lineWidth: 2, lineStyle: LightweightCharts.LineStyle.Dotted,
-                                    priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
-    s.setData(cd.t.map((t, i) => (r.st.trendArr[i] === dir ? { time: t, value: r.st.lineArr[i] } : { time: t })));
-  }
+  // Supertrend: el tramo que salta de una banda a otra al cambiar de tendencia se pinta transparente
+  const st = chart.addLineSeries({ color: CH_COLORS.st, lineWidth: 2, lineStyle: LightweightCharts.LineStyle.Dotted,
+                                   priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+  st.setData(cd.t.map((t, i) => {
+    const v = r.st.lineArr[i];
+    if (v === null) return null;
+    const flip = i > 0 && r.st.trendArr[i - 1] !== 0 && r.st.trendArr[i] !== r.st.trendArr[i - 1];
+    return flip ? { time: t, value: v, color: 'rgba(0,0,0,0)' } : { time: t, value: v };
+  }).filter(Boolean));
 
   // Flechas BUY / SELL del UT Bot
   candles.setMarkers(r.ut.sigArr.map((sg, i) => sg === 0 ? null : sg > 0
