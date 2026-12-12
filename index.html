@@ -2,8 +2,18 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mi panel de bolsa</title>
+<!-- Instalable como app (móvil y ordenador) -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f1218">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mi panel">
 <style>
   :root {
     --bg: #0f1218; --card: #171b24; --line: #262c38; --text: #e7eaf0; --muted: #8b93a5;
@@ -13,6 +23,9 @@
   body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
   header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
            padding: 16px 24px; border-bottom: 1px solid var(--line); }
+  /* Como app instalada, deja sitio a la muesca y a las barras del móvil */
+  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  .install-steps { margin: 6px 0 0; padding-left: 20px; font-size: 13px; color: var(--muted); line-height: 1.6; }
   h1 { font-size: 20px; margin: 0; }
   .muted { color: var(--muted); font-size: 13px; }
   main { max-width: 1100px; margin: 0 auto; padding: 24px; }
@@ -23,7 +36,7 @@
   button:hover { border-color: var(--muted); }
   button.primary { background: var(--accent); border-color: var(--accent); font-weight: 600; }
   button:disabled { opacity: .5; cursor: wait; }
-  .fab { position: fixed; right: 20px; bottom: 20px; z-index: 9; width: 52px; height: 52px; border-radius: 50%; padding: 0;
+  .fab { position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 9; width: 52px; height: 52px; border-radius: 50%; padding: 0;
          font-size: 24px; line-height: 1; background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 14px rgb(0 0 0 / .45); }
   .fab:hover { border-color: var(--accent); }
   .fab.attention { border-color: var(--accent); box-shadow: 0 0 0 4px rgb(59 130 246 / .35), 0 4px 14px rgb(0 0 0 / .45); }
@@ -179,6 +192,7 @@
   .legend span { display: flex; align-items: center; gap: 6px; }
   .legend i { width: 16px; height: 2px; display: inline-block; }
   .legend i.dotted { height: 0; border-top: 2px dotted; }
+  .legend i.dashed { height: 0; border-top: 1px dashed; }
   .chart-actions { display: flex; justify-content: flex-end; margin-bottom: 12px; }
   .chart-actions button { font-size: 13px; padding: 6px 10px; }
   .modal-box.wide { max-width: 1200px; }
@@ -205,6 +219,7 @@
     </select>
     <button id="refresh">Actualizar precios</button>
     <button id="analyzeAll" class="primary">Analizar todo</button>
+    <button id="installBtn" hidden title="Instalar como app en este dispositivo">⤓ Instalar app</button>
   </div>
 </header>
 
@@ -276,6 +291,15 @@
       <button id="saveGeminiKey" class="primary">Guardar</button>
       <span class="muted" id="geminiKeyStatus"></span>
     </div>
+    <div id="installInfo" style="margin-top:20px">
+      <p class="muted" style="margin:0"><b style="color:var(--text)">Instalar como app</b> (gratis, sin tienda de apps). Tendrás su icono y se abrirá a pantalla completa:</p>
+      <ul class="install-steps">
+        <li><b>Android</b> (Chrome): menú <b>⋮</b> → <b>Instalar aplicación</b> (o "Añadir a pantalla de inicio").</li>
+        <li><b>iPhone</b> (Safari): botón <b>Compartir</b> → <b>Añadir a pantalla de inicio</b>.</li>
+        <li><b>Ordenador</b> (Chrome o Edge): icono de instalar a la derecha de la barra de direcciones.</li>
+      </ul>
+      <p class="muted" style="margin:6px 0 0">En iPhone la app guarda las claves aparte de Safari: la primera vez que la abras tendrás que pegarlas de nuevo aquí.</p>
+    </div>
   </div>
 </div>
 
@@ -312,6 +336,7 @@
       <label><input type="checkbox" data-ema="ema20"> <i style="color:#38bdf8">━</i> EMA 20</label>
       <label><input type="checkbox" data-ema="ema50"> <i style="color:#9ca3af">━</i> EMA 50</label>
       <label><input type="checkbox" data-ema="ema200"> <i style="color:#ffffff">━</i> EMA 200</label>
+      <label><input type="checkbox" id="showLevels" checked> <i style="color:#fbbf24">╌</i> Niveles clave</label>
     </div>
   </div>
 </div>
@@ -720,7 +745,9 @@ async function runAnalysis(a, btn) {
           </li>`).join('')}
       </ul>`;
     res.classList.add('show');
-    chartData[a.id] = { candles, r, title: `${a.name} · velas de ${label}` };
+    // Velas diarias para los niveles clave (casi siempre ya guardadas por el semáforo: no gasta consultas)
+    const daily = interval === '1d' ? candles : await fetchCandles(a, '1d').catch(() => null);
+    chartData[a.id] = { candles, r, title: `${a.name} · velas de ${label}`, levels: keyLevels(daily) };
     renderSmallChart(a.id);
     res.querySelector('[data-expand]').addEventListener('click', () => openBigChart(a.id));
   } catch (e) {
@@ -885,10 +912,44 @@ const smallCharts = {};   // gráfico pequeño de cada tarjeta
 let bigChart = null;      // gráfico de la vista ampliada
 const CH_COLORS = { up: '#22c55e', down: '#ef4444', ut: '#3b82f6', st: '#f97316',
                     ema20: '#38bdf8', ema50: '#9ca3af', ema200: '#ffffff' };   // EMA 20 azul claro (distinto del azul del UT Bot), 50 gris, 200 blanco
+const LV_COLORS = { day: '#fbbf24', week: '#f472b6' };   // niveles del día anterior (ámbar) y de la semana anterior (rosa)
 const CHART_LEGEND = `<div class="legend">
   <span><i style="background:${CH_COLORS.ut}"></i>UT Bot</span>
   <span><i class="dotted" style="border-color:${CH_COLORS.st}"></i>Supertrend</span>
-  <span><b class="up">▲</b> BUY</span><span><b class="down">▼</b> SELL</span></div>`;
+  <span><b class="up">▲</b> BUY</span><span><b class="down">▼</b> SELL</span>
+  <span title="Máximo y mínimo del día anterior"><i class="dashed" style="border-color:${LV_COLORS.day}"></i>Día anterior</span>
+  <span title="Máximo y mínimo de la semana anterior"><i class="dashed" style="border-color:${LV_COLORS.week}"></i>Semana anterior</span></div>`;
+
+// Niveles clave: máximo y mínimo del último día cerrado y de la semana anterior, a partir de las velas diarias
+function keyLevels(daily) {
+  if (!daily || daily.t.length < 2) return null;
+  const n = daily.t.length - 1;
+  const weekOf = (t) => {   // lunes de la semana (las horas ya vienen desplazadas a hora local)
+    const d = new Date(t * 1000);
+    d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);
+    return d.toISOString().slice(0, 10);
+  };
+  const thisWeek = weekOf(Date.now() / 1000 - new Date().getTimezoneOffset() * 60);
+  const weeks = {};
+  daily.t.forEach((t, i) => {
+    const k = weekOf(t);
+    if (k >= thisWeek) return;
+    const w = weeks[k] || (weeks[k] = { h: -Infinity, l: Infinity });
+    w.h = Math.max(w.h, daily.h[i]); w.l = Math.min(w.l, daily.l[i]);
+  });
+  const lastWeek = weeks[Object.keys(weeks).sort().pop()];
+  return { pdh: daily.h[n], pdl: daily.l[n], pwh: lastWeek && lastWeek.h, pwl: lastWeek && lastWeek.l };
+}
+
+function drawLevels(series, lv) {
+  if (!lv) return [];
+  const S = LightweightCharts.LineStyle;
+  return [['pdh', 'Máx D-1', LV_COLORS.day], ['pdl', 'Mín D-1', LV_COLORS.day],
+          ['pwh', 'Máx S-1', LV_COLORS.week], ['pwl', 'Mín S-1', LV_COLORS.week]]
+    .filter(([k]) => Number.isFinite(lv[k]))
+    .map(([k, title, color]) => series.createPriceLine({ price: lv[k], color, title, lineWidth: 1,
+      lineStyle: k.startsWith('pd') ? S.Dashed : S.LargeDashed, axisLabelVisible: true }));
+}
 
 const chartsAvailable = () => typeof LightweightCharts !== 'undefined';
 
@@ -931,6 +992,10 @@ function buildChart(container, id, opts = {}) {
     ? { time: cd.t[i], position: 'belowBar', color: CH_COLORS.up, shape: 'arrowUp', text: 'BUY' }
     : { time: cd.t[i], position: 'aboveBar', color: CH_COLORS.down, shape: 'arrowDown', text: 'SELL' }).filter(Boolean));
 
+  // Niveles clave (día y semana anteriores)
+  const levels = { lines: [], series: candles, data: chartData[id].levels };
+  if (opts.levels !== false) levels.lines = drawLevels(candles, levels.data);
+
   // Medias opcionales (solo en la vista ampliada)
   const emas = {};
   if (opts.withEmas) {
@@ -943,7 +1008,12 @@ function buildChart(container, id, opts = {}) {
 
   const n = cd.t.length, show = opts.bars || 80;
   chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - show), to: n + 2 });
-  return { chart, emas };
+  return { chart, emas, levels };
+}
+
+function setLevelsVisible(c, on) {
+  c.levels.lines.forEach(l => c.levels.series.removePriceLine(l));
+  c.levels.lines = on ? drawLevels(c.levels.series, c.levels.data) : [];
 }
 
 function renderSmallChart(id) {
@@ -958,7 +1028,7 @@ function openBigChart(id) {
   $('chartTitle').textContent = chartData[id].title;
   $('chartModal').classList.add('show');
   if (bigChart) bigChart.chart.remove();
-  bigChart = buildChart($('bigChart'), id, { bars: 150, withEmas: true });
+  bigChart = buildChart($('bigChart'), id, { bars: 150, withEmas: true, levels: $('showLevels').checked });
   document.querySelectorAll('[data-ema]').forEach(cb => bigChart.emas[cb.dataset.ema].applyOptions({ visible: cb.checked }));
 }
 
@@ -1369,6 +1439,7 @@ $('chartModal').addEventListener('click', (e) => { if (e.target.id === 'chartMod
 document.querySelectorAll('[data-ema]').forEach(cb => cb.addEventListener('change', () => {
   if (bigChart) bigChart.emas[cb.dataset.ema].applyOptions({ visible: cb.checked });
 }));
+$('showLevels').addEventListener('change', (e) => { if (bigChart) setLevelsVisible(bigChart, e.target.checked); });
 $('copyReport').addEventListener('click', async () => {
   const rep = lastReport || JSON.parse(store.get('gemini_report') || 'null');
   if (rep) { try { await navigator.clipboard.writeText(rep.text); $('copyReport').textContent = 'Copiado ✔'; } catch (e) { /* sin permiso */ } }
@@ -1397,6 +1468,24 @@ $('saveKey').addEventListener('click', () => {
 
 $('apiKey').value = getKey();
 if (!getKey()) $('settingsBtn').classList.add('attention');   // sin clave: el botón se ilumina para que lo veas
+// ===================== INSTALAR COMO APP =====================
+if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => { });
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {   // Chrome/Edge/Android: muestra el botón "Instalar app"
+  e.preventDefault();
+  installPrompt = e;
+  $('installBtn').hidden = false;
+});
+$('installBtn').addEventListener('click', async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice.catch(() => null);
+  installPrompt = null;
+  $('installBtn').hidden = true;
+});
+window.addEventListener('appinstalled', () => { $('installBtn').hidden = true; });
+if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('installInfo').hidden = true;   // ya es la app
+
 renderCards();
 renderMatrix();
 updateSessions();
