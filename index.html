@@ -157,6 +157,13 @@
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-variant-numeric: tabular-nums; }
   .stats div span { display: block; color: var(--muted); font-size: 12px; }
   .error { color: #fca5a5; font-size: 13px; }
+  /* Tarjeta US100 de Pepperstone: solo precio, con el widget gratuito de TradingView */
+  .tv-widget { height: 196px; margin: -4px -6px 0; }
+  .tv-widget .tradingview-widget-container, .tv-widget .tradingview-widget-container__widget { height: 100%; }
+  .tv-note { font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .tv-link { margin-top: auto; display: block; text-align: center; font-size: 14px; font-weight: 600; color: var(--text);
+             text-decoration: none; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+  .tv-link:hover { border-color: var(--muted); }
   .result { border-top: 1px solid var(--line); padding-top: 14px; display: none; }
   .result.show { display: block; }
   .verdict { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
@@ -402,6 +409,10 @@ const ASSETS = [
     st: { atr: 16, mult: 3.0 } },   // Supertrend XAU: ATR 16 (como Supertrend_XAU en MT5)
   { id: 'btc',    name: 'Bitcoin',    detail: 'BTC/USDT · Binance',              source: 'binance', symbol: 'BTCUSDT' },
 ];
+
+// Tarjeta extra, solo de precio: el CFD del Nasdaq 100 de Pepperstone, igual que en tu TradingView.
+// No hay datos gratuitos de este CFD para calcular señales, así que se muestra con el widget oficial de TradingView.
+const TV_CARD = { id: 'us100', name: 'US100', detail: 'CFD del Nasdaq 100 · Pepperstone', symbol: 'PEPPERSTONE:NAS100', after: 'nasdaq' };
 
 // Configuración de tus indicadores (la misma que en MetaTrader 5).
 // Un activo puede tener su propia configuración con 'ut' o 'st' (ver el oro).
@@ -694,6 +705,42 @@ function analyze(cd, a) {
 const VERDICT_TEXT = { buy: 'COMPRA', sell: 'VENTA', neutral: 'NEUTRAL' };
 const ICON = { 1: '▲', '-1': '▼', 0: '●' };
 
+function tvCardHtml(c) {
+  return `
+    <section class="card" id="card-${c.id}">
+      <div class="card-head">
+        <div><h2>${c.name}</h2><div class="muted">${c.detail}</div></div>
+        <span class="badge" id="badge-${c.id}" title="Horario aproximado: de domingo a medianoche a viernes a las 23:00 (hora de España), con una pausa diaria de 23:00 a 0:00">—</span>
+      </div>
+      <div class="tv-widget" id="tv-${c.id}"></div>
+      <div class="tv-note">El mismo precio que ves en TradingView. Es solo informativo: las señales y el análisis del Nasdaq se calculan con QQQ (la tarjeta anterior).</div>
+      <a class="tv-link" href="https://es.tradingview.com/chart/?symbol=${encodeURIComponent(c.symbol)}" target="_blank" rel="noopener">Abrir en TradingView ↗</a>
+    </section>`;
+}
+function mountTvWidget(c) {   // widget "mini symbol overview" de TradingView (gratuito)
+  const box = $('tv-' + c.id);
+  box.innerHTML = '<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div>';
+  const sc = document.createElement('script');
+  sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js';
+  sc.async = true;
+  sc.textContent = JSON.stringify({ symbol: c.symbol, width: '100%', height: '100%', locale: 'es', dateRange: '1D',
+    colorTheme: 'dark', isTransparent: true, autosize: true, trendLineColor: '#38bdf8',
+    underLineColor: 'rgba(56, 189, 248, 0.22)', underLineBottomColor: 'rgba(56, 189, 248, 0)' });
+  box.firstChild.appendChild(sc);
+}
+function cfdIsOpen(date) {   // los CFD de índices de EE. UU. siguen el horario de los futuros (hora de Nueva York)
+  const t = tzParts(date, 'America/New_York');
+  const wd = new Date(Date.UTC(t.y, t.m - 1, t.d)).getUTCDay();
+  return (wd >= 1 && wd <= 4 && t.h !== 17) || (wd === 5 && t.h < 17) || (wd === 0 && t.h >= 18);
+}
+function updateCfdBadge() {
+  const badge = $('badge-' + TV_CARD.id);
+  if (!badge) return;
+  const open = cfdIsOpen(evNow());
+  badge.textContent = open ? 'Mercado abierto' : 'Mercado cerrado';
+  badge.className = 'badge ' + (open ? 'open' : 'closed');
+}
+
 function renderCards() {
   $('grid').innerHTML = ASSETS.map(a => `
     <section class="card" id="card-${a.id}">
@@ -713,7 +760,9 @@ function renderCards() {
       <div class="error" id="err-${a.id}"></div>
       <button class="primary" data-analyze="${a.id}">Analizar</button>
       <div class="result" id="res-${a.id}"></div>
-    </section>`).join('');
+    </section>` + (a.id === TV_CARD.after ? tvCardHtml(TV_CARD) : '')).join('');
+  mountTvWidget(TV_CARD);
+  updateCfdBadge();
   document.querySelectorAll('[data-analyze]').forEach(b =>
     b.addEventListener('click', () => runAnalysis(ASSETS.find(a => a.id === b.dataset.analyze), b)));
 }
@@ -1535,6 +1584,7 @@ setInterval(() => { if (!document.hidden) refreshAll(); }, AUTO_REFRESH_MIN * 60
 setInterval(() => { if (!document.hidden) ASSETS.filter(a => a.source === 'binance').forEach(loadQuote); }, 10000);   // bitcoin casi en vivo
 setInterval(refreshMatrix, 60 * 1000);
 setInterval(updateSessions, 30 * 1000);
+setInterval(updateCfdBadge, 30 * 1000);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   if (Date.now() - lastRefresh > AUTO_REFRESH_MIN * 60 * 1000) refreshAll();
