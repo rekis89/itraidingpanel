@@ -1,7 +1,7 @@
 // Service worker: permite instalar la web como app y abrirla sin conexión con lo último que se vio.
 // Siempre intenta primero internet (así ves siempre la última versión publicada) y solo si no hay
 // conexión usa la copia guardada. Los precios, APIs y librerías de otras webs no se guardan.
-const CACHE = 'mi-panel-v1';
+const CACHE = 'mi-panel-v2';
 const CORE = ['./', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon.svg'];
 
 self.addEventListener('install', (e) => {
@@ -17,8 +17,11 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;   // lo de otras webs: directo
+  // La página siempre se comprueba con el servidor (sin esperar a que caduque la caché del navegador),
+  // para que la app instalada muestre al abrirla la última versión publicada.
+  const net = req.mode === 'navigate' ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(req);
   e.respondWith(
-    fetch(req)
+    net
       .then((res) => {
         if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
         return res;

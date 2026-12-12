@@ -23,6 +23,20 @@
   body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
   header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
            padding: 16px 24px; border-bottom: 1px solid var(--line); }
+  /* Barra superior compacta: marco temporal + botones de icono */
+  .top-tools { margin: 0; gap: 8px; flex-wrap: nowrap; }
+  .top-tools select { padding: 6px 10px; }
+  .icon-btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; }
+  .icon-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .icon-btn[hidden] { display: none; }
+  #refresh:disabled svg { animation: spin 1s linear infinite; }   /* gira mientras actualiza */
+  #refresh:disabled { cursor: progress; opacity: 1; }
+  @media (max-width: 640px) {
+    header { padding: 12px 16px; row-gap: 10px; }
+    main { padding: 16px; }
+    .tf-label, .btn-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .icon-btn { width: 38px; height: 36px; padding: 0; justify-content: center; }
+  }
   /* Como app instalada, deja sitio a la muesca y a las barras del móvil */
   body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
   .install-steps { margin: 6px 0 0; padding-left: 20px; font-size: 13px; color: var(--muted); line-height: 1.6; }
@@ -207,8 +221,8 @@
     <h1>Mi panel de bolsa</h1>
     <div class="muted" id="updated">Cargando…</div>
   </div>
-  <div class="toolbar" style="margin:0">
-    <label class="muted" for="interval">Marco temporal</label>
+  <div class="toolbar top-tools">
+    <label class="muted tf-label" for="interval">Marco temporal</label>
     <select id="interval">
       <option value="5m">5 minutos</option>
       <option value="15m" selected>15 minutos</option>
@@ -217,9 +231,15 @@
       <option value="1d">Diario</option>
       <option value="1w">Semanal</option>
     </select>
-    <button id="refresh">Actualizar precios</button>
-    <button id="analyzeAll" class="primary">Analizar todo</button>
-    <button id="installBtn" hidden title="Instalar como app en este dispositivo">⤓ Instalar app</button>
+    <button id="refresh" class="icon-btn" title="Actualizar precios" aria-label="Actualizar precios">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+      <span class="btn-txt">Actualizar</span></button>
+    <button id="analyzeAll" class="icon-btn primary" title="Analizar todo" aria-label="Analizar todo">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+      <span class="btn-txt">Analizar todo</span></button>
+    <button id="installBtn" class="icon-btn" hidden title="Instalar como app en este dispositivo" aria-label="Instalar app">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+      <span class="btn-txt">Instalar</span></button>
   </div>
 </header>
 
@@ -1454,9 +1474,9 @@ $('saveGeminiKey').addEventListener('click', () => {
 
 $('refresh').addEventListener('click', refreshAll);
 $('analyzeAll').addEventListener('click', async (ev) => {
-  ev.target.disabled = true;
+  const btn = ev.currentTarget; btn.disabled = true;
   await Promise.all(ASSETS.map(a => runAnalysis(a)));
-  ev.target.disabled = false;
+  btn.disabled = false;
 });
 $('saveKey').addEventListener('click', () => {
   const v = $('apiKey').value.trim();
