@@ -517,6 +517,20 @@
           sigue actualizándose en segundo plano, así que gasta algo más de consultas de Twelve Data.</p>
       </div>
     </div>
+    <div class="alert-set" id="sigSet">
+      <label class="switch-row"><input type="checkbox" id="sigOn" role="switch">
+        <span><b>Señales del US100 (FTMO)</b><br><span class="muted">Te aviso cada vez que en el US100 de tu MT5 sale una señal nueva de
+          COMPRA o VENTA del UT Bot o del Supertrend, al cierre de la vela (como tus robots).</span></span></label>
+      <div class="alert-more">
+        <div class="alert-label">Indicadores</div>
+        <div class="alert-assets" id="sigInds" role="group" aria-label="Indicadores con aviso"></div>
+        <div class="alert-label">Temporalidades</div>
+        <div class="alert-assets" id="sigTfs" role="group" aria-label="Temporalidades con aviso"></div>
+        <div class="alert-actions"><button id="sigTest">Probar aviso</button><span class="muted" id="sigStatus"></span></div>
+        <p class="muted alert-note">Tus robots del US100 trabajan en 15 minutos. Los datos llegan de tu ordenador cada 5 minutos,
+          así que el aviso puede tardar unos minutos desde el cierre de la vela. Solo avisa de señales recién salidas, nunca de las antiguas.</p>
+      </div>
+    </div>
     <div id="installInfo" style="margin-top:20px">
       <p class="muted" style="margin:0"><b style="color:var(--text)">Instalar como app</b> (gratis, sin tienda de apps). Tendrás su icono y se abrirá a pantalla completa:</p>
       <ul class="install-steps">
@@ -1192,7 +1206,7 @@ async function runAnalysis(a, btn) {
   try {
     const candles = await fetchCandles(a, interval);
     const r = analyze(candles, a);
-    if (MX_TF.includes(interval)) mxSet(a, interval, r, isStale(a));   // el semáforo se entera también
+    if (MX_TF.includes(interval)) { mxSet(a, interval, r, isStale(a)); checkSignals(a, interval, candles, r, isStale(a)); }   // el semáforo y los avisos se enteran también
     err.textContent = '';
     const label = INTERVALS[interval].label;
     res.innerHTML = `
@@ -1319,10 +1333,10 @@ function checkAlignment(a) {
   sendAlert(`${v === 'buy' ? '🟢' : '🔴'} ${a.name}: alineado ${v === 'buy' ? 'al alza ▲' : 'a la baja ▼'}`,
             `${VERDICT_TEXT[v]} en ${listaEs(tfs.map(t => MX_HEAD[t]))} (${scores}). Revisa el gráfico antes de operar.`, a.id, v);
 }
-async function sendAlert(title, body, assetId, v) {
+async function sendAlert(title, body, assetId, v, tag) {
   showToast(title, body, assetId, v);
   if (!('Notification' in window) || Notification.permission !== 'granted') return false;
-  const opts = { body, tag: 'align-' + assetId, renotify: true, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { card: assetId } };
+  const opts = { body, tag: tag || 'align-' + assetId, renotify: true, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { card: assetId } };
   try {   // en Android hay que mostrarla desde el service worker
     const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
     if (reg) { await reg.showNotification(title, opts); return true; }
@@ -1344,19 +1358,54 @@ function showToast(title, body, assetId, v) {
   toastTimer = setTimeout(() => { t.hidden = true; }, 10000);
 }
 
+// ===================== AVISOS DE SEÑALES DEL US100 (UT Bot y Supertrend) =====================
+const SIG_ASSET = 'us100';
+const SIG_INDS = { ut: 'UT Bot', st: 'Supertrend' };
+const sigOn = () => store.get('sig_on') === '1';
+function sigList(key, all, def) {
+  try { const v = JSON.parse(store.get(key) || 'null'); const ok = Array.isArray(v) ? all.filter(x => v.includes(x)) : []; return ok.length ? ok : def; }
+  catch (e) { return def; }
+}
+const sigInds = () => sigList('sig_inds', Object.keys(SIG_INDS), Object.keys(SIG_INDS));
+const sigTfs = () => sigList('sig_tfs', MX_TF, ['15m']);
+// Se llama con cada análisis nuevo: avisa si la ÚLTIMA vela cerrada trae una señal y esa vela acaba de cerrar
+function checkSignals(a, tf, cd, r, stale) {
+  if (!sigOn() || a.id !== SIG_ASSET || stale || !r.ut || !sigTfs().includes(tf)) return;
+  const n = cd.t.length - 1, dur = TF_SEC[tf];
+  const closedAt = (cd.t[n] + dur + new Date(cd.t[n] * 1000).getTimezoneOffset() * 60) * 1000;   // hora real de cierre
+  if (Date.now() - closedAt > 2 * dur * 1000 + 15 * 60000) return;   // señal vieja (p. ej. al abrir el panel horas después)
+  const found = {
+    ut: r.ut.sigArr[n] || 0,
+    st: r.st.trendArr[n - 1] && r.st.trendArr[n] !== r.st.trendArr[n - 1] ? r.st.trendArr[n] : 0,
+  };
+  for (const ind of sigInds()) {
+    const dir = found[ind];
+    if (!dir) continue;
+    const k = `sg|${a.id}|${ind}|${tf}`;
+    if (store.get(k) === String(cd.t[n])) continue;   // ya avisado
+    store.set(k, String(cd.t[n]));
+    const hora = new Date(closedAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    sendAlert(`${dir > 0 ? '🟢' : '🔴'} ${a.name}: ${dir > 0 ? 'COMPRA' : 'VENTA'} del ${SIG_INDS[ind]} (${MX_HEAD[tf]})`,
+              `Vela de ${MX_HEAD[tf]} cerrada a las ${hora} · precio ${fmt(cd.c[n])}. Revisa el gráfico antes de operar.`,
+              a.id, dir > 0 ? 'buy' : 'sell', `sig-${ind}-${tf}`);
+  }
+}
+
 function mxSet(a, tf, r, stale = false) {
   mxState[`${a.id}|${tf}`] = { verdict: r.verdict, total: r.total, stale };
   mxPaint(a, tf);
 }
 
 async function refreshMatrix() {
-  if (mxBusy || (document.hidden && !alertsOn())) return;   // con avisos, también en segundo plano
+  if (mxBusy || (document.hidden && !alertsOn() && !sigOn())) return;   // con avisos, también en segundo plano
   mxBusy = true;
   try {
     const order = [...ASSETS].sort((x, y) => (x.source === 'binance' ? -1 : 0) - (y.source === 'binance' ? -1 : 0));   // bitcoin primero (sin límites)
     for (const a of order) for (const tf of MX_TF) {
       try {
-        mxSet(a, tf, analyze(await fetchCandles(a, tf), a), isStale(a));
+        const cd = await fetchCandles(a, tf), r = analyze(cd, a), stale = isStale(a);
+        mxSet(a, tf, r, stale);
+        checkSignals(a, tf, cd, r, stale);
         if (tf === '15m') renderSpark(a);
       } catch (e) {
         const k = `${a.id}|${tf}`;
@@ -2231,6 +2280,40 @@ $('alertTest').addEventListener('click', async () => {
   $('alertStatus').textContent = ok ? 'Aviso de prueba enviado ✔' : alertStatusText() || 'Sin permiso para notificaciones: el aviso sale solo dentro del panel.';
 });
 paintAlertSettings();
+function paintSigSettings() {
+  const on = sigOn();
+  $('sigOn').checked = on;
+  $('sigSet').classList.toggle('on', on);
+  const inds = sigInds(), tfs = sigTfs();
+  $('sigInds').innerHTML = Object.entries(SIG_INDS).map(([k, name]) => `<label><input type="checkbox" value="${k}" ${inds.includes(k) ? 'checked' : ''}>${name}</label>`).join('');
+  $('sigTfs').innerHTML = MX_TF.map(t => `<label><input type="checkbox" value="${t}" ${tfs.includes(t) ? 'checked' : ''}>${MX_HEAD[t]}</label>`).join('');
+  $('sigStatus').textContent = alertStatusText();
+}
+$('sigOn').addEventListener('change', async (e) => {
+  if (e.target.checked) {
+    store.set('sig_on', '1');
+    if ('Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (err) { } }
+    refreshMatrix();
+  } else {
+    store.del('sig_on');
+  }
+  paintSigSettings();
+});
+for (const [box, key, what] of [['sigInds', 'sig_inds', 'un indicador'], ['sigTfs', 'sig_tfs', 'una temporalidad']]) {
+  $(box).addEventListener('change', (e) => {
+    const chosen = [...$(box).querySelectorAll('input:checked')].map(i => i.value);
+    if (!chosen.length) { e.target.checked = true; $('sigStatus').textContent = `Elige al menos ${what}.`; return; }
+    store.set(key, JSON.stringify(chosen));
+    $('sigStatus').textContent = alertStatusText();
+  });
+}
+$('sigTest').addEventListener('click', async () => {
+  const a = ASSETS.find(x => x.id === SIG_ASSET), tf = sigTfs()[0];
+  const ok = await sendAlert(`🟢 ${a.name}: COMPRA del ${SIG_INDS[sigInds()[0]]} (${MX_HEAD[tf]}) (prueba)`,
+    `Así te llegará el aviso cuando salga una señal nueva al cierre de la vela.`, a.id, 'buy', 'sig-test');
+  $('sigStatus').textContent = ok ? 'Aviso de prueba enviado ✔' : alertStatusText() || 'Sin permiso para notificaciones: el aviso sale solo dentro del panel.';
+});
+paintSigSettings();
 // Al tocar una notificación, el service worker abre el panel y pide ir a la tarjeta del activo
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.card) goToCard(e.data.card); });
 $('settingsClose').addEventListener('click', closeSettings);
