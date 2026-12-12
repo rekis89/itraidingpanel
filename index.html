@@ -232,7 +232,15 @@
   .qs-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
   .qs-title { font-weight: 700; font-size: 14px; background: linear-gradient(90deg, #38bdf8, #a78bfa); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .qs-meta { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .qs-close { margin-left: auto; width: 28px; height: 28px; padding: 0; border-radius: 50%; font-size: 17px; line-height: 1; background: transparent; color: var(--muted); }
+  /* Botón para plegar / desplegar el resumen (se guarda: no hace falta pedir otro a Gemini) */
+  .qs-toggle { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px 0 10px; border-radius: 14px;
+               font-size: 12px; font-weight: 600; background: transparent; color: var(--muted); border: 1px solid var(--line); }
+  .qs-toggle:hover { color: var(--text); border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
+  .qs-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s; }
+  .quick-sum.min .qs-toggle svg { transform: rotate(180deg); }
+  .quick-sum.min .qs-head { margin-bottom: 0; cursor: pointer; }
+  .quick-sum.min .qs-body { display: none; }
+  @media (max-width: 520px) { .qs-toggle-txt { display: none; } .qs-toggle { width: 30px; padding: 0; justify-content: center; } .qs-head { flex-wrap: nowrap; } .qs-meta { min-width: 0; } }
   .qs-body { font-size: 14px; line-height: 1.55; }
   .qs-body ul { padding-left: 4px; list-style: none; margin: 4px 0 8px; }
   .qs-body li { margin: 5px 0; }
@@ -349,7 +357,9 @@
     </div>
     <div class="quick-sum" id="quickSumBox" hidden>
       <div class="qs-head"><span class="qs-title">Resumen rápido</span><span class="qs-meta" id="quickSumMeta"></span>
-        <button class="qs-close" id="quickSumClose" aria-label="Cerrar el resumen" title="Cerrar">×</button></div>
+        <button class="qs-toggle" id="quickSumToggle" aria-expanded="true" aria-controls="quickSumBody" title="Ocultar el resumen">
+          <span class="qs-toggle-txt">Ocultar</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button></div>
       <div class="qs-body report" id="quickSumBody"></div>
     </div>
   </section>
@@ -1736,6 +1746,7 @@ async function quickSummary() {
   btn.classList.add('busy');
   btn.setAttribute('aria-busy', 'true');
   setDailyNote('');
+  setQuickSumMin(false);
   $('quickSumBox').hidden = false;
   $('quickSumMeta').textContent = '';
   $('quickSumBody').innerHTML = '<p><span class="spinner"></span>Preparando el resumen…</p>';
@@ -1782,9 +1793,19 @@ ${d.heads}`;
   }
 }
 $('quickSum').addEventListener('click', quickSummary);
-$('quickSumClose').addEventListener('click', () => { $('quickSumBox').hidden = true; });
+function setQuickSumMin(min) {
+  $('quickSumBox').classList.toggle('min', min);
+  const t = $('quickSumToggle');
+  t.setAttribute('aria-expanded', String(!min));
+  t.title = min ? 'Ver el resumen' : 'Ocultar el resumen';
+  t.querySelector('.qs-toggle-txt').textContent = min ? 'Ver' : 'Ocultar';
+  if (min) store.set('quick_summary_min', '1'); else store.del('quick_summary_min');
+}
+$('quickSumToggle').addEventListener('click', (e) => { e.stopPropagation(); setQuickSumMin(!$('quickSumBox').classList.contains('min')); });
+// Plegado, toda la cabecera abre el resumen
+$('quickSumBox').querySelector('.qs-head').addEventListener('click', () => { if ($('quickSumBox').classList.contains('min')) setQuickSumMin(false); });
 { const qs = JSON.parse(store.get('quick_summary') || 'null');   // muestra el último resumen de hoy, si lo hay
-  if (qs && qs.day === todayKey()) showQuickSummary(qs); }
+  if (qs && qs.day === todayKey()) { showQuickSummary(qs); setQuickSumMin(store.get('quick_summary_min') === '1'); } }
 
 $('dailyDate').textContent = todayText().replace(/^./, c => c.toUpperCase());
 $('openClaude').addEventListener('click', () => openChat('https://claude.ai/new?q=', 'Claude'));
