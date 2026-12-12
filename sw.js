@@ -30,3 +30,14 @@ self.addEventListener('fetch', (e) => {
         .then((r) => r || (req.mode === 'navigate' ? caches.match('./') : undefined)))
   );
 });
+
+// Al tocar un aviso de alineación: abre (o trae al frente) el panel y va a la tarjeta del activo
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const card = e.notification.data && e.notification.data.card;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    const c = list.find((x) => x.url.startsWith(self.registration.scope));
+    if (c) { c.postMessage({ card }); return c.focus(); }
+    return self.clients.openWindow(self.registration.scope + (card ? '#card-' + card : ''));
+  }));
+});

@@ -183,6 +183,38 @@
   .ev-dots button.on { width: 22px; background: var(--accent); }
   @keyframes pulse { 70% { box-shadow: 0 0 0 7px rgb(239 68 68 / 0); } 100% { box-shadow: 0 0 0 0 rgb(239 68 68 / 0); } }
   .settings { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+  /* Avisos de alineación (en Ajustes) */
+  .alert-set { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .switch-row { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+  .switch-row .muted { font-size: 13px; }
+  .switch-row input { appearance: none; -webkit-appearance: none; flex: 0 0 auto; width: 40px; height: 22px; margin: 2px 0 0; border-radius: 11px;
+                      background: var(--line); position: relative; cursor: pointer; transition: background .2s; }
+  .switch-row input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .switch-row input:checked { background: var(--up); }
+  .switch-row input:checked::after { transform: translateX(18px); }
+  .switch-row input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .alert-more { margin: 10px 0 0 52px; }
+  .alert-set:not(.on) .alert-more { display: none; }
+  .alert-assets { display: flex; gap: 6px; flex-wrap: wrap; }
+  .alert-assets label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 4px 10px; border-radius: 14px;
+                        border: 1px solid var(--line); cursor: pointer; user-select: none; }
+  .alert-assets label:has(input:checked) { border-color: color-mix(in srgb, var(--up) 55%, var(--line)); color: var(--text); }
+  .alert-assets input { accent-color: var(--up); margin: 0; }
+  .alert-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .alert-actions button { font-size: 13px; padding: 6px 12px; }
+  .alert-actions .muted { font-size: 12px; }
+  .alert-note { font-size: 12px; margin: 8px 0 0; }
+  @media (max-width: 520px) { .alert-more { margin-left: 0; } }
+  /* Aviso dentro de la página */
+  .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 60; width: min(440px, calc(100% - 32px)); box-sizing: border-box;
+           display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; cursor: pointer;
+           background: var(--card); border: 1px solid var(--line); box-shadow: 0 10px 30px rgb(0 0 0 / .45); animation: toastIn .3s ease-out; }
+  .toast[hidden] { display: none; }
+  .toast.up { border-color: color-mix(in srgb, var(--up) 60%, var(--line)); }
+  .toast.down { border-color: color-mix(in srgb, var(--down) 60%, var(--line)); }
+  .toast b { display: block; margin-bottom: 2px; }
+  .toast .muted { font-size: 13px; }
+  @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 10px); } }
   .settings input { flex: 1; min-width: 220px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px;
@@ -447,6 +479,8 @@
 
 <button class="fab" id="settingsBtn" title="Configuración (claves)" aria-label="Abrir configuración de claves">⚙️</button>
 
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
 <div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
   <div class="modal-box narrow">
     <div class="modal-head">
@@ -460,12 +494,24 @@
       <button id="saveKey" class="primary">Guardar</button>
       <span class="muted" id="keyStatus"></span>
     </div>
-    <p class="muted" style="margin-top:16px">El botón "Leer aquí" usa Gemini, de Google. Necesita una clave gratuita de
+    <p class="muted" style="margin-top:16px">El análisis diario y el resumen rápido usan Gemini, de Google. Necesitan una clave gratuita de
       <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--accent)">Google AI Studio</a>. También se guarda solo en este navegador.</p>
     <div class="settings">
       <input id="geminiKey" type="password" placeholder="Pega aquí tu clave de Gemini" autocomplete="off">
       <button id="saveGeminiKey" class="primary">Guardar</button>
       <span class="muted" id="geminiKeyStatus"></span>
+    </div>
+    <div class="alert-set">
+      <label class="switch-row"><input type="checkbox" id="alertOn" role="switch">
+        <span><b>Avisos de alineación</b><br><span class="muted">Te aviso cuando un activo se pone del mismo color en 15M, 1H, 4H y D del semáforo
+          (todo COMPRA o todo VENTA): son sus señales más sólidas.</span></span></label>
+      <div class="alert-more" id="alertMore">
+        <div class="alert-assets" id="alertAssets" role="group" aria-label="Activos con aviso"></div>
+        <div class="alert-actions"><button id="alertTest">Probar aviso</button><span class="muted" id="alertStatus"></span></div>
+        <p class="muted alert-note">Funciona mientras el panel esté abierto: en el ordenador, aunque esté en otra pestaña o minimizado.
+          En el móvil, con la app abierta (en iPhone, solo instalada en la pantalla de inicio). Con los avisos activados el semáforo
+          sigue actualizándose en segundo plano, así que gasta algo más de consultas de Twelve Data.</p>
+      </div>
     </div>
     <div id="installInfo" style="margin-top:20px">
       <p class="muted" style="margin:0"><b style="color:var(--text)">Instalar como app</b> (gratis, sin tienda de apps). Tendrás su icono y se abrirá a pantalla completa:</p>
@@ -1130,6 +1176,51 @@ function mxPaint(a, tf) {
   const sum = $('mxsum-' + a.id);
   sum.textContent = txt;
   sum.className = 'mx-sum ' + cls;
+  checkAlignment(a);
+}
+
+// ===================== AVISOS DE ALINEACIÓN =====================
+// Avisa una sola vez cuando un activo pasa a estar alineado (los 4 marcos del semáforo en COMPRA o en VENTA),
+// solo con datos recién calculados (nunca con lo guardado de otra visita). Vuelve a avisar cuando se rompe y se repite.
+const alertsOn = () => store.get('alert_on') === '1';
+function alertAssets() { try { return JSON.parse(store.get('alert_assets') || 'null') || ASSETS.map(a => a.id); } catch (e) { return ASSETS.map(a => a.id); } }
+function checkAlignment(a) {
+  if (!alertsOn()) return;
+  const states = MX_TF.map(t => mxState[`${a.id}|${t}`]);
+  if (states.some(x => !x || !x.verdict || x.stale || x.error)) return;   // falta algún marco o no es reciente
+  const v = states.every(x => x.verdict === 'buy') ? 'buy' : states.every(x => x.verdict === 'sell') ? 'sell' : null;
+  const k = 'al|' + a.id, prev = JSON.parse(store.get(k) || 'null'), now = Date.now();
+  if (!v) { if (prev) store.del(k); return; }
+  const isNew = !prev || prev.v !== v || now - prev.t > 12 * 3600000;   // nuevo, o no lo veíamos desde hace más de 12 h
+  store.set(k, JSON.stringify({ v, t: now }));
+  if (!isNew || !alertAssets().includes(a.id)) return;
+  const scores = states.map((x, i) => `${MX_HEAD[MX_TF[i]]} ${x.total > 0 ? '+' : ''}${x.total}`).join(' · ');
+  sendAlert(`${v === 'buy' ? '🟢' : '🔴'} ${a.name}: alineado ${v === 'buy' ? 'al alza ▲' : 'a la baja ▼'}`,
+            `${VERDICT_TEXT[v]} en 15M, 1H, 4H y D (${scores}). Revisa el gráfico antes de operar.`, a.id, v);
+}
+async function sendAlert(title, body, assetId, v) {
+  showToast(title, body, assetId, v);
+  if (!('Notification' in window) || Notification.permission !== 'granted') return false;
+  const opts = { body, tag: 'align-' + assetId, renotify: true, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { card: assetId } };
+  try {   // en Android hay que mostrarla desde el service worker
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if (reg) { await reg.showNotification(title, opts); return true; }
+  } catch (e) { /* sin service worker: se prueba de la otra forma */ }
+  try { const n = new Notification(title, opts); n.onclick = () => { window.focus(); goToCard(assetId); n.close(); }; return true; } catch (e) { return false; }
+}
+function goToCard(id) { const c = $('card-' + id); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+let toastTimer;
+function showToast(title, body, assetId, v) {
+  const t = $('toast');
+  t.className = 'toast ' + (v === 'buy' ? 'up' : v === 'sell' ? 'down' : '');
+  t.innerHTML = '';
+  const div = document.createElement('div'), b = document.createElement('b'), m = document.createElement('span');
+  b.textContent = title; m.className = 'muted'; m.textContent = body;
+  div.append(b, m); t.appendChild(div);
+  t.hidden = false;
+  t.onclick = () => { t.hidden = true; if (assetId) goToCard(assetId); };
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 10000);
 }
 
 function mxSet(a, tf, r, stale = false) {
@@ -1138,7 +1229,7 @@ function mxSet(a, tf, r, stale = false) {
 }
 
 async function refreshMatrix() {
-  if (mxBusy || document.hidden) return;
+  if (mxBusy || (document.hidden && !alertsOn())) return;   // con avisos, también en segundo plano
   mxBusy = true;
   try {
     const order = [...ASSETS].sort((x, y) => (x.source === 'binance' ? -1 : 0) - (y.source === 'binance' ? -1 : 0));   // bitcoin primero (sin límites)
@@ -1966,6 +2057,42 @@ function openSettings(focusId) {
 }
 function closeSettings() { $('settingsModal').classList.remove('show'); }
 $('settingsBtn').addEventListener('click', () => openSettings());
+// Interruptores de los avisos
+function alertStatusText() {
+  if (!('Notification' in window)) return 'Este navegador no permite notificaciones: los avisos saldrán dentro del panel. En iPhone, instala la app en la pantalla de inicio.';
+  if (Notification.permission === 'granted') return 'Notificaciones permitidas ✔';
+  if (Notification.permission === 'denied') return 'Has bloqueado las notificaciones de esta web: los avisos saldrán solo dentro del panel. Puedes permitirlas en los ajustes del navegador (icono a la izquierda de la dirección).';
+  return '';
+}
+function paintAlertSettings() {
+  const on = alertsOn();
+  $('alertOn').checked = on;
+  document.querySelector('.alert-set').classList.toggle('on', on);
+  const sel = alertAssets();
+  $('alertAssets').innerHTML = ASSETS.map(a => `<label><input type="checkbox" value="${a.id}" ${sel.includes(a.id) ? 'checked' : ''}>${a.name}</label>`).join('');
+  $('alertStatus').textContent = alertStatusText();
+}
+$('alertOn').addEventListener('change', async (e) => {
+  if (e.target.checked) {
+    store.set('alert_on', '1');
+    if ('Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (err) { } }
+    refreshMatrix();
+  } else {
+    store.del('alert_on');
+  }
+  paintAlertSettings();
+});
+$('alertAssets').addEventListener('change', () => {
+  store.set('alert_assets', JSON.stringify([...$('alertAssets').querySelectorAll('input:checked')].map(i => i.value)));
+});
+$('alertTest').addEventListener('click', async () => {
+  const a = ASSETS.find(x => x.id === 'btc') || ASSETS[0];
+  const ok = await sendAlert(`🟢 ${a.name}: alineado al alza ▲ (prueba)`, 'Así te llegará el aviso cuando los 4 marcos del semáforo coincidan.', a.id, 'buy');
+  $('alertStatus').textContent = ok ? 'Aviso de prueba enviado ✔' : alertStatusText() || 'Sin permiso para notificaciones: el aviso sale solo dentro del panel.';
+});
+paintAlertSettings();
+// Al tocar una notificación, el service worker abre el panel y pide ir a la tarjeta del activo
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.card) goToCard(e.data.card); });
 $('settingsClose').addEventListener('click', closeSettings);
 $('settingsModal').addEventListener('click', (e) => { if (e.target.id === 'settingsModal') closeSettings(); });
 $('bigLegend').innerHTML = CHART_LEGEND;
