@@ -531,6 +531,20 @@
           así que el aviso puede tardar unos minutos desde el cierre de la vela. Solo avisa de señales recién salidas, nunca de las antiguas.</p>
       </div>
     </div>
+    <div class="alert-set" id="sigxSet">
+      <label class="switch-row"><input type="checkbox" id="sigxOn" role="switch">
+        <span><b>Señales del oro (FTMO)</b><br><span class="muted">Te aviso cada vez que en el oro de tu MT5 sale una señal nueva de
+          COMPRA o VENTA de tu Supertrend_XAU, al cierre de la vela (como tu robot).</span></span></label>
+      <div class="alert-more">
+        <div class="alert-label">Señales</div>
+        <div class="alert-assets" id="sigxInds" role="group" aria-label="Señales con aviso"></div>
+        <div class="alert-label">Temporalidades</div>
+        <div class="alert-assets" id="sigxTfs" role="group" aria-label="Temporalidades con aviso"></div>
+        <div class="alert-actions"><button id="sigxTest">Probar aviso</button><span class="muted" id="sigxStatus"></span></div>
+        <p class="muted alert-note">Tu robot del oro trabaja en 15 minutos y solo opera a favor del Supertrend de H4 y fuera de las
+          13–16 h del servidor. Las señales que descarta solo te llegan si marcas «Las que descarta».</p>
+      </div>
+    </div>
     <div id="installInfo" style="margin-top:20px">
       <p class="muted" style="margin:0"><b style="color:var(--text)">Instalar como app</b> (gratis, sin tienda de apps). Tendrás su icono y se abrirá a pantalla completa:</p>
       <ul class="install-steps">
@@ -1358,36 +1372,46 @@ function showToast(title, body, assetId, v) {
   toastTimer = setTimeout(() => { t.hidden = true; }, 10000);
 }
 
-// ===================== AVISOS DE SEÑALES DEL US100 (UT Bot y Supertrend) =====================
-const SIG_ASSET = 'us100';
-const SIG_INDS = { ut: 'UT Bot', st: 'Supertrend' };
-const sigOn = () => store.get('sig_on') === '1';
+// ===================== AVISOS DE SEÑALES (US100: UT Bot y Supertrend · oro FTMO: Supertrend_XAU) =====================
+// pre: prefijo de los ids de Ajustes y de lo guardado ('sig_on', 'sig_inds', 'sig_tfs'...)
+// find(r, n): señales de la vela n, por tipo -> +1 compra / -1 venta
+const SIG_CFG = {
+  us100: { pre: 'sig', inds: { ut: 'UT Bot', st: 'Supertrend' }, def: ['ut', 'st'],
+    find: (r, n) => r.ut ? { ut: r.ut.sigArr[n] || 0,
+      st: r.st.trendArr[n - 1] && r.st.trendArr[n] !== r.st.trendArr[n - 1] ? r.st.trendArr[n] : 0 } : {},
+    title: (a, ind, dir, tf) => `${dir > 0 ? '🟢' : '🔴'} ${a.name}: ${dir > 0 ? 'COMPRA' : 'VENTA'} del ${SIG_CFG.us100.inds[ind]} (${MX_HEAD[tf]})` },
+  gold: { pre: 'sigx', inds: { ok: 'Las que opera el robot', no: 'Las que descarta (contra el H4 o por hora)' }, def: ['ok'],
+    find: (r, n) => { const sg = r.xauSigs && r.xauSigs.find(x => x.i === n); return sg ? { [sg.ok ? 'ok' : 'no']: sg.dir, why: sg.why } : {}; },
+    title: (a, ind, dir, tf, why) => ind === 'ok'
+      ? `${dir > 0 ? '🟢' : '🔴'} ${a.name}: ${dir > 0 ? 'COMPRA' : 'VENTA'} del Supertrend_XAU (${MX_HEAD[tf]})`
+      : `⚪ ${a.name}: ${dir > 0 ? 'compra' : 'venta'} del Supertrend_XAU que el robot no opera (${why === 'hora' ? 'de 13 a 16 h del servidor' : 'contra el H4'}) (${MX_HEAD[tf]})` },
+};
 function sigList(key, all, def) {
   try { const v = JSON.parse(store.get(key) || 'null'); const ok = Array.isArray(v) ? all.filter(x => v.includes(x)) : []; return ok.length ? ok : def; }
   catch (e) { return def; }
 }
-const sigInds = () => sigList('sig_inds', Object.keys(SIG_INDS), Object.keys(SIG_INDS));
-const sigTfs = () => sigList('sig_tfs', MX_TF, ['15m']);
+const sigOn = (c) => store.get(c.pre + '_on') === '1';
+const anySigOn = () => Object.values(SIG_CFG).some(sigOn);
+const sigInds = (c) => sigList(c.pre + '_inds', Object.keys(c.inds), c.def);
+const sigTfs = (c) => sigList(c.pre + '_tfs', MX_TF, ['15m']);
 // Se llama con cada análisis nuevo: avisa si la ÚLTIMA vela cerrada trae una señal y esa vela acaba de cerrar
 function checkSignals(a, tf, cd, r, stale) {
-  if (!sigOn() || a.id !== SIG_ASSET || stale || !r.ut || !sigTfs().includes(tf)) return;
+  const c = SIG_CFG[a.id];
+  if (!c || !sigOn(c) || stale || !sigTfs(c).includes(tf)) return;
   const n = cd.t.length - 1, dur = TF_SEC[tf];
   const closedAt = (cd.t[n] + dur + new Date(cd.t[n] * 1000).getTimezoneOffset() * 60) * 1000;   // hora real de cierre
   if (Date.now() - closedAt > 2 * dur * 1000 + 15 * 60000) return;   // señal vieja (p. ej. al abrir el panel horas después)
-  const found = {
-    ut: r.ut.sigArr[n] || 0,
-    st: r.st.trendArr[n - 1] && r.st.trendArr[n] !== r.st.trendArr[n - 1] ? r.st.trendArr[n] : 0,
-  };
-  for (const ind of sigInds()) {
+  const found = c.find(r, n);
+  for (const ind of sigInds(c)) {
     const dir = found[ind];
     if (!dir) continue;
     const k = `sg|${a.id}|${ind}|${tf}`;
     if (store.get(k) === String(cd.t[n])) continue;   // ya avisado
     store.set(k, String(cd.t[n]));
     const hora = new Date(closedAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-    sendAlert(`${dir > 0 ? '🟢' : '🔴'} ${a.name}: ${dir > 0 ? 'COMPRA' : 'VENTA'} del ${SIG_INDS[ind]} (${MX_HEAD[tf]})`,
+    sendAlert(c.title(a, ind, dir, tf, found.why),
               `Vela de ${MX_HEAD[tf]} cerrada a las ${hora} · precio ${fmt(cd.c[n])}. Revisa el gráfico antes de operar.`,
-              a.id, dir > 0 ? 'buy' : 'sell', `sig-${ind}-${tf}`);
+              a.id, dir > 0 ? 'buy' : 'sell', `${c.pre}-${ind}-${tf}`);
   }
 }
 
@@ -1397,7 +1421,7 @@ function mxSet(a, tf, r, stale = false) {
 }
 
 async function refreshMatrix() {
-  if (mxBusy || (document.hidden && !alertsOn() && !sigOn())) return;   // con avisos, también en segundo plano
+  if (mxBusy || (document.hidden && !alertsOn() && !anySigOn())) return;   // con avisos, también en segundo plano
   mxBusy = true;
   try {
     const order = [...ASSETS].sort((x, y) => (x.source === 'binance' ? -1 : 0) - (y.source === 'binance' ? -1 : 0));   // bitcoin primero (sin límites)
@@ -2280,40 +2304,42 @@ $('alertTest').addEventListener('click', async () => {
   $('alertStatus').textContent = ok ? 'Aviso de prueba enviado ✔' : alertStatusText() || 'Sin permiso para notificaciones: el aviso sale solo dentro del panel.';
 });
 paintAlertSettings();
-function paintSigSettings() {
-  const on = sigOn();
-  $('sigOn').checked = on;
-  $('sigSet').classList.toggle('on', on);
-  const inds = sigInds(), tfs = sigTfs();
-  $('sigInds').innerHTML = Object.entries(SIG_INDS).map(([k, name]) => `<label><input type="checkbox" value="${k}" ${inds.includes(k) ? 'checked' : ''}>${name}</label>`).join('');
-  $('sigTfs').innerHTML = MX_TF.map(t => `<label><input type="checkbox" value="${t}" ${tfs.includes(t) ? 'checked' : ''}>${MX_HEAD[t]}</label>`).join('');
-  $('sigStatus').textContent = alertStatusText();
+function paintSigSettings(id) {
+  const c = SIG_CFG[id], on = sigOn(c), inds = sigInds(c), tfs = sigTfs(c);
+  $(c.pre + 'On').checked = on;
+  $(c.pre + 'Set').classList.toggle('on', on);
+  $(c.pre + 'Inds').innerHTML = Object.entries(c.inds).map(([k, name]) => `<label><input type="checkbox" value="${k}" ${inds.includes(k) ? 'checked' : ''}>${name}</label>`).join('');
+  $(c.pre + 'Tfs').innerHTML = MX_TF.map(t => `<label><input type="checkbox" value="${t}" ${tfs.includes(t) ? 'checked' : ''}>${MX_HEAD[t]}</label>`).join('');
+  $(c.pre + 'Status').textContent = alertStatusText();
 }
-$('sigOn').addEventListener('change', async (e) => {
-  if (e.target.checked) {
-    store.set('sig_on', '1');
-    if ('Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (err) { } }
-    refreshMatrix();
-  } else {
-    store.del('sig_on');
-  }
-  paintSigSettings();
-});
-for (const [box, key, what] of [['sigInds', 'sig_inds', 'un indicador'], ['sigTfs', 'sig_tfs', 'una temporalidad']]) {
-  $(box).addEventListener('change', (e) => {
-    const chosen = [...$(box).querySelectorAll('input:checked')].map(i => i.value);
-    if (!chosen.length) { e.target.checked = true; $('sigStatus').textContent = `Elige al menos ${what}.`; return; }
-    store.set(key, JSON.stringify(chosen));
-    $('sigStatus').textContent = alertStatusText();
+for (const [id, c] of Object.entries(SIG_CFG)) {
+  const status = $(c.pre + 'Status');
+  $(c.pre + 'On').addEventListener('change', async (e) => {
+    if (e.target.checked) {
+      store.set(c.pre + '_on', '1');
+      if ('Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (err) { } }
+      refreshMatrix();
+    } else {
+      store.del(c.pre + '_on');
+    }
+    paintSigSettings(id);
   });
+  for (const [box, what] of [['Inds', 'una opción'], ['Tfs', 'una temporalidad']]) {
+    $(c.pre + box).addEventListener('change', (e) => {
+      const chosen = [...$(c.pre + box).querySelectorAll('input:checked')].map(i => i.value);
+      if (!chosen.length) { e.target.checked = true; status.textContent = `Elige al menos ${what}.`; return; }
+      store.set(`${c.pre}_${box.toLowerCase()}`, JSON.stringify(chosen));
+      status.textContent = alertStatusText();
+    });
+  }
+  $(c.pre + 'Test').addEventListener('click', async () => {
+    const a = ASSETS.find(x => x.id === id), tf = sigTfs(c)[0];
+    const ok = await sendAlert(c.title(a, sigInds(c)[0], 1, tf, 'H4') + ' (prueba)',
+      'Así te llegará el aviso cuando salga una señal nueva al cierre de la vela.', a.id, 'buy', c.pre + '-test');
+    status.textContent = ok ? 'Aviso de prueba enviado ✔' : alertStatusText() || 'Sin permiso para notificaciones: el aviso sale solo dentro del panel.';
+  });
+  paintSigSettings(id);
 }
-$('sigTest').addEventListener('click', async () => {
-  const a = ASSETS.find(x => x.id === SIG_ASSET), tf = sigTfs()[0];
-  const ok = await sendAlert(`🟢 ${a.name}: COMPRA del ${SIG_INDS[sigInds()[0]]} (${MX_HEAD[tf]}) (prueba)`,
-    `Así te llegará el aviso cuando salga una señal nueva al cierre de la vela.`, a.id, 'buy', 'sig-test');
-  $('sigStatus').textContent = ok ? 'Aviso de prueba enviado ✔' : alertStatusText() || 'Sin permiso para notificaciones: el aviso sale solo dentro del panel.';
-});
-paintSigSettings();
 // Al tocar una notificación, el service worker abre el panel y pide ir a la tarjeta del activo
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.card) goToCard(e.data.card); });
 $('settingsClose').addEventListener('click', closeSettings);
