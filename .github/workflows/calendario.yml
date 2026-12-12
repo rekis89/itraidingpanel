@@ -1,0 +1,41 @@
+# Copia cada 3 horas el calendario económico semanal de Forex Factory a data/calendario.json,
+# para que la web pueda leerlo (el navegador no puede pedirlo directamente a Forex Factory).
+name: Actualizar calendario económico
+
+on:
+  schedule:
+    - cron: '17 */3 * * *'   # cada 3 horas (hora UTC)
+  workflow_dispatch:          # y a mano desde la pestaña Actions de GitHub
+
+permissions:
+  contents: write
+
+concurrency: calendario
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Descargar el calendario de esta semana
+        run: |
+          curl -fsS --retry 3 -A "Mozilla/5.0 (calendar-bot)" \
+            https://nfs.faireconomy.media/ff_calendar_thisweek.json -o /tmp/semana.json
+          jq -e 'type == "array" and length > 0' /tmp/semana.json > /dev/null   # comprueba que es un calendario válido
+          mkdir -p data
+          if [ -f data/calendario.json ] && jq -e --slurpfile n /tmp/semana.json '.events == $n[0]' data/calendario.json > /dev/null; then
+            echo "Sin cambios en el calendario"
+            exit 0
+          fi
+          jq -c --arg u "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{updated: $u, source: "Forex Factory (nfs.faireconomy.media)", events: .}' /tmp/semana.json > data/calendario.json
+
+      - name: Guardar los cambios
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/calendario.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Actualizar calendario económico"
+          git push

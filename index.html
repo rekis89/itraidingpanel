@@ -28,7 +28,40 @@
   .fab:hover { border-color: var(--accent); }
   .fab.attention { border-color: var(--accent); box-shadow: 0 0 0 4px rgb(59 130 246 / .35), 0 4px 14px rgb(0 0 0 / .45); }
   .modal-box.narrow { max-width: 560px; margin-top: 10vh; }
-  footer { padding-bottom: 60px; }   /* que el botón redondo no tape el texto del pie */
+  footer { padding-bottom: 60px; }
+
+  /* --- Carrusel de eventos económicos --- */
+  .events { margin-bottom: 20px; }
+  .events-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .events-head h2 { margin: 0; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+  .events-head .live { width: 8px; height: 8px; border-radius: 50%; background: var(--down); box-shadow: 0 0 0 0 rgb(239 68 68 / .6);
+                       animation: pulse 2s infinite; }
+  .events-nav { display: flex; gap: 6px; }
+  .events-nav button { width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 18px; line-height: 1; }
+  .ev-track { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 2px;
+              -webkit-mask-image: linear-gradient(90deg, #000 92%, transparent); mask-image: linear-gradient(90deg, #000 92%, transparent); }
+  .ev-track::-webkit-scrollbar { display: none; }
+  .ev { flex: 0 0 min(270px, 82%); scroll-snap-align: start; background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+        padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; transition: opacity .3s, border-color .3s, box-shadow .3s; }
+  .ev.next { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 6px 20px rgb(59 130 246 / .18); }
+  .ev.now  { border-color: var(--down); box-shadow: 0 0 0 1px var(--down), 0 6px 20px rgb(239 68 68 / .2); }
+  .ev.past { opacity: .5; }
+  .ev-top { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .ev-time { font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
+  .ev-cur { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .ev-cur.usd { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+  .ev-status { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .ev.next .ev-status { color: var(--accent); font-weight: 600; }
+  .ev.now .ev-status { color: var(--down); font-weight: 700; }
+  .ev-title { font-weight: 600; font-size: 15px; line-height: 1.3; }
+  .ev-orig { font-size: 12px; color: var(--muted); }
+  .ev-nums { display: flex; gap: 16px; font-size: 12px; color: var(--muted); margin-top: auto; padding-top: 4px; }
+  .ev-nums b { color: var(--text); font-weight: 600; }
+  .ev-empty { flex-basis: 100%; color: var(--muted); }
+  .ev-dots { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
+  .ev-dots button { width: 7px; height: 7px; padding: 0; border-radius: 999px; border: 0; background: var(--line); transition: width .3s, background .3s; }
+  .ev-dots button.on { width: 22px; background: var(--accent); }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 7px rgb(239 68 68 / 0); } 100% { box-shadow: 0 0 0 0 rgb(239 68 68 / 0); } }   /* que el botón redondo no tape el texto del pie */
   .settings { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
   .settings input { flex: 1; min-width: 220px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
@@ -136,6 +169,19 @@
       <button id="openChatGPT">Abrir en ChatGPT</button>
       <button id="openGemini" class="primary">Leer aquí (Gemini)</button>
     </div>
+  </section>
+
+  <section class="events" aria-labelledby="eventsTitle">
+    <div class="events-head">
+      <h2 id="eventsTitle"><span class="live" aria-hidden="true"></span><span id="eventsTitleText">Eventos de alto impacto de hoy</span></h2>
+      <div class="events-nav">
+        <button id="evPrev" aria-label="Evento anterior">‹</button>
+        <button id="evNext" aria-label="Evento siguiente">›</button>
+      </div>
+    </div>
+    <div class="ev-track" id="evTrack"><div class="ev ev-empty"><span><span class="spinner"></span>Cargando calendario…</span></div></div>
+    <div class="ev-dots" id="evDots"></div>
+    <div class="note" id="evNote"></div>
   </section>
 
   <div class="grid" id="grid"></div>
@@ -643,6 +689,145 @@ function closeBigChart() {
   if (bigChart) { bigChart.chart.remove(); bigChart = null; }
 }
 
+// ===================== CALENDARIO ECONÓMICO =====================
+// Datos de Forex Factory que GitHub Actions copia cada 3 h a data/calendario.json (ver .github/workflows/calendario.yml)
+const CAL_URLS = ['https://raw.githubusercontent.com/rekis89/itraidingpanel/main/data/calendario.json', 'data/calendario.json'];
+const CUR_NAME = { USD: 'EE. UU.', EUR: 'Eurozona', GBP: 'Reino Unido', JPY: 'Japón', AUD: 'Australia', NZD: 'Nueva Zelanda',
+                   CAD: 'Canadá', CHF: 'Suiza', CNY: 'China' };
+// Traducción aproximada de los nombres más habituales (debajo se muestra siempre el original en inglés)
+const EV_ES = [
+  [/FOMC Statement/, 'Comunicado de la Fed'], [/FOMC Press Conference/, 'Rueda de prensa de la Fed'],
+  [/FOMC Economic Projections/, 'Previsiones económicas de la Fed'], [/FOMC Meeting Minutes/, 'Actas de la Fed'],
+  [/Federal Funds Rate/, 'Tipos de interés de la Fed'], [/Fed Chair(?:man)? (.+) Speaks/, 'Habla $1, presidente de la Fed'],
+  [/Non-Farm Employment Change/, 'Nóminas no agrícolas (NFP)'], [/Unemployment Claims/, 'Peticiones de subsidio por desempleo'],
+  [/Unemployment Rate/, 'Tasa de paro'], [/Average Hourly Earnings/, 'Salario medio por hora'],
+  [/JOLTS Job Openings/, 'Ofertas de empleo JOLTS'], [/ADP Non-Farm Employment Change/, 'Empleo privado ADP'],
+  [/Core PCE Price Index/, 'Inflación PCE subyacente'], [/PCE Price Index/, 'Inflación PCE'],
+  [/Core CPI/, 'IPC subyacente'], [/\bCPI\b/, 'IPC'], [/Core PPI/, 'IPP subyacente'], [/\bPPI\b/, 'IPP'],
+  [/Core Retail Sales/, 'Ventas minoristas subyacentes'], [/Retail Sales/, 'Ventas minoristas'],
+  [/(?:Advance |Prelim |Final )?GDP/, 'PIB'], [/ISM Manufacturing PMI/, 'PMI manufacturero ISM'], [/ISM Services PMI/, 'PMI de servicios ISM'],
+  [/CB Consumer Confidence/, 'Confianza del consumidor'], [/(?:Prelim )?UoM Consumer Sentiment/, 'Confianza del consumidor (Michigan)'],
+  [/Main Refinancing Rate/, 'Tipos de interés del BCE'], [/Monetary Policy Statement|Monetary Policy Assessment/, 'Comunicado de política monetaria'],
+  [/Rate Statement/, 'Comunicado de tipos'], [/Press Conference/, 'Rueda de prensa'],
+  [/Official Cash Rate|Cash Rate|Overnight Rate|Policy Rate|Official Bank Rate/, 'Tipos de interés'],
+  [/ m\/m$/, ' mensual'], [/ y\/y$/, ' anual'], [/ q\/q$/, ' trimestral'],
+];
+const evToEs = (t) => EV_ES.reduce((s, [re, es]) => s.replace(re, es), t);
+const madridDay = (d) => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });   // AAAA-MM-DD en hora de España
+const madridTime = (d) => d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' });
+// Para probar otro día: añade ?ahora=2026-12-10T13:00 a la dirección
+const evNow = () => { const p = new URLSearchParams(location.search).get('ahora'); const d = p && new Date(p); return d && !isNaN(d) ? d : new Date(); };
+let evList = [], evMode = 'today', evPaused = false;
+
+async function loadCalendar() {
+  for (const url of CAL_URLS) {
+    try {
+      const r = await fetch(url, { cache: 'no-cache' });
+      if (!r.ok) continue;
+      const j = await r.json();
+      if (Array.isArray(j.events)) return j;
+    } catch (e) { /* probamos la siguiente dirección */ }
+  }
+  return null;
+}
+
+function evStatus(e, now) {
+  const mins = Math.round((e.t - now) / 60000);
+  if (mins > 0) return mins < 60 ? `en ${mins} min` : mins < 1440 ? `en ${Math.floor(mins / 60)} h ${mins % 60} min` : '';
+  return mins > -15 ? 'Ahora' : 'Publicado';
+}
+
+function updateEventStatuses() {
+  const now = evNow();
+  const nextIdx = evList.findIndex(e => e.t > now);
+  evList.forEach((e, i) => {
+    const card = $('ev-' + i);
+    if (!card) return;
+    const mins = (e.t - now) / 60000;
+    card.classList.toggle('now', mins <= 0 && mins > -15);
+    card.classList.toggle('past', mins <= -15);
+    card.classList.toggle('next', i === nextIdx || (nextIdx >= 0 && e.t.getTime() === evList[nextIdx].t.getTime()));
+    card.querySelector('.ev-status').textContent = (card.classList.contains('next') && mins > 0 ? '● ' : '') + evStatus(e, now);
+  });
+}
+
+function evCardWidth() { const c = $('evTrack').querySelector('.ev'); return c ? c.offsetWidth + 12 : 0; }
+function evGoTo(i, smooth = true) { $('evTrack').scrollTo({ left: i * evCardWidth(), behavior: smooth ? 'smooth' : 'auto' }); }
+function evStep(dir) {
+  const tr = $('evTrack'), max = tr.scrollWidth - tr.clientWidth;
+  if (max <= 4) return;
+  if (dir > 0 && tr.scrollLeft >= max - 4) tr.scrollTo({ left: 0, behavior: 'smooth' });          // al final, vuelve al principio
+  else if (dir < 0 && tr.scrollLeft <= 4) tr.scrollTo({ left: max, behavior: 'smooth' });
+  else tr.scrollBy({ left: dir * evCardWidth(), behavior: 'smooth' });
+}
+function evUpdateDots() {
+  const tr = $('evTrack'), w = evCardWidth();
+  const max = tr.scrollWidth - tr.clientWidth;
+  const idx = tr.scrollLeft >= max - 4 ? evList.length - 1 : Math.round(tr.scrollLeft / (w || 1));
+  $('evDots').querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === idx));
+}
+
+function renderEvents(cal) {
+  const track = $('evTrack'), note = $('evNote');
+  const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const num = (v) => esc(String(v).replace('.', ','));
+  if (!cal) {
+    track.innerHTML = '<div class="ev ev-empty">No se ha podido cargar el calendario económico.</div>';
+    return;
+  }
+  const now = evNow(), today = madridDay(now);
+  const high = cal.events.filter(e => e.impact === 'High').map(e => ({ ...e, t: new Date(e.date) }))
+                         .filter(e => !isNaN(e.t)).sort((a, b) => a.t - b.t);
+  evList = high.filter(e => madridDay(e.t) === today);
+  evMode = 'today';
+  if (!evList.length) { evList = high.filter(e => e.t > now).slice(0, 8); evMode = 'upcoming'; }
+  $('eventsTitleText').textContent = evMode === 'upcoming' && evList.length ? 'Próximos eventos de alto impacto' : 'Eventos de alto impacto de hoy';
+  document.querySelector('.events-nav').style.visibility = evList.length > 1 ? '' : 'hidden';
+
+  if (!evList.length) {
+    track.innerHTML = '<div class="ev ev-empty">Hoy no hay eventos económicos de alto impacto. El calendario de la semana que viene aparece el domingo.</div>';
+    $('evDots').innerHTML = '';
+  } else {
+    track.innerHTML = evList.map((e, i) => {
+      const es = evToEs(e.title);
+      const day = evMode === 'upcoming' ? e.t.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', timeZone: 'Europe/Madrid' }) + ' · ' : '';
+      return `<article class="ev" id="ev-${i}">
+        <div class="ev-top"><span class="ev-time">${day}${madridTime(e.t)}</span>
+          <span class="ev-cur ${e.country === 'USD' ? 'usd' : ''}" title="${esc(CUR_NAME[e.country] || e.country)}">${esc(e.country)}</span>
+          <span class="ev-status"></span></div>
+        <div class="ev-title">${esc(es)}</div>
+        ${es !== e.title ? `<div class="ev-orig">${esc(e.title)}</div>` : ''}
+        <div class="ev-nums">${e.forecast ? `<span>Previsión <b>${num(e.forecast)}</b></span>` : ''}${e.previous ? `<span>Anterior <b>${num(e.previous)}</b></span>` : ''}</div>
+      </article>`;
+    }).join('');
+    $('evDots').innerHTML = evList.map((_, i) => `<button aria-label="Ir al evento ${i + 1}"></button>`).join('');
+    $('evDots').querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => evGoTo(i)));
+    updateEventStatuses();
+    evGoTo(Math.max(0, evList.findIndex(e => (e.t - now) / 60000 > -15)), false);   // empieza en el próximo evento
+    evUpdateDots();
+  }
+  const newest = high.length ? high[high.length - 1].t : null;
+  note.textContent = 'Horas de España · USD en azul: son los que más mueven el Nasdaq, el oro y el bitcoin · Fuente: Forex Factory'
+    + (newest && now - newest > 7 * 864e5 ? ' · ⚠️ El calendario no se ha actualizado esta semana.' : '');
+}
+
+async function initEvents() {
+  const tr = $('evTrack');
+  $('evPrev').addEventListener('click', () => evStep(-1));
+  $('evNext').addEventListener('click', () => evStep(1));
+  tr.addEventListener('scroll', () => requestAnimationFrame(evUpdateDots), { passive: true });
+  tr.addEventListener('mouseenter', () => { evPaused = true; });
+  tr.addEventListener('mouseleave', () => { evPaused = false; });
+  tr.addEventListener('touchstart', () => { evPaused = true; clearTimeout(tr._t); tr._t = setTimeout(() => { evPaused = false; }, 8000); }, { passive: true });
+  renderEvents(await loadCalendar());
+  // Avanza solo cada 5 s (salvo con el ratón encima, la pestaña oculta o si prefieres menos animaciones)
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    setInterval(() => { if (!evPaused && !document.hidden) evStep(1); }, 5000);
+  }
+  setInterval(updateEventStatuses, 30000);
+  setInterval(async () => { const c = await loadCalendar(); if (c) renderEvents(c); }, 60 * 60 * 1000);   // recarga cada hora
+}
+
 // ===================== ANÁLISIS DEL DÍA =====================
 // Tu prompt. Se le añade la fecha de hoy automáticamente.
 const DAILY_PROMPT = `Actúa como un analista macro-financiero senior y trader institucional con experiencia en hedge funds. Tu objetivo es determinar con la mayor precisión posible la DIRECCIÓN PROBABLE DEL MERCADO en el corto plazo (intradía y próximos 2-5 días), basándote en datos reales, contexto macroeconómico y psicología del mercado.
@@ -928,6 +1113,7 @@ $('apiKey').value = getKey();
 if (!getKey()) $('settingsBtn').classList.add('attention');   // sin clave: el botón se ilumina para que lo veas
 renderCards();
 refreshAll();
+initEvents();
 setInterval(refreshAll, AUTO_REFRESH_MIN * 60 * 1000);
 </script>
 </body>
