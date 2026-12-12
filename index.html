@@ -84,6 +84,19 @@
   .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--line); border-top-color: var(--accent);
              border-radius: 50%; animation: spin 1s linear infinite; vertical-align: -3px; margin-right: 8px; }
   @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* --- Gráficos --- */
+  .chart { height: 260px; margin: 6px 0 4px; font-size: 13px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .legend i { width: 16px; height: 2px; display: inline-block; }
+  .legend i.dotted { height: 0; border-top: 2px dotted; }
+  .chart-actions { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+  .chart-actions button { font-size: 13px; padding: 6px 10px; }
+  .modal-box.wide { max-width: 1200px; }
+  .big-chart { height: min(70vh, 640px); }
+  .ema-toggles { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+  .ema-toggles label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -159,12 +172,35 @@
   </div>
 </div>
 
+<div class="modal" id="chartModal" role="dialog" aria-modal="true" aria-labelledby="chartTitle">
+  <div class="modal-box wide">
+    <div class="modal-head">
+      <div>
+        <h2 id="chartTitle">Gráfico</h2>
+        <div class="muted">Rueda del ratón o pellizco: zoom · Arrastrar: moverse por el pasado</div>
+      </div>
+      <button id="chartClose" aria-label="Cerrar">✕</button>
+    </div>
+    <div id="bigLegend"></div>
+    <div class="big-chart" id="bigChart"></div>
+    <div class="ema-toggles">
+      <span>Mostrar medias:</span>
+      <label><input type="checkbox" data-ema="ema20"> <i style="color:#eab308">━</i> EMA 20</label>
+      <label><input type="checkbox" data-ema="ema50"> <i style="color:#a855f7">━</i> EMA 50</label>
+      <label><input type="checkbox" data-ema="ema200"> <i style="color:#e5e7eb">━</i> EMA 200</label>
+    </div>
+  </div>
+</div>
+
 <footer>
   Las señales se calculan automáticamente sobre velas cerradas con indicadores técnicos (UT Bot v4, Supertrend, RSI, MACD y medias móviles exponenciales).
   Son orientativas, no son asesoramiento financiero y no tienen en cuenta noticias ni tu situación personal.
   Los datos de los planes gratuitos pueden llevar algo de retraso.
   El análisis del día lo escribe una IA (Claude, ChatGPT o Gemini): puede equivocarse y no es asesoramiento financiero.
+  Gráficos hechos con <a href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noopener" style="color:var(--muted)">Lightweight Charts™ de TradingView</a>.
 </footer>
+
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 
 <script>
 // ===================== CONFIGURACIÓN =====================
@@ -249,15 +285,20 @@ async function fetchCandles(a, interval) {
   let rows, forming;
   if (a.source === 'binance') {
     const d = await getJSON(`${BINANCE}/api/v3/klines?symbol=${a.symbol}&interval=${INTERVALS[interval].binance}&limit=300`);
-    rows = d.map(k => ({ o: +k[1], h: +k[2], l: +k[3], c: +k[4] }));
+    // hora de apertura en segundos, desplazada a la hora local para que el gráfico la muestre así
+    rows = d.map(k => ({ t: k[0] / 1000 - new Date(k[0]).getTimezoneOffset() * 60, o: +k[1], h: +k[2], l: +k[3], c: +k[4] }));
     forming = +d[d.length - 1][6] > Date.now();          // hora de cierre aún no alcanzada
   } else {
-    const d = await getJSON(twelveUrl('time_series', { symbol: a.symbol, interval: INTERVALS[interval].twelve, outputsize: 300 }));
-    rows = d.values.reverse().map(v => ({ o: +v.open, h: +v.high, l: +v.low, c: +v.close })); // de más antiguo a más reciente
+    const d = await getJSON(twelveUrl('time_series', { symbol: a.symbol, interval: INTERVALS[interval].twelve, outputsize: 300,
+                                                       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }));
+    rows = d.values.reverse().map(v => ({ t: Date.parse(v.datetime.replace(' ', 'T') + 'Z') / 1000,   // ya viene en hora local
+                                          o: +v.open, h: +v.high, l: +v.low, c: +v.close })); // de más antiguo a más reciente
     forming = marketOpen[a.id] !== false;                 // con el mercado abierto, la última vela está en curso
   }
   if (forming) rows.pop();
-  return { o: rows.map(r => r.o), h: rows.map(r => r.h), l: rows.map(r => r.l), c: rows.map(r => r.c) };
+  // El gráfico exige horas siempre crecientes (el cambio de hora de octubre repite una hora)
+  rows = rows.filter((r, i) => i === 0 || r.t > rows[i - 1].t);
+  return { t: rows.map(r => r.t), o: rows.map(r => r.o), h: rows.map(r => r.h), l: rows.map(r => r.l), c: rows.map(r => r.c) };
 }
 
 // ===================== INDICADORES =====================
@@ -312,7 +353,7 @@ function atrRma(h, l, c, n) {
 // UT Bot Alerts (Pine v4): trailing stop de ATR sobre el cierre
 function utBot(cd, key, n) {
   const atr = atrRma(cd.h, cd.l, cd.c, n), src = cd.c;
-  const trail = new Array(src.length).fill(null);
+  const trail = new Array(src.length).fill(null), sig = new Array(src.length).fill(0);
   let lastSignalIdx = -1, lastSignal = 0;
   for (let i = 1; i < src.length; i++) {
     if (atr[i] === null) continue;
@@ -323,19 +364,21 @@ function utBot(cd, key, n) {
     else                            t = s > prev ? s - loss : s + loss;
     trail[i] = t;
     if (trail[i - 1] !== null) {
-      if (s > t && s1 <= trail[i - 1])      { lastSignal = 1;  lastSignalIdx = i; }  // cruce al alza = BUY
-      else if (s < t && s1 >= trail[i - 1]) { lastSignal = -1; lastSignalIdx = i; }  // cruce a la baja = SELL
+      if (s > t && s1 <= trail[i - 1])      { lastSignal = 1;  lastSignalIdx = i; sig[i] = 1; }   // cruce al alza = BUY
+      else if (s < t && s1 >= trail[i - 1]) { lastSignal = -1; lastSignalIdx = i; sig[i] = -1; }  // cruce a la baja = SELL
     }
   }
   const last = src.length - 1;
   return { trail: trail[last], trend: src[last] > trail[last] ? 1 : src[last] < trail[last] ? -1 : 0,
-           lastSignal, barsSince: lastSignalIdx < 0 ? null : last - lastSignalIdx };
+           lastSignal, barsSince: lastSignalIdx < 0 ? null : last - lastSignalIdx,
+           trailArr: trail, sigArr: sig };   // valores vela a vela (para el gráfico)
 }
 
 // Supertrend (versión clásica de TradingView, fuente hl2)
 function superTrend(cd, n, mult) {
   const atr = atrRma(cd.h, cd.l, cd.c, n);
   let up = null, dn = null, trend = 1, flipIdx = -1;
+  const lineArr = new Array(cd.c.length).fill(null), trendArr = new Array(cd.c.length).fill(0);
   for (let i = 0; i < cd.c.length; i++) {
     if (atr[i] === null) continue;
     const src = (cd.h[i] + cd.l[i]) / 2;
@@ -348,8 +391,11 @@ function superTrend(cd, n, mult) {
     else if (trend === 1 && cd.c[i] < up1) trend = -1;
     if (trend !== prevTrend) flipIdx = i;
     up = u; dn = d;
+    lineArr[i] = trend === 1 ? u : d;
+    trendArr[i] = trend;
   }
-  return { trend, line: trend === 1 ? up : dn, barsSince: flipIdx < 0 ? null : cd.c.length - 1 - flipIdx };
+  return { trend, line: trend === 1 ? up : dn, barsSince: flipIdx < 0 ? null : cd.c.length - 1 - flipIdx,
+           lineArr, trendArr };   // valores vela a vela (para el gráfico)
 }
 
 // "en la última vela" / "hace N velas"
@@ -404,7 +450,7 @@ function analyze(cd, a) {
 
   const total = checks.reduce((acc, c) => acc + c.score, 0);
   const verdict = total >= THRESHOLD ? 'buy' : total <= -THRESHOLD ? 'sell' : 'neutral';
-  return { checks, total, verdict };
+  return { checks, total, verdict, ut, st, utCfg, stCfg };
 }
 
 // ===================== INTERFAZ =====================
@@ -475,6 +521,9 @@ async function runAnalysis(a, btn) {
         <span class="pill ${r.verdict}">${VERDICT_TEXT[r.verdict]}</span>
         <span class="muted">Puntuación ${r.total > 0 ? '+' : ''}${r.total} de ±${MAX_SCORE} · velas cerradas de ${label}</span>
       </div>
+      ${CHART_LEGEND}
+      <div class="chart" id="chart-${a.id}"></div>
+      <div class="chart-actions"><button data-expand="${a.id}">⤢ Ampliar gráfico</button></div>
       <ul class="checks">
         ${r.checks.map(c => `
           <li>
@@ -484,11 +533,100 @@ async function runAnalysis(a, btn) {
           </li>`).join('')}
       </ul>`;
     res.classList.add('show');
+    chartData[a.id] = { candles, r, title: `${a.name} · velas de ${label}` };
+    renderSmallChart(a.id);
+    res.querySelector('[data-expand]').addEventListener('click', () => openBigChart(a.id));
   } catch (e) {
     err.textContent = e.message;
   } finally {
     if (btn) btn.disabled = false;
   }
+}
+
+// ===================== GRÁFICOS =====================
+// Librería gratuita "Lightweight Charts" de TradingView (se carga en el <head>).
+const chartData = {};     // velas e indicadores del último análisis de cada activo
+const smallCharts = {};   // gráfico pequeño de cada tarjeta
+let bigChart = null;      // gráfico de la vista ampliada
+const CH_COLORS = { up: '#22c55e', down: '#ef4444', ut: '#3b82f6', st: '#f97316',
+                    ema20: '#eab308', ema50: '#a855f7', ema200: '#e5e7eb' };
+const CHART_LEGEND = `<div class="legend">
+  <span><i style="background:${CH_COLORS.ut}"></i>UT Bot</span>
+  <span><i class="dotted" style="border-color:${CH_COLORS.st}"></i>Supertrend</span>
+  <span><b class="up">▲</b> BUY</span><span><b class="down">▼</b> SELL</span></div>`;
+
+const chartsAvailable = () => typeof LightweightCharts !== 'undefined';
+
+// Convierte un array de valores (null = sin dato) en puntos para la librería
+const toLine = (t, arr) => arr.map((v, i) => (v === null || v === undefined ? null : { time: t[i], value: v })).filter(Boolean);
+
+function buildChart(container, id, opts = {}) {
+  const { candles: cd, r } = chartData[id];
+  const chart = LightweightCharts.createChart(container, {
+    autoSize: true,
+    layout: { background: { color: 'transparent' }, textColor: '#8b93a5', fontFamily: 'system-ui, sans-serif' },
+    grid: { vertLines: { visible: false }, horzLines: { color: '#262c38' } },
+    rightPriceScale: { borderColor: '#262c38' },
+    timeScale: { borderColor: '#262c38', timeVisible: !['1d', '1w'].includes($('interval').value), rightOffset: 3 },
+    crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+    localization: { locale: 'es-ES', priceFormatter: (p) => fmt(p) },
+    handleScroll: opts.interactive !== false, handleScale: opts.interactive !== false,
+  });
+
+  const candles = chart.addCandlestickSeries({ upColor: CH_COLORS.up, downColor: CH_COLORS.down, borderVisible: false,
+                                                wickUpColor: CH_COLORS.up, wickDownColor: CH_COLORS.down });
+  candles.setData(cd.t.map((t, i) => ({ time: t, open: cd.o[i], high: cd.h[i], low: cd.l[i], close: cd.c[i] })));
+
+  // UT Bot: línea de trailing
+  const ut = chart.addLineSeries({ color: CH_COLORS.ut, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+  ut.setData(toLine(cd.t, r.ut.trailArr));
+
+  // Supertrend: dos tramos (alcista / bajista) para que la línea se corte en cada cambio
+  for (const dir of [1, -1]) {
+    const s = chart.addLineSeries({ color: CH_COLORS.st, lineWidth: 2, lineStyle: LightweightCharts.LineStyle.Dotted,
+                                    priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+    s.setData(cd.t.map((t, i) => (r.st.trendArr[i] === dir ? { time: t, value: r.st.lineArr[i] } : { time: t })));
+  }
+
+  // Flechas BUY / SELL del UT Bot
+  candles.setMarkers(r.ut.sigArr.map((sg, i) => sg === 0 ? null : sg > 0
+    ? { time: cd.t[i], position: 'belowBar', color: CH_COLORS.up, shape: 'arrowUp', text: 'BUY' }
+    : { time: cd.t[i], position: 'aboveBar', color: CH_COLORS.down, shape: 'arrowDown', text: 'SELL' }).filter(Boolean));
+
+  // Medias opcionales (solo en la vista ampliada)
+  const emas = {};
+  if (opts.withEmas) {
+    for (const [key, n] of [['ema20', 20], ['ema50', 50], ['ema200', 200]]) {
+      emas[key] = chart.addLineSeries({ color: CH_COLORS[key], lineWidth: 1, priceLineVisible: false, lastValueVisible: false,
+                                        crosshairMarkerVisible: false, visible: false });
+      emas[key].setData(toLine(cd.t, ema(cd.c, n)));
+    }
+  }
+
+  const n = cd.t.length, show = opts.bars || 80;
+  chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - show), to: n + 2 });
+  return { chart, emas };
+}
+
+function renderSmallChart(id) {
+  const box = $('chart-' + id);
+  if (smallCharts[id]) { smallCharts[id].chart.remove(); delete smallCharts[id]; }
+  if (!chartsAvailable()) { box.textContent = 'No se ha podido cargar la librería de gráficos.'; box.classList.add('muted'); return; }
+  smallCharts[id] = buildChart(box, id, { bars: 70 });
+}
+
+function openBigChart(id) {
+  if (!chartsAvailable() || !chartData[id]) return;
+  $('chartTitle').textContent = chartData[id].title;
+  $('chartModal').classList.add('show');
+  if (bigChart) bigChart.chart.remove();
+  bigChart = buildChart($('bigChart'), id, { bars: 150, withEmas: true });
+  document.querySelectorAll('[data-ema]').forEach(cb => bigChart.emas[cb.dataset.ema].applyOptions({ visible: cb.checked }));
+}
+
+function closeBigChart() {
+  $('chartModal').classList.remove('show');
+  if (bigChart) { bigChart.chart.remove(); bigChart = null; }
 }
 
 // ===================== ANÁLISIS DEL DÍA =====================
@@ -730,7 +868,13 @@ $('openGemini').addEventListener('click', () => generateGemini(false));
 $('regenerate').addEventListener('click', () => generateGemini(true));
 $('modalClose').addEventListener('click', () => $('modal').classList.remove('show'));
 $('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') $('modal').classList.remove('show'); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('modal').classList.remove('show'); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('modal').classList.remove('show'); closeBigChart(); } });
+$('bigLegend').innerHTML = CHART_LEGEND;
+$('chartClose').addEventListener('click', closeBigChart);
+$('chartModal').addEventListener('click', (e) => { if (e.target.id === 'chartModal') closeBigChart(); });
+document.querySelectorAll('[data-ema]').forEach(cb => cb.addEventListener('change', () => {
+  if (bigChart) bigChart.emas[cb.dataset.ema].applyOptions({ visible: cb.checked });
+}));
 $('copyReport').addEventListener('click', async () => {
   const rep = lastReport || JSON.parse(store.get('gemini_report') || 'null');
   if (rep) { try { await navigator.clipboard.writeText(rep.text); $('copyReport').textContent = 'Copiado ✔'; } catch (e) { /* sin permiso */ } }
