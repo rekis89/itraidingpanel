@@ -1,0 +1,43 @@
+# Cada 15 minutos mira si el puente MT5 de tu ordenador sigue enviando datos; si no, te avisa
+# por Telegram (y otra vez cuando vuelve). Así te enteras aunque el ordenador esté apagado.
+# Necesita dos secretos del repositorio (Settings → Secrets and variables → Actions):
+# TELEGRAM_TOKEN y TELEGRAM_CHAT_ID. Recuerda si ya avisó en la rama «vigilante».
+name: Vigilar el puente MT5
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'   # cada 15 minutos (GitHub a veces lo retrasa un poco)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: vigilante
+
+jobs:
+  vigilar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Leer lo último que publicó el puente
+        run: |
+          git fetch -q --depth=1 origin datos-mt5
+          git show FETCH_HEAD:estado.json > puente.json 2>/dev/null || git show FETCH_HEAD:us100.json > puente.json
+          git fetch -q --depth=1 origin vigilante && git show FETCH_HEAD:memoria.json > memoria.json || echo '{}' > memoria.json
+          cp memoria.json memoria_antes.json
+
+      - name: Avisar si hace falta
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 .github/scripts/vigilante.py puente.json memoria.json
+
+      - name: Recordar si ya avisó
+        run: |
+          cmp -s memoria.json memoria_antes.json && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          arbol=$(git hash-object -w memoria.json | xargs -I{} sh -c 'printf "100644 blob {}\tmemoria.json\n" | git mktree')
+          commit=$(git commit-tree "$arbol" -m "Memoria del vigilante")
+          git push -q -f origin "$commit:refs/heads/vigilante"

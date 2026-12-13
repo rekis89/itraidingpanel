@@ -93,6 +93,10 @@ TAREAS = {
     "resumen": {"nombre": "resumen rápido", "estado": SALIDA / "resumen_rapido.json", "orden": "--resumen-rapido"},
 }
 ANALISIS_INTENTOS = 3              # si Gemini falla, lo reintenta cada 15 min, hasta 3 veces
+# Vigilancia: aviso por Telegram si MT5 falla o no recibe velas con el mercado abierto (y otro cuando se arregla)
+VIGILANCIA = SALIDA / "vigilancia.json"
+VIG_MT5_MIN = 15                   # minutos seguidos sin poder leer MT5 antes de avisar
+VIG_VELAS_MIN = 25                 # minutos sin vela de 5 min nueva, con el mercado abierto, antes de avisar
 ANALISIS_MARGEN_H = 3              # con el ordenador apagado a esa hora, lo manda al encenderlo (hasta 3 h después)
 PANEL = "https://rekis89.github.io/itraidingpanel/"
 # Qué avisos manda, si telegram.json no dice otra cosa (lo mismo que viene marcado en el panel)
@@ -313,6 +317,7 @@ def config_telegram():
 # Los ajustes del panel: la web los guarda en un mensaje fijado del chat con el bot, cuya última línea es
 #   cfg:1|us=ut,st|xau=ok|tf=15m|not=30|hor=8-22
 #   ...|ana=7|res=15  (horas del análisis del día y del resumen rápido por Telegram; vacío = no)
+#   ...|vig=1  (avisar si el puente o MT5 dejan de funcionar; si no está, sí)
 # (1/0 = activados o en pausa · señales del US100 y del oro · temporalidades · minutos antes de las noticias (0 = no) · horario)
 _web = {"en": 0, "ajustes": None}
 
@@ -336,7 +341,7 @@ def leer_ajustes_web(texto, cfg):
     return {"activo": activo == "1", "avisos": avisos,
             "noticias": {"minutos": minutos, "divisas": divisas} if minutos else False,
             "horario": [int(hor.group(1)), int(hor.group(2))] if hor else None,
-            "analisis": hora("ana"), "resumen": hora("res")}
+            "analisis": hora("ana"), "resumen": hora("res"), "vigilar": kv.get("vig") != "0"}
 
 
 def ajustes_web(cfg):
@@ -364,6 +369,7 @@ def describir(a):
         partes.append(f"de {a['horario'][0]} a {a['horario'][1]} h")
     partes.append(f"análisis del día a las {a['analisis']}:00" if a.get("analisis") is not None else "sin análisis del día")
     partes.append(f"resumen rápido a las {a['resumen']}:00" if a.get("resumen") is not None else "sin resumen rápido")
+    partes.append("con aviso si el puente falla" if a.get("vigilar", True) else "sin aviso si el puente falla")
     return ", ".join(partes)
 
 
@@ -548,6 +554,69 @@ def ver_noticias():
         print("   " + texto_noticias(grupo, cuando - conf.get("minutos", 30) * 60).replace("\n", "\n   ") + "\n")
     if not futuras:
         print("No quedan noticias de alto impacto de esas divisas esta semana.")
+
+
+# ---- vigilancia: ¿funcionan el puente y MT5?
+
+def mercado_abierto(d=None):
+    """Horario de los CFD de índices de EE. UU. (como en el panel): de domingo 18:00 a viernes 17:00 de Nueva York,
+    con una pausa diaria de 17:00 a 18:00."""
+    d = d or dt.datetime.now(dt.timezone.utc)
+    ny = d - dt.timedelta(hours=4 if verano_eeuu(d) else 5)
+    dia, h = ny.weekday(), ny.hour            # 0 = lunes ... 6 = domingo
+    return (dia <= 3 and h != 17) or (dia == 4 and h < 17) or (dia == 6 and h >= 18)
+
+
+def sin_velas_nuevas(datos, ahora=None):
+    """True si, con el mercado abierto desde hace rato, ningún símbolo tiene vela de 5 min nueva."""
+    ahora = ahora or time.time()
+    utc = dt.datetime.fromtimestamp(ahora, dt.timezone.utc)
+    if not (mercado_abierto(utc) and mercado_abierto(utc - dt.timedelta(minutes=VIG_VELAS_MIN))):
+        return False
+    edades = [(ahora - (d["velas"]["5m"][-1][0] + 300)) / 60 if d["velas"].get("5m") else 1e9 for d in datos.values()]
+    return min(edades) > VIG_VELAS_MIN
+
+
+def vigilar(problema, detalle=""):
+    """problema: None (todo bien), "mt5" (no se puede leer MT5) o "velas" (MT5 no recibe velas).
+    Avisa una vez por Telegram cuando empieza y otra cuando se arregla."""
+    cfg = config_telegram()
+    if not cfg:
+        return
+    try:
+        est = json.loads(VIGILANCIA.read_text(encoding="utf-8"))
+    except Exception:
+        est = {}
+    ahora, quiero = time.time(), cfg.get("vigilar", True)
+    if problema == "mt5" and not mercado_abierto():
+        # Con el mercado cerrado, MT5 cerrado es normal: no avisa. Si ya había avisado, espera a que se arregle
+        # (sin decir «vuelve a funcionar» antes de tiempo); si no, empieza a contar cuando abra el mercado.
+        if not est.get("avisado"):
+            VIGILANCIA.write_text("{}", encoding="utf-8")
+        return
+    if problema:
+        if est.get("problema") != problema:
+            est = {"problema": problema, "desde": ahora, "avisado": False}
+        espera = VIG_MT5_MIN * 60 if problema == "mt5" else 0
+        if not est["avisado"] and quiero and not en_silencio(cfg) and ahora - est["desde"] >= espera:
+            desde = dt.datetime.fromtimestamp(est["desde"]).strftime("%H:%M")
+            if problema == "mt5":
+                texto = (f"⚠️ El puente no puede leer tu MT5 desde las {desde}, con el mercado abierto.\n{detalle}\n"
+                         "Mientras tanto no hay señales ni datos nuevos en el panel. ¿Está MetaTrader 5 abierto?")
+            else:
+                texto = (f"⚠️ Tu MT5 no recibe velas nuevas desde hace más de {VIG_VELAS_MIN} min con el mercado abierto.\n"
+                         "¿Está conectado a FTMO? Mientras tanto no hay señales nuevas.")
+            enviar(cfg, texto)
+            est["avisado"] = True
+            log(f"Aviso de vigilancia enviado por Telegram: {problema}")
+    else:
+        if est.get("avisado") and quiero and not en_silencio(cfg):
+            minutos = round((ahora - est["desde"]) / 60)
+            enviar(cfg, f"✅ Tu MT5 vuelve a funcionar y el puente envía datos de nuevo "
+                        f"(estuvo {minutos // 60} h {minutos % 60} min sin funcionar).")
+            log("Aviso de vigilancia enviado por Telegram: vuelve a funcionar")
+        est = {}
+    VIGILANCIA.write_text(json.dumps(est), encoding="utf-8")
 
 
 # ---- análisis del día con Gemini
@@ -782,8 +851,13 @@ def bucle():
                 avisar(datos)          # Telegram va aparte: si falla, el panel se sigue actualizando
             except Exception as e:
                 log(f"Telegram: {e}")
+            try:
+                vigilar("velas" if sin_velas_nuevas(datos) else None)
+            except Exception as e:
+                log(f"Vigilancia: {e}")
             if h != ultima_huella or time.time() - ultima_pub >= LATIDO:
-                publicar(datos)
+                # estado.json: el vigilante de GitHub lo mira para saber que el puente sigue vivo
+                publicar({**datos, "estado.json": {"vivo": int(time.time()), "mt5": "ok"}})
                 ultima_huella, ultima_pub = h, time.time()
                 ultimos = ", ".join(f"{d['simbolo']} {d['velas']['5m'][-1][4] if d['velas']['5m'] else '-'}"
                                     for d in datos.values())
@@ -795,6 +869,16 @@ def bucle():
             fallos += 1
             if fallos <= 3 or fallos % 12 == 0:
                 log(f"Error: {e}")
+            try:
+                vigilar("mt5", str(e))
+            except Exception as e2:
+                log(f"Vigilancia: {e2}")
+            try:                      # aunque MT5 falle, el puente dice que sigue vivo (cada 30 min)
+                if time.time() - ultima_pub >= LATIDO:
+                    publicar({"estado.json": {"vivo": int(time.time()), "mt5": "error", "detalle": str(e)[:200]}})
+                    ultima_pub = time.time()
+            except Exception:
+                pass
         finally:
             guardia.cancel()
         # Espera hasta el siguiente múltiplo de 5 min (+20 s para que la vela cierre)

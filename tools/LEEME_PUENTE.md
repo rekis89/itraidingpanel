@@ -133,6 +133,22 @@ Cómo funciona:
 - Gasta 1 consulta de Gemini por envío (2 si tiene que repetir sin búsqueda).
 - Se apunta en `salida\analisis_diario.json` y `salida\resumen_rapido.json` si el de hoy ya se mandó, y en `salida\puente.log` cada intento.
 
+## Aviso si el puente deja de funcionar
+
+Con el mercado abierto (de domingo a medianoche a viernes a las 23:00, hora de España), te llega un aviso por Telegram si el puente deja de funcionar, y otro (✅) cuando vuelve. Lo activas o desactivas en ☰ Ajustes → *Funcionamiento del puente*; respeta la pausa y el horario de los avisos.
+
+- **MT5 cerrado o sin conexión** (el ordenador sigue encendido): avisa tu propio ordenador. Si no puede leer MT5 durante 15 min, o MT5 no recibe velas nuevas en 25 min. Se apunta en `salida\vigilancia.json`.
+- **Ordenador apagado, sin internet o puente parado**: tu ordenador no puede avisar, así que avisa **GitHub**. Cada 15 min, `.github/workflows/vigilante.yml` mira cuándo publicó el puente por última vez (`estado.json` en la rama `datos-mt5`, que el puente actualiza al menos cada 30 min) y, si hace más de 45 min, te avisa. Recuerda si ya avisó en la rama `vigilante`.
+
+Para que GitHub pueda escribirte, guarda una vez el token del bot y tu número de chat como secretos del repositorio. En github.com, en el repositorio: **Settings → Secrets and variables → Actions → New repository secret**, y crea dos:
+
+| Nombre | Valor |
+|---|---|
+| `TELEGRAM_TOKEN` | el token de tu bot (el mismo que en Ajustes del panel) |
+| `TELEGRAM_CHAT_ID` | tu número de chat (el mismo que en Ajustes del panel) |
+
+Los secretos no los ve nadie (ni siquiera tú, una vez guardados). Para probarlo: pestaña **Actions → Vigilar el puente MT5 → Run workflow**; si el puente funciona, no manda nada.
+
 ## Añadir otro símbolo de MT5
 
 En `mt5_puente.py`, añade una línea en `SIMBOLOS` con el nombre exacto del símbolo en MT5 y el archivo que quieres que lea el panel (por ejemplo `"EURUSD": "eurusd.json",`). Después, en `index.html`, cambia o añade el activo con `source: 'mt5'` y ese `file`.
