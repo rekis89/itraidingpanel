@@ -574,7 +574,7 @@
         <div class="alert-assets" id="tgaXau" role="group" aria-label="Señales del oro por Telegram"></div>
         <div class="alert-label">Temporalidades de las señales</div>
         <div class="alert-assets" id="tgaTfs" role="group" aria-label="Temporalidades de las señales por Telegram"></div>
-        <div class="alert-label">Noticias de alto impacto de EE. UU.</div>
+        <div class="alert-label">Eventos Económicos de alto impacto</div>
         <div class="alert-assets" id="tgaNews" role="radiogroup" aria-label="Aviso antes de las noticias"></div>
         <div class="alert-label">Horario</div>
         <div class="alert-assets">
@@ -2619,7 +2619,7 @@ function tgaMessage(c) {
   return [`⚙️ <b>Avisos por Telegram: ${c.on ? 'activados ✅' : 'en pausa ⏸'}</b>`,
     `US100: ${yes(TGA_US, c.us)}`, `Oro: ${yes(TGA_XAU, c.xau)}`,
     `Temporalidades: ${c.tf.map(t => TGA_TF[t]).join(', ') || '—'}`,
-    `Noticias de EE. UU.: ${c.news ? (c.news === 60 ? '1 hora antes' : c.news + ' min antes') : 'sin aviso'}`,
+    `Eventos económicos: ${c.news ? (c.news === 60 ? '1 hora antes' : c.news + ' min antes') : 'sin aviso'}`,
     `Horario: ${c.hor ? `de ${c.hor[0]} a ${c.hor[1]} h` : 'siempre'}`,
     '', `<i>Cámbialo en Ajustes del panel. No borres ni desfijes este mensaje: de aquí lee tu ordenador lo que te avisa.</i>`,
     `<code>${tgaCode(c)}</code>`].join('\n');
