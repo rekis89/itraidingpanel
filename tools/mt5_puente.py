@@ -17,6 +17,11 @@ manda al móvil las señales nuevas del US100 (UT Bot y Supertrend) y del oro
 calendario de Forex Factory que usa el panel). Ese archivo guarda la clave de
 tu bot solo en este ordenador (no se sube a GitHub).
 
+Análisis del día (opcional): si activas en Ajustes del panel "Análisis del día
+con Gemini" y guardas tu clave con configurar_gemini.bat (tools/gemini.json,
+tampoco se sube), de lunes a viernes a la hora elegida el puente pide a Gemini
+el mismo análisis que el botón del panel y te lo manda por Telegram.
+
 Uso:
     python tools/mt5_puente.py --prueba                lee y muestra un resumen (no publica)
     python tools/mt5_puente.py --publicar              lee y publica una vez
@@ -24,6 +29,8 @@ Uso:
     python tools/mt5_puente.py --configurar-telegram   conecta tu bot de Telegram (una vez)
     python tools/mt5_puente.py --probar-telegram       manda un mensaje de prueba
     python tools/mt5_puente.py --ver-noticias          lista los avisos de noticias de esta semana (no manda nada)
+    python tools/mt5_puente.py --configurar-gemini     guarda tu clave de Gemini para el análisis diario
+    python tools/mt5_puente.py --probar-analisis       pide ya el análisis del día y te lo manda (gasta 1 consulta)
 """
 
 import datetime as dt
@@ -45,6 +52,7 @@ import MetaTrader5 as mt5
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # para encontrar senales.py
 import senales  # noqa: E402
+import analisis_diario as ad  # noqa: E402
 
 # Tu MT5 principal (el de los robots). Si ya está abierto, el puente se
 # engancha a él; no abre otra sesión ni cambia de cuenta.
@@ -78,6 +86,9 @@ REGISTRO = SALIDA / "puente.log"
 CERROJO = SALIDA / "puente.lock"
 TELEGRAM = Path(__file__).resolve().parent / "telegram.json"   # clave del bot: solo en este ordenador
 AVISADOS = SALIDA / "telegram_avisados.json"                     # señales ya avisadas (para no repetir)
+ESTADO_ANALISIS = SALIDA / "analisis_diario.json"                # si el análisis de hoy ya se mandó
+ANALISIS_INTENTOS = 3              # si Gemini falla, lo reintenta cada 15 min, hasta 3 veces
+ANALISIS_MARGEN_H = 3              # con el ordenador apagado a esa hora, lo manda al encenderlo (hasta 3 h después)
 PANEL = "https://rekis89.github.io/itraidingpanel/"
 # Qué avisos manda, si telegram.json no dice otra cosa (lo mismo que viene marcado en el panel)
 AVISOS_POR_DEFECTO = {
@@ -296,6 +307,7 @@ def config_telegram():
 
 # Los ajustes del panel: la web los guarda en un mensaje fijado del chat con el bot, cuya última línea es
 #   cfg:1|us=ut,st|xau=ok|tf=15m|not=30|hor=8-22
+#   ...|ana=7  (hora del análisis del día por Telegram; vacío = no)
 # (1/0 = activados o en pausa · señales del US100 y del oro · temporalidades · minutos antes de las noticias (0 = no) · horario)
 _web = {"en": 0, "ajustes": None}
 
@@ -315,9 +327,11 @@ def leer_ajustes_web(texto, cfg):
     minutos = int(kv.get("not") or 0)
     divisas = (cfg.get("noticias") or NOTICIAS_POR_DEFECTO).get("divisas", ["USD"])
     hor = re.fullmatch(r"(\d+)-(\d+)", kv.get("hor", ""))
+    ana = kv.get("ana", "")
     return {"activo": activo == "1", "avisos": avisos,
             "noticias": {"minutos": minutos, "divisas": divisas} if minutos else False,
-            "horario": [int(hor.group(1)), int(hor.group(2))] if hor else None}
+            "horario": [int(hor.group(1)), int(hor.group(2))] if hor else None,
+            "analisis": int(ana) if ana.isdigit() and int(ana) < 24 else None}
 
 
 def ajustes_web(cfg):
@@ -343,6 +357,7 @@ def describir(a):
     partes.append(f"noticias {a['noticias']['minutos']} min antes" if a["noticias"] else "sin noticias")
     if a["horario"]:
         partes.append(f"de {a['horario'][0]} a {a['horario'][1]} h")
+    partes.append(f"análisis del día a las {a['analisis']}:00" if a.get("analisis") is not None else "sin análisis del día")
     return ", ".join(partes)
 
 
@@ -529,6 +544,105 @@ def ver_noticias():
         print("No quedan noticias de alto impacto de esas divisas esta semana.")
 
 
+# ---- análisis del día con Gemini
+
+def mandar_partes(cfg, titulo, partes):
+    """Manda un texto largo en varios mensajes (Telegram admite 4096 caracteres por mensaje)."""
+    n = len(partes)
+    for i, parte in enumerate(partes):
+        cabeza = (titulo + (f" (1/{n})" if n > 1 else "") + "\n\n") if i == 0 else f"({i + 1}/{n})\n"
+        datos = {"chat_id": cfg["chat_id"], "text": cabeza + parte, "parse_mode": "HTML", "disable_web_page_preview": True}
+        try:
+            telegram("sendMessage", cfg["token"], datos)
+        except RuntimeError as e:          # si Telegram no entiende el formato, va como texto normal
+            if not re.search(r"parse|entit", str(e), re.I):
+                raise
+            telegram("sendMessage", cfg["token"], {"chat_id": cfg["chat_id"], "text": ad.sin_formato(cabeza + parte),
+                                                   "disable_web_page_preview": True})
+
+
+def leer_estado_analisis():
+    try:
+        return json.loads(ESTADO_ANALISIS.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def analisis_diario(prueba=False):
+    """Pide el análisis a Gemini y lo manda por Telegram (lo lanza el bucle en otro proceso, para no frenarlo)."""
+    cfg = config_telegram()
+    if not cfg:
+        raise SystemExit("Telegram aún no está configurado: ejecuta configurar_telegram.bat.")
+    clave = ad.clave_gemini()
+    if not clave:
+        raise SystemExit("Falta tu clave de Gemini: ejecuta configurar_gemini.bat.")
+    ahora = dt.datetime.now()
+    estado = leer_estado_analisis()
+    try:
+        texto, con_noticias = ad.analisis(clave, ahora)
+    except ad.ErrorGemini as e:
+        log(f"Análisis del día: {e}")
+        if prueba:
+            raise SystemExit(f"No se ha podido: {e}.")
+        if "clave" in str(e):
+            estado["intentos"] = ANALISIS_INTENTOS          # con la clave mal no sirve reintentar
+        if estado.get("intentos", 0) >= ANALISIS_INTENTOS:
+            enviar(cfg, f"⚠️ No he podido hacer el análisis del día con Gemini: {e}.\n"
+                        f"Puedes pedirlo desde el panel: {PANEL}")
+        estado["error"] = str(e)
+        ESTADO_ANALISIS.write_text(json.dumps(estado), encoding="utf-8")
+        return
+    titulo = (f"📰 <b>Análisis del día</b> · {ad.fecha_es(ahora)} · {ahora:%H:%M}"
+              + ("" if con_noticias else " · <i>sin noticias en tiempo real</i>"))
+    mandar_partes(cfg, titulo, ad.md_a_telegram(texto))
+    if not prueba:
+        estado.update(enviado=True, error=None)
+        ESTADO_ANALISIS.write_text(json.dumps(estado), encoding="utf-8")
+    log("Análisis del día enviado por Telegram" + (" (prueba)" if prueba else "") + ".")
+
+
+def quizas_analisis(proceso=[None]):
+    """En cada vuelta: si toca, lanza el análisis del día en otro proceso (Gemini puede tardar más de un minuto)."""
+    cfg = config_telegram()
+    hora = (cfg or {}).get("analisis")
+    if hora is None or cfg.get("activo") is False or not ad.GEMINI.exists():
+        return
+    ahora = dt.datetime.now()
+    if ahora.weekday() >= 5 or not (hora <= ahora.hour < hora + ANALISIS_MARGEN_H):   # de lunes a viernes
+        return
+    estado = leer_estado_analisis()
+    if estado.get("dia") != f"{ahora:%Y-%m-%d}":
+        estado = {"dia": f"{ahora:%Y-%m-%d}", "intentos": 0, "ultimo": 0, "enviado": False}
+    if (estado["enviado"] or estado["intentos"] >= ANALISIS_INTENTOS or time.time() - estado["ultimo"] < 15 * 60
+            or (proceso[0] and proceso[0].poll() is None)):
+        return
+    estado.update(intentos=estado["intentos"] + 1, ultimo=time.time())
+    ESTADO_ANALISIS.write_text(json.dumps(estado), encoding="utf-8")
+    log("Pidiendo a Gemini el análisis del día...")
+    proceso[0] = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "--analisis-diario"],
+                                  cwd=str(Path(__file__).resolve().parent), creationflags=SIN_VENTANA,
+                                  stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def configurar_gemini():
+    """Guarda tu clave de Gemini en este ordenador (se ejecuta una vez, con configurar_gemini.bat)."""
+    print("CLAVE DE GEMINI PARA EL ANÁLISIS DIARIO POR TELEGRAM\n")
+    print("Es la misma clave gratuita que pusiste en Ajustes del panel.")
+    print("Si no la tienes a mano, sácala en https://aistudio.google.com/apikey\n")
+    clave = input("Pega aquí tu clave de Gemini y pulsa Intro: ").strip()
+    if not clave:
+        raise SystemExit("No has pegado ninguna clave.")
+    if not ad.comprobar_clave(clave):
+        raise SystemExit("Google dice que esa clave no es válida. Revísala y vuelve a probar.")
+    ad.GEMINI.write_text(json.dumps({"clave": clave}), encoding="utf-8")
+    print("\nClave correcta ✔  Guardada en tools\\gemini.json (solo en este ordenador, no se sube a GitHub).")
+    print("Recuerda activar «Análisis del día con Gemini» en Ajustes del panel y pulsar «Guardar en Telegram».")
+    if input("\n¿Quieres recibir ahora en Telegram un análisis de prueba? Gasta 1 consulta de Gemini (s/n): ").strip().lower().startswith("s"):
+        print("Pidiendo el análisis a Gemini (puede tardar un minuto)...")
+        analisis_diario(prueba=True)
+        print("Enviado ✔  Míralo en Telegram.")
+
+
 def configurar_telegram():
     """Asistente para conectar tu bot (se ejecuta una vez, con configurar_telegram.bat)."""
     print("CONFIGURAR LOS AVISOS POR TELEGRAM\n")
@@ -630,6 +744,10 @@ def bucle():
         except Exception as e:
             log(f"Telegram (noticias): {e}")
         try:
+            quizas_analisis()          # el análisis del día va en otro proceso: no frena el bucle
+        except Exception as e:
+            log(f"Análisis del día: {e}")
+        try:
             datos = generar()
             h = huella(datos)
             try:
@@ -665,6 +783,14 @@ def main():
         return
     if "--ver-noticias" in sys.argv:
         ver_noticias()
+        return
+    if "--configurar-gemini" in sys.argv:
+        configurar_gemini()
+        return
+    if "--analisis-diario" in sys.argv or "--probar-analisis" in sys.argv:
+        analisis_diario(prueba="--probar-analisis" in sys.argv)
+        if "--probar-analisis" in sys.argv:
+            print("Análisis enviado ✔  Míralo en Telegram.")
         return
     if "--bucle" in sys.argv:
         bucle()

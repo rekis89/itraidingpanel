@@ -2,3 +2,4 @@
 tools/salida/
 __pycache__/
 tools/telegram.json
+tools/gemini.json

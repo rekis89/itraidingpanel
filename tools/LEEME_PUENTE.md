@@ -17,9 +17,13 @@ El puente es un pequeño programa que lee las velas del **US100.cash** y del **X
 | `probar_puente.bat` | Doble clic: lee una vez las velas y enseña un resumen, **sin publicar nada**. Sirve para ver si todo está bien instalado. |
 | `configurar_telegram.bat` | Doble clic: conecta tu bot de Telegram (una sola vez). |
 | `probar_telegram.bat` | Doble clic: te manda un mensaje de prueba por Telegram. |
+| `configurar_gemini.bat` | Doble clic: guarda tu clave de Gemini para el análisis diario por Telegram (una sola vez). |
+| `probar_analisis.bat` | Doble clic: pide ya el análisis del día a Gemini y te lo manda por Telegram (gasta 1 consulta). |
 | `mt5_puente.py` | El programa en sí. |
 | `senales.py` | Calcula las señales del UT Bot, el Supertrend y el Supertrend_XAU, igual que el panel. |
+| `analisis_diario.py` | Pide a Gemini el análisis del día (con el mismo prompt que el panel) y lo prepara para Telegram. |
 | `telegram.json` | Lo crea `configurar_telegram.bat`: la clave de tu bot. **Solo en este ordenador**, nunca se sube a GitHub. |
+| `gemini.json` | Lo crea `configurar_gemini.bat`: tu clave de Gemini. **Solo en este ordenador**, nunca se sube a GitHub. |
 | `salida\puente.log` | Registro: cada publicación, cada aviso de Telegram y cada error, con la hora. |
 
 ## Usarlo a mano
@@ -112,6 +116,21 @@ Sin usar el panel, abre `telegram.json` con el Bloc de notas y edita la parte `"
 - Si falla el envío (por ejemplo, sin internet), lo reintenta en la vuelta siguiente; el panel se sigue actualizando igual.
 - **Para dejar de recibir avisos:** borra `telegram.json`.
 - En un ordenador nuevo, repite estos pasos (puedes usar el mismo bot y el mismo token).
+
+## Análisis del día por Telegram
+
+De lunes a viernes, a la hora que elijas (por defecto las 7:00), el puente pide a Gemini el mismo análisis que el botón ✨ del panel y te lo manda por Telegram, en varios mensajes si es largo.
+
+1. Doble clic en `configurar_gemini.bat` y pega tu clave de Gemini (la misma que en Ajustes del panel; si no la tienes, en [aistudio.google.com/apikey](https://aistudio.google.com/apikey)). Comprueba que vale sin gastar consultas y, si quieres, te manda un análisis de prueba.
+2. En el panel: ⚙️ Ajustes → *Avisos por Telegram del puente MT5* → marca *Análisis del día con Gemini*, elige la hora y pulsa *Guardar en Telegram*.
+
+Cómo funciona:
+- Usa el prompt de `index.html` (el publicado en GitHub; si no hay internet para leerlo, el de este ordenador), así que si cambias el prompt en el panel, cambia también aquí. Le añade los precios de tu MT5 (US100 y oro) y del bitcoin (Binance).
+- Primero con búsqueda de Google (noticias de hoy); si el plan gratuito no la deja, sin ella, y el mensaje lo indica.
+- Si el ordenador está apagado a esa hora, lo manda al encenderlo, hasta 3 horas después. Si Gemini falla, lo reintenta cada 15 minutos, hasta 3 veces; si aun así no puede, te avisa por Telegram.
+- Con los avisos en pausa no se manda. El horario de los avisos no le afecta.
+- Gasta 1 consulta de Gemini al día (2 si tiene que repetir sin búsqueda).
+- Se apunta en `salida\analisis_diario.json` si el de hoy ya se mandó, y en `salida\puente.log` cada intento.
 
 ## Añadir otro símbolo de MT5
 

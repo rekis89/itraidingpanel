@@ -263,10 +263,10 @@
   .alert-note { font-size: 12px; margin: 8px 0 0; }
   @media (max-width: 520px) { .alert-more { margin-left: 0; } }
   /* Avisos de Telegram del puente: el botón de guardar se ve aunque estén pausados */
-  #tgaSet > .alert-actions { margin-left: 52px; }
+  #tgaSet > .alert-actions, #tgaSet > .alert-note { margin-left: 52px; }
   #tgaSet select { font-size: 13px; padding: 2px 4px; border-radius: 6px; background: var(--bg); color: var(--text); border: 1px solid var(--line); }
   #tgaSet .alert-assets label:has(select) { gap: 4px; }
-  @media (max-width: 520px) { #tgaSet > .alert-actions { margin-left: 0; } }
+  @media (max-width: 520px) { #tgaSet > .alert-actions, #tgaSet > .alert-note { margin-left: 0; } }
   /* Aviso dentro de la página */
   .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 60; width: min(440px, calc(100% - 32px)); box-sizing: border-box;
            display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; cursor: pointer;
@@ -639,9 +639,16 @@
           <label><input type="checkbox" id="tgaHorOn">Solo de <select id="tgaFrom" aria-label="Desde"></select> a
             <select id="tgaTo" aria-label="Hasta"></select> h</label>
         </div>
+        <div class="alert-label">Análisis del día con Gemini</div>
+        <div class="alert-assets">
+          <label><input type="checkbox" id="tgaAnaOn">Mandármelo de lunes a viernes a las <select id="tgaAnaH" aria-label="Hora del análisis"></select></label>
+        </div>
+        <p class="muted alert-note">Lo pide tu ordenador a Gemini con el mismo prompt que el botón del panel y los precios de tu MT5.
+          No depende del horario de arriba. Si el ordenador está apagado a esa hora, llega al encenderlo (hasta 3 horas después).
+          Necesita tu clave de Gemini también en el ordenador: ejecuta una vez <b>tools\configurar_gemini.bat</b>.</p>
       </div>
       <div class="alert-actions"><button id="tgaSave" class="primary">Guardar en Telegram</button><span class="muted" id="tgaStatus"></span></div>
-      <p class="muted alert-note" style="margin-left:52px">Se guarda como mensaje fijado en tu chat con el bot: tu ordenador lo lee
+      <p class="muted alert-note">Se guarda como mensaje fijado en tu chat con el bot: tu ordenador lo lee
         cada 5 minutos y así lo ves también desde el móvil. Necesita el token y el número de chat de arriba.</p>
     </div>
     <div class="bridge" id="bridgeBox" aria-live="polite">
@@ -2652,24 +2659,26 @@ $('tgTest').addEventListener('click', async () => {
 
 // ---- Avisos de Telegram del puente MT5 ----
 // La web los guarda en un mensaje fijado del chat con el bot; el puente (tools/mt5_puente.py) lo lee cada 5 min.
-// La última línea es el código que entienden los dos: cfg:1|us=ut,st|xau=ok|tf=15m|not=30|hor=8-22
+// La última línea es el código que entienden los dos: cfg:1|us=ut,st|xau=ok|tf=15m|not=30|hor=8-22|ana=7
 const TGA_TF = { '5m': '5M', '15m': '15M', '1h': '1H', '4h': '4H', '1d': 'D' };
 const TGA_US = { ut: 'UT Bot', st: 'Supertrend' }, TGA_XAU = { ok: 'Las que opera', no: 'Las que descarta' };
-const TGA_DEF = { on: true, us: ['ut', 'st'], xau: ['ok'], tf: ['15m'], news: 30, hor: null };   // lo mismo que el puente por defecto
+const TGA_DEF = { on: true, us: ['ut', 'st'], xau: ['ok'], tf: ['15m'], news: 30, hor: null, ana: 7 };   // lo mismo que el puente por defecto
 function tgaParse(text) {
   const m = /cfg:(\S+)/.exec(text || '');
   if (!m) return null;
   const [on, ...parts] = m[1].split('|'), kv = Object.fromEntries(parts.map(p => p.split('=')));
   const list = (v) => (v || '').split(',').filter(Boolean);
   const h = /^(\d+)-(\d+)$/.exec(kv.hor || '');
-  return { on: on === '1', us: list(kv.us), xau: list(kv.xau), tf: list(kv.tf), news: +kv.not || 0, hor: h ? [+h[1], +h[2]] : null };
+  return { on: on === '1', us: list(kv.us), xau: list(kv.xau), tf: list(kv.tf), news: +kv.not || 0, hor: h ? [+h[1], +h[2]] : null,
+           ana: /^\d+$/.test(kv.ana || '') ? +kv.ana : null };
 }
-const tgaCode = (c) => `cfg:${c.on ? 1 : 0}|us=${c.us.join(',')}|xau=${c.xau.join(',')}|tf=${c.tf.join(',')}|not=${c.news}|hor=${c.hor ? c.hor.join('-') : ''}`;
+const tgaCode = (c) => `cfg:${c.on ? 1 : 0}|us=${c.us.join(',')}|xau=${c.xau.join(',')}|tf=${c.tf.join(',')}|not=${c.news}|hor=${c.hor ? c.hor.join('-') : ''}|ana=${c.ana == null ? '' : c.ana}`;
 function tgaRead() {
   const pick = (id) => [...$(id).querySelectorAll('input:checked')].map(i => i.value);
   return { on: $('tgaOn').checked, us: pick('tgaUs'), xau: pick('tgaXau'), tf: pick('tgaTfs'),
            news: +($('tgaNews').querySelector('input:checked') || {}).value || 0,
-           hor: $('tgaHorOn').checked ? [+$('tgaFrom').value, +$('tgaTo').value] : null };
+           hor: $('tgaHorOn').checked ? [+$('tgaFrom').value, +$('tgaTo').value] : null,
+           ana: $('tgaAnaOn').checked ? +$('tgaAnaH').value : null };
 }
 function tgaPaint(c) {
   const chips = (obj, sel) => Object.entries(obj).map(([k, n]) => `<label><input type="checkbox" value="${k}" ${sel.includes(k) ? 'checked' : ''}>${n}</label>`).join('');
@@ -2683,6 +2692,8 @@ function tgaPaint(c) {
   $('tgaFrom').innerHTML = hours; $('tgaTo').innerHTML = hours;
   $('tgaHorOn').checked = !!c.hor;
   $('tgaFrom').value = c.hor ? c.hor[0] : 8; $('tgaTo').value = c.hor ? c.hor[1] : 22;
+  $('tgaAnaH').innerHTML = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${h}:00</option>`).join('');
+  $('tgaAnaOn').checked = c.ana != null; $('tgaAnaH').value = c.ana != null ? c.ana : 7;
 }
 function tgaMessage(c) {
   const yes = (obj, sel) => Object.entries(obj).map(([k, n]) => `${n} ${sel.includes(k) ? '✅' : '❌'}`).join(' · ');
@@ -2691,6 +2702,7 @@ function tgaMessage(c) {
     `Temporalidades: ${c.tf.map(t => TGA_TF[t]).join(', ') || '—'}`,
     `Eventos económicos: ${c.news ? (c.news === 60 ? '1 hora antes' : c.news + ' min antes') : 'sin aviso'}`,
     `Horario: ${c.hor ? `de ${c.hor[0]} a ${c.hor[1]} h` : 'siempre'}`,
+    `Análisis del día: ${c.ana != null ? `a las ${c.ana}:00, de lunes a viernes` : 'no'}`,
     '', `<i>Cámbialo en Ajustes del panel. No borres ni desfijes este mensaje: de aquí lee tu ordenador lo que te avisa.</i>`,
     `<code>${tgaCode(c)}</code>`].join('\n');
 }
@@ -2714,7 +2726,7 @@ $('tgaOn').addEventListener('change', (e) => $('tgaSet').classList.toggle('on', 
 $('tgaSave').addEventListener('click', async () => {
   const { token, chat } = tgCfg(), c = tgaRead(), btn = $('tgaSave');
   if (!token || !chat) { $('tgaStatus').textContent = 'Primero guarda arriba el token de tu bot y tu número de chat.'; return; }
-  if (c.on && !c.us.length && !c.xau.length && !c.news) { $('tgaStatus').textContent = 'No has elegido ningún aviso: marca alguno o apaga el interruptor.'; return; }
+  if (c.on && !c.us.length && !c.xau.length && !c.news && c.ana == null) { $('tgaStatus').textContent = 'No has elegido ningún aviso: marca alguno o apaga el interruptor.'; return; }
   if ((c.us.length || c.xau.length) && !c.tf.length) { $('tgaStatus').textContent = 'Elige al menos una temporalidad para las señales.'; return; }
   if (c.hor && c.hor[0] === c.hor[1]) { $('tgaStatus').textContent = 'El horario empieza y acaba a la misma hora.'; return; }
   btn.disabled = true; $('tgaStatus').textContent = 'Guardando…';
