@@ -6,6 +6,7 @@ El puente es un pequeño programa que lee las velas del **US100.cash** y del **X
 - Solo funciona mientras el ordenador y MT5 están encendidos. Si se paran, las tarjetas lo indican en amarillo.
 - **Nunca abre MetaTrader.** Si cierras MT5 (por ejemplo, para parar los robots), el puente espera sin tocarlo y vuelve a publicar cuando lo abras.
 - Si una lectura se quedara colgada más de 3 minutos, el puente se reinicia solo.
+- **Avisos por Telegram (opcional):** te manda al móvil las señales nuevas del US100 y del oro, aunque el panel esté cerrado. Ver [Avisos por Telegram](#avisos-por-telegram).
 
 ## Archivos (carpeta `tools`)
 
@@ -14,8 +15,12 @@ El puente es un pequeño programa que lee las velas del **US100.cash** y del **X
 | `arrancar_puente.bat` | Doble clic: arranca el puente sin ventana. Si ya estaba en marcha, no arranca otro. |
 | `parar_puente.bat` | Doble clic: para el puente. MetaTrader y tus robots siguen igual. |
 | `probar_puente.bat` | Doble clic: lee una vez las velas y enseña un resumen, **sin publicar nada**. Sirve para ver si todo está bien instalado. |
+| `configurar_telegram.bat` | Doble clic: conecta tu bot de Telegram (una sola vez). |
+| `probar_telegram.bat` | Doble clic: te manda un mensaje de prueba por Telegram. |
 | `mt5_puente.py` | El programa en sí. |
-| `salida\puente.log` | Registro: cada publicación y cada error, con la hora. |
+| `senales.py` | Calcula las señales del UT Bot, el Supertrend y el Supertrend_XAU, igual que el panel. |
+| `telegram.json` | Lo crea `configurar_telegram.bat`: la clave de tu bot. **Solo en este ordenador**, nunca se sube a GitHub. |
+| `salida\puente.log` | Registro: cada publicación, cada aviso de Telegram y cada error, con la hora. |
 
 ## Usarlo a mano
 
@@ -77,6 +82,31 @@ Así el puente arranca solo cada vez que inicias sesión en Windows.
 
 **Para quitarla:** en el Programador de tareas, clic derecho en `iTraidingPanel puente MT5` → **Eliminar**. Después, `parar_puente.bat` si sigue en marcha.
 
+## Avisos por Telegram
+
+El puente revisa las velas cada 5 minutos. Si en la vela que acaba de cerrar sale una señal, te la manda por Telegram, aunque no tengas el panel abierto. Usa los mismos cálculos que el panel, así que las señales coinciden.
+
+**Configurarlo (una vez, unos 3 minutos):**
+
+1. En Telegram, busca **@BotFather**, escribe `/newbot` y sigue los pasos (te pide un nombre y un usuario acabado en `bot`). Al final te da un **token**, algo como `123456789:AAH…`. Es la clave de tu bot: no la compartas.
+2. Doble clic en `configurar_telegram.bat`. Pega el token cuando te lo pida y pulsa Intro.
+3. Abre el chat con tu bot en Telegram y pulsa **Iniciar** (o escríbele «hola»).
+4. Te llegará un mensaje de prueba. Listo: el puente lo usa desde su siguiente vuelta, sin reiniciar nada.
+
+**Qué te avisa** (lo mismo que viene marcado en el panel):
+
+| Activo | Señales | Temporalidad |
+|---|---|---|
+| US100 | UT Bot y Supertrend (`ut`, `st`) | 15M |
+| Oro | Supertrend_XAU, solo las que opera el robot (`ok`) | 15M |
+
+Para cambiarlo, abre `telegram.json` con el Bloc de notas y edita la parte `"avisos"`: en `tipos`, `ut`/`st` para el US100 y `ok`/`no` para el oro (`no` = las que el robot descarta); en `temporalidades`, `"15m"`, `"1h"`, `"4h"` o `"1d"`. Se aplica en la siguiente vuelta.
+
+- Solo avisa de señales recién salidas, una vez por señal. Si enciendes el ordenador horas después, no te llegan las antiguas.
+- Si falla el envío (por ejemplo, sin internet), lo reintenta en la vuelta siguiente; el panel se sigue actualizando igual.
+- **Para dejar de recibir avisos:** borra `telegram.json`.
+- En un ordenador nuevo, repite estos pasos (puedes usar el mismo bot y el mismo token).
+
 ## Añadir otro símbolo de MT5
 
 En `mt5_puente.py`, añade una línea en `SIMBOLOS` con el nombre exacto del símbolo en MT5 y el archivo que quieres que lea el panel (por ejemplo `"EURUSD": "eurusd.json",`). Después, en `index.html`, cambia o añade el activo con `source: 'mt5'` y ese `file`.
@@ -87,4 +117,5 @@ En `mt5_puente.py`, añade una línea en `SIMBOLOS` con el nombre exacto del sí
   - *MT5 está cerrado*: ábrelo y el puente seguirá solo en el siguiente ciclo (cada 5 min).
   - *No se pudo conectar con MT5*: la ruta `TERMINAL` no es la correcta.
   - *git push*: no hay internet o falta entrar en GitHub. Haz una vez `git push` a mano en la carpeta del proyecto.
+- **No llegan los avisos de Telegram:** haz doble clic en `probar_telegram.bat`. Si da error, vuelve a ejecutar `configurar_telegram.bat`. En `salida\puente.log` verás cada aviso enviado (*Aviso enviado por Telegram*) o el error (*Telegram: …*).
 - **La tarjeta dice que tu MT5 no recibe velas nuevas:** MetaTrader está abierto pero desconectado de FTMO. Mira la esquina de abajo a la derecha de MT5.

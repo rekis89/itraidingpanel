@@ -10,10 +10,17 @@ tus robots. Lo único que se publica son las velas de estos símbolos.
 Para subir a GitHub usa el acceso que este ordenador ya tiene guardado
 (el mismo con el que se sube la web). No guarda ninguna clave.
 
+Avisos por Telegram (opcional): si existe tools/telegram.json, el puente te
+manda al móvil las señales nuevas del US100 (UT Bot y Supertrend) y del oro
+(Supertrend_XAU), calculadas igual que en el panel (ver senales.py). Ese
+archivo guarda la clave de tu bot solo en este ordenador (no se sube a GitHub).
+
 Uso:
-    python tools/mt5_puente.py --prueba     lee y muestra un resumen (no publica)
-    python tools/mt5_puente.py --publicar   lee y publica una vez
-    pythonw tools/mt5_puente.py --bucle     publica cada 5 minutos, sin ventana
+    python tools/mt5_puente.py --prueba                lee y muestra un resumen (no publica)
+    python tools/mt5_puente.py --publicar              lee y publica una vez
+    pythonw tools/mt5_puente.py --bucle                publica cada 5 minutos, sin ventana
+    python tools/mt5_puente.py --configurar-telegram   conecta tu bot de Telegram (una vez)
+    python tools/mt5_puente.py --probar-telegram       manda un mensaje de prueba
 """
 
 import datetime as dt
@@ -26,9 +33,14 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 import MetaTrader5 as mt5
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # para encontrar senales.py
+import senales  # noqa: E402
 
 # Tu MT5 principal (el de los robots). Si ya está abierto, el puente se
 # engancha a él; no abre otra sesión ni cambia de cuenta.
@@ -60,6 +72,14 @@ SALIDA = Path(__file__).resolve().parent / "salida"
 PUB = SALIDA / "publicar"          # pequeño repositorio local solo para la rama de datos
 REGISTRO = SALIDA / "puente.log"
 CERROJO = SALIDA / "puente.lock"
+TELEGRAM = Path(__file__).resolve().parent / "telegram.json"   # clave del bot: solo en este ordenador
+AVISADOS = SALIDA / "telegram_avisados.json"                     # señales ya avisadas (para no repetir)
+PANEL = "https://rekis89.github.io/itraidingpanel/"
+# Qué avisos manda, si telegram.json no dice otra cosa (lo mismo que viene marcado en el panel)
+AVISOS_POR_DEFECTO = {
+    "US100.cash": {"tipos": ["ut", "st"], "temporalidades": ["15m"]},   # ut = UT Bot, st = Supertrend
+    "XAUUSD": {"tipos": ["ok"], "temporalidades": ["15m"]},             # ok = las que opera el robot, no = las que descarta
+}
 
 SIN_VENTANA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -233,6 +253,127 @@ def huella(todos):
     return hashlib.sha1(json.dumps([d["velas"] for d in todos.values()]).encode()).hexdigest()
 
 
+# ---------------------------------------------------------------- avisos por Telegram
+
+def telegram(metodo, token, datos=None, espera=15):
+    """Llama a la API de Telegram. Los errores nunca muestran la clave."""
+    url = f"https://api.telegram.org/bot{token}/{metodo}"
+    cuerpo = json.dumps(datos).encode() if datos is not None else None
+    req = urllib.request.Request(url, data=cuerpo, headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=espera) as r:
+            res = json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        try:
+            motivo = json.loads(e.read()).get("description", "")
+        except Exception:
+            motivo = ""
+        raise RuntimeError(f"Telegram respondió {e.code} {motivo}".strip()) from None
+    except urllib.error.URLError as e:
+        raise RuntimeError(f"No se pudo contactar con Telegram ({e.reason})") from None
+    if not res.get("ok"):
+        raise RuntimeError(f"Telegram: {res.get('description', 'error')}")
+    return res["result"]
+
+
+def config_telegram():
+    if not TELEGRAM.exists():
+        return None
+    cfg = json.loads(TELEGRAM.read_text(encoding="utf-8"))
+    return cfg if cfg.get("token") and cfg.get("chat_id") else None
+
+
+def enviar(cfg, texto):
+    telegram("sendMessage", cfg["token"], {"chat_id": cfg["chat_id"], "text": texto,
+                                           "disable_web_page_preview": True})
+
+
+def precio(x):
+    return f"{x:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def avisar(todos):
+    """Manda por Telegram las señales que acaban de salir en la última vela cerrada."""
+    cfg = config_telegram()
+    if not cfg:
+        return
+    avisos = cfg.get("avisos") or AVISOS_POR_DEFECTO
+    hechos = json.loads(AVISADOS.read_text(encoding="utf-8")) if AVISADOS.exists() else {}
+    ahora = time.time()
+    for datos in todos.values():
+        simbolo = datos["simbolo"]
+        quiero = avisos.get(simbolo)
+        if not quiero:
+            continue
+        for tf in quiero.get("temporalidades", []):
+            velas = datos["velas"].get(tf) or []
+            if not velas:
+                continue
+            dur = senales.DURACION[tf]
+            ultima = velas[-1]
+            cierre = ultima[0] + dur
+            if ahora - cierre > 2 * dur + 15 * 60:   # señal vieja (p. ej. al encender el ordenador horas después)
+                continue
+            encontradas = senales.senales_ultima_vela(simbolo, tf, velas, datos["velas"].get("4h"),
+                                                      datos["desfase_servidor_h"])
+            for tipo in quiero.get("tipos", []):
+                if tipo not in encontradas:
+                    continue
+                clave = f"{simbolo}|{tipo}|{tf}"
+                if hechos.get(clave) == ultima[0]:
+                    continue                          # ya avisada
+                direccion, motivo = encontradas[tipo]
+                hora = dt.datetime.fromtimestamp(cierre).strftime("%H:%M")
+                texto = (f"{senales.texto_aviso(simbolo, tipo, direccion, motivo, tf)}\n"
+                         f"Vela de {senales.NOMBRE_TF[tf]} cerrada a las {hora} · precio {precio(ultima[4])}\n"
+                         f"Revisa el gráfico antes de operar: {PANEL}")
+                enviar(cfg, texto)                     # si falla, se reintenta en la próxima vuelta
+                hechos[clave] = ultima[0]
+                AVISADOS.write_text(json.dumps(hechos), encoding="utf-8")
+                log(f"Aviso enviado por Telegram: {senales.texto_aviso(simbolo, tipo, direccion, motivo, tf)}")
+
+
+def configurar_telegram():
+    """Asistente para conectar tu bot (se ejecuta una vez, con configurar_telegram.bat)."""
+    print("CONFIGURAR LOS AVISOS POR TELEGRAM\n")
+    print("1) En Telegram, habla con @BotFather, escribe /newbot y sigue los pasos.")
+    print("   Al final te da un token, algo como 123456789:AAH...\n")
+    token = input("2) Pega aquí ese token y pulsa Intro: ").strip()
+    if not token:
+        raise SystemExit("No has pegado ningún token.")
+    bot = telegram("getMe", token)
+    print(f"\n   Bot encontrado: @{bot['username']} ✔\n")
+    print(f"3) Ahora abre en Telegram el chat con @{bot['username']}, pulsa INICIAR (o escríbele «hola»).")
+    print("   Esperando tu mensaje (hasta 3 minutos)...")
+    telegram("deleteWebhook", token)
+    chat, fin, desde = None, time.time() + 180, 0
+    while not chat and time.time() < fin:
+        for u in telegram("getUpdates", token, {"offset": desde, "timeout": 20}, espera=30):
+            desde = u["update_id"] + 1
+            m = u.get("message") or {}
+            if m.get("chat", {}).get("type") == "private":
+                chat = m["chat"]["id"]
+                quien = m["chat"].get("first_name", "")
+    if not chat:
+        raise SystemExit("No ha llegado ningún mensaje. Vuelve a ejecutar configurar_telegram.bat.")
+    cfg = {"token": token, "chat_id": chat, "avisos": AVISOS_POR_DEFECTO}
+    TELEGRAM.write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"\n   Mensaje recibido de {quien} ✔  Guardado en tools\\telegram.json (solo en este ordenador).")
+    enviar(cfg, "✅ iTraidingPanel conectado. A partir de ahora te llegarán aquí las señales del US100 "
+                "(UT Bot y Supertrend, 15M) y del oro (Supertrend_XAU, las que opera el robot, 15M).")
+    print("\n4) Te acabo de mandar un mensaje de prueba. ¡Listo!")
+    print("   El puente empieza a usarlo en su próxima vuelta (como mucho, en 5 minutos).")
+
+
+def probar_telegram():
+    cfg = config_telegram()
+    if not cfg:
+        raise SystemExit("Aún no está configurado: ejecuta configurar_telegram.bat.")
+    enviar(cfg, f"🟢 US100: COMPRA del UT Bot (15M) (prueba)\n"
+                f"Así te llegarán los avisos del puente.\nRevisa el gráfico antes de operar: {PANEL}")
+    print("Mensaje de prueba enviado ✔")
+
+
 # ---------------------------------------------------------------- modos
 
 def resumen(todos):
@@ -291,6 +432,10 @@ def bucle():
         try:
             datos = generar()
             h = huella(datos)
+            try:
+                avisar(datos)          # Telegram va aparte: si falla, el panel se sigue actualizando
+            except Exception as e:
+                log(f"Telegram: {e}")
             if h != ultima_huella or time.time() - ultima_pub >= LATIDO:
                 publicar(datos)
                 ultima_huella, ultima_pub = h, time.time()
@@ -312,6 +457,12 @@ def bucle():
 
 
 def main():
+    if "--configurar-telegram" in sys.argv:
+        configurar_telegram()
+        return
+    if "--probar-telegram" in sys.argv:
+        probar_telegram()
+        return
     if "--bucle" in sys.argv:
         bucle()
         return
