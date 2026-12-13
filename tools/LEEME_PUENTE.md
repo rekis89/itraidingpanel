@@ -20,6 +20,7 @@ El puente es un pequeño programa que lee las velas del **US100.cash** y del **X
 | `configurar_gemini.bat` | Doble clic: guarda tu clave de Gemini para el análisis diario por Telegram (una sola vez). |
 | `probar_analisis.bat` | Doble clic: pide ya el análisis del día a Gemini y te lo manda por Telegram (gasta 1 consulta). |
 | `probar_semanal.bat` | Doble clic: te manda ya el resumen semanal de las señales por Telegram. |
+| `bot_telegram.py` | Las órdenes del bot (/estado, /precio, /pausa...): el puente las contesta desde otro hilo. |
 | `resumen_semanal.py` | Calcula las señales de la semana y cómo habrían salido. |
 | `probar_resumen.bat` | Doble clic: pide ya el resumen rápido a Gemini y te lo manda por Telegram (gasta 1 consulta). |
 | `mt5_puente.py` | El programa en sí. |
@@ -134,6 +135,28 @@ Cómo funciona:
 - Con los avisos en pausa no se manda. El horario de los avisos no le afecta.
 - Gasta 1 consulta de Gemini por envío (2 si tiene que repetir sin búsqueda).
 - Se apunta en `salida\analisis_diario.json` y `salida\resumen_rapido.json` si el de hoy ya se mandó, y en `salida\puente.log` cada intento.
+
+## Órdenes del bot de Telegram
+
+Con el puente encendido, le escribes al bot y te contesta tu ordenador en 1 o 2 segundos. Escribe **/menu** y te salen botones con todo, o pulsa «/» en Telegram para ver la lista.
+
+| Orden | Qué hace |
+|---|---|
+| `/estado` | Si funcionan el puente y MT5, la última vela, si el mercado está abierto y qué envíos tienes programados (y si ya se mandaron hoy). |
+| `/precio` | US100 y oro de tu MT5 en ese momento, y el bitcoin de Binance. |
+| `/senales` | Cómo están ahora tus indicadores (última señal del UT Bot, dirección del Supertrend, Supertrend_XAU y su filtro H4). `/senales 1h` para otra temporalidad, o con los botones. |
+| `/eventos` | Eventos de alto impacto de hoy y mañana; `/eventos semana` para toda la semana. |
+| `/ajustes` | Qué avisos tienes activados. |
+| `/pausa` | Silencia los avisos de señales, eventos y del puente: `/pausa 30m`, `/pausa 2h`, `/pausa hasta 18:30`, `/pausa hoy`, `/pausa mañana` (o con los botones). Te avisa cuando se acaba. El análisis y los resúmenes programados siguen llegando. |
+| `/reanudar` | Quita la pausa antes de tiempo. |
+| `/analisis`, `/resumen` | Los pide ya a Gemini (1 consulta cada uno). |
+| `/semanal` | El resumen semanal de las señales, ya. |
+| `/panel`, `/chat`, `/ayuda` | Enlace al panel, tu número de chat y la lista de órdenes. |
+
+- Solo contesta a tu chat (el de `telegram.json`); si otra persona encuentra el bot, no le responde.
+- Si el ordenador estaba apagado, no hace caso de las órdenes de hace más de 10 minutos.
+- La pausa se guarda en `salida\pausa.json`. Los botones 🔄 actualizan el mismo mensaje.
+- Mientras el puente escucha al bot, «Buscar mi chat» del panel y `configurar_telegram.bat` no pueden leer los mensajes del bot (Telegram solo deja a uno): para saber tu número, escribe `/chat`.
 
 ## Resumen semanal de las señales
 

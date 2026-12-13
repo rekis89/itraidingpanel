@@ -57,6 +57,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))   # para encontrar sena
 import senales  # noqa: E402
 import analisis_diario as ad  # noqa: E402
 import resumen_semanal as rs  # noqa: E402
+import bot_telegram as bot  # noqa: E402
 
 # Tu MT5 principal (el de los robots). Si ya está abierto, el puente se
 # engancha a él; no abre otra sesión ni cambia de cuenta.
@@ -99,6 +100,10 @@ ANALISIS_INTENTOS = 3              # si Gemini falla, lo reintenta cada 15 min, 
 # Vigilancia: aviso por Telegram si MT5 falla (a cualquier hora) o no recibe velas con el mercado abierto (y otro cuando se arregla)
 VIGILANCIA = SALIDA / "vigilancia.json"
 SEMANAL = SALIDA / "resumen_semanal.json"   # si el resumen semanal de esta semana ya se mandó
+PAUSA = SALIDA / "pausa.json"               # avisos silenciados desde Telegram (/pausa) hasta esta hora
+MT5_LOCK = threading.Lock()                 # el bucle y las órdenes del bot no leen MT5 a la vez
+# Cómo va el bucle (lo cuenta la orden /estado del bot)
+ESTADO = {"inicio": time.time(), "datos": None, "error": None, "error_desde": None, "ultima_pub": None}
 VIG_MT5_MIN = 15                   # minutos seguidos sin poder leer MT5 antes de avisar
 VIG_VELAS_MIN = 25                 # minutos sin vela de 5 min nueva, con el mercado abierto, antes de avisar
 ANALISIS_MARGEN_H = 3              # con el ordenador apagado a esa hora, lo manda al encenderlo (hasta 3 h después)
@@ -227,12 +232,13 @@ def leer_velas(simbolo, desfase, cuantas=None):
 
 def generar():
     """Devuelve {archivo: datos} con todos los símbolos."""
-    conectar()
-    try:
-        horas = desfase_servidor_horas()
-        velas = {s: leer_velas(s, horas * 3600) for s in SIMBOLOS}
-    finally:
-        mt5.shutdown()  # solo cierra el enlace con Python; MT5 sigue abierto
+    with MT5_LOCK:
+        conectar()
+        try:
+            horas = desfase_servidor_horas()
+            velas = {s: leer_velas(s, horas * 3600) for s in SIMBOLOS}
+        finally:
+            mt5.shutdown()  # solo cierra el enlace con Python; MT5 sigue abierto
     ahora = int(time.time())
     return {
         archivo: {
@@ -384,9 +390,18 @@ def describir(a):
     return ", ".join(partes)
 
 
+def pausa_hasta():
+    """Hasta cuándo están silenciados los avisos desde Telegram (/pausa), o None."""
+    try:
+        hasta = json.loads(PAUSA.read_text(encoding="utf-8"))["hasta"]
+        return hasta if hasta > time.time() else None
+    except Exception:
+        return None
+
+
 def en_silencio(cfg):
-    """True si los avisos están en pausa o fuera del horario elegido en el panel."""
-    if cfg.get("activo") is False:
+    """True si los avisos están en pausa (en el panel o con /pausa) o fuera del horario elegido en el panel."""
+    if cfg.get("activo") is False or pausa_hasta():
         return True
     hor = cfg.get("horario")
     if not hor:
@@ -630,12 +645,13 @@ def velas_semana(temporalidades):
     """Velas de toda la semana (más 300 de margen) de MT5. Si MT5 no está, las que publicó el puente la última vez."""
     cuantas = {tf: rs.velas_necesarias(tf) for tf in set(temporalidades) | {"4h"}}
     try:
-        conectar()
-        try:
-            horas = desfase_servidor_horas()
-            return {s: {"velas": leer_velas(s, horas * 3600, cuantas), "desfase_servidor_h": horas} for s in SIMBOLOS}
-        finally:
-            mt5.shutdown()
+        with MT5_LOCK:
+            conectar()
+            try:
+                horas = desfase_servidor_horas()
+                return {s: {"velas": leer_velas(s, horas * 3600, cuantas), "desfase_servidor_h": horas} for s in SIMBOLOS}
+            finally:
+                mt5.shutdown()
     except Exception as e:
         log(f"Resumen semanal: sin MT5 ({e}); uso las últimas velas publicadas.")
         return {s: json.loads((PUB / archivo).read_text(encoding="utf-8")) for s, archivo in SIMBOLOS.items()}
@@ -823,7 +839,14 @@ def configurar_telegram():
     telegram("deleteWebhook", token)
     chat, fin, desde = None, time.time() + 180, 0
     while not chat and time.time() < fin:
-        for u in telegram("getUpdates", token, {"offset": desde, "timeout": 20}, espera=30):
+        try:
+            nuevos = telegram("getUpdates", token, {"offset": desde, "timeout": 20}, espera=30)
+        except RuntimeError as e:
+            if "409" in str(e):
+                raise SystemExit("El puente está atendiendo al bot ahora mismo. Si solo quieres saber tu número de chat, "
+                                 "escríbele /chat al bot. Si es un bot nuevo, para el puente y vuelve a probar.")
+            raise
+        for u in nuevos:
             desde = u["update_id"] + 1
             m = u.get("message") or {}
             if m.get("chat", {}).get("type") == "private":
@@ -901,6 +924,7 @@ def vigilante(segundos):
 def bucle():
     cerrojo = un_solo_puente()  # noqa: F841
     log("Puente MT5 iniciado.")
+    bot.arrancar(sys.modules[__name__])   # órdenes del bot de Telegram (/estado, /precio...), en otro hilo
     ultima_huella, ultima_pub, fallos = None, 0, 0
     while True:
         guardia = vigilante(180)
@@ -918,6 +942,7 @@ def bucle():
             log(f"Resumen semanal: {e}")
         try:
             datos = generar()
+            ESTADO.update(datos=datos, error=None, error_desde=None)
             h = huella(datos)
             try:
                 avisar(datos)          # Telegram va aparte: si falla, el panel se sigue actualizando
@@ -931,6 +956,7 @@ def bucle():
                 # estado.json: el vigilante de GitHub lo mira para saber que el puente sigue vivo
                 publicar({**datos, "estado.json": {"vivo": int(time.time()), "mt5": "ok"}})
                 ultima_huella, ultima_pub = h, time.time()
+                ESTADO["ultima_pub"] = ultima_pub
                 ultimos = ", ".join(f"{d['simbolo']} {d['velas']['5m'][-1][4] if d['velas']['5m'] else '-'}"
                                     for d in datos.values())
                 log(f"Publicado (última vela 5M: {ultimos}).")
@@ -939,6 +965,7 @@ def bucle():
             fallos = 0
         except Exception as e:  # MT5 cerrado, sin internet... se reintenta
             fallos += 1
+            ESTADO.update(error=str(e), error_desde=ESTADO["error_desde"] or time.time())
             if fallos <= 3 or fallos % 12 == 0:
                 log(f"Error: {e}")
             try:
@@ -948,7 +975,7 @@ def bucle():
             try:                      # aunque MT5 falle, el puente dice que sigue vivo (cada 30 min)
                 if time.time() - ultima_pub >= LATIDO:
                     publicar({"estado.json": {"vivo": int(time.time()), "mt5": "error", "detalle": str(e)[:200]}})
-                    ultima_pub = time.time()
+                    ultima_pub = ESTADO["ultima_pub"] = time.time()
             except Exception:
                 pass
         finally:
@@ -976,6 +1003,15 @@ def main():
         if "--probar-analisis" in sys.argv:
             print("Análisis enviado ✔  Míralo en Telegram.")
         return
+    for tarea in TAREAS:                     # lo pide una orden del bot (/analisis, /resumen): los errores, por Telegram
+        if f"--pedido-{tarea}" in sys.argv:
+            try:
+                analisis_diario(prueba=True, tarea=tarea)
+            except SystemExit as e:
+                cfg = config_telegram()
+                if cfg and str(e):
+                    enviar(cfg, f"⚠️ {TAREAS[tarea]['nombre'].capitalize()}: {e}")
+            return
     if "--ver-semanal" in sys.argv or "--probar-semanal" in sys.argv:
         resumen_semanal(prueba=True, ver="--ver-semanal" in sys.argv)
         if "--probar-semanal" in sys.argv:

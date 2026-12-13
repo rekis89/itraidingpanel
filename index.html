@@ -261,6 +261,7 @@
   .alert-actions button { font-size: 13px; padding: 6px 12px; }
   .alert-actions .muted { font-size: 12px; }
   .alert-note { font-size: 12px; margin: 8px 0 0; }
+  .tg-cmds { padding-left: 18px; } .tg-cmds li { margin: 3px 0; }
   @media (max-width: 520px) { .alert-more { margin-left: 0; } }
   /* Avisos de Telegram del puente: el botón de guardar se ve aunque estén pausados */
   #tgaSet > .alert-actions, #tgaSet > .alert-note { margin-left: 52px; }
@@ -621,6 +622,19 @@
       <button id="tgTest">Probar</button>
       <span class="muted" id="tgStatus"></span>
     </div>
+    <details class="bt-help"><summary>🤖 Órdenes del bot (con el puente de tu ordenador encendido)</summary>
+      <p class="muted alert-note">Escríbele al bot y te contesta tu ordenador al momento. Con <b>/menu</b> te salen botones con todo:</p>
+      <ul class="muted alert-note tg-cmds">
+        <li><b>/estado</b>: si funcionan el puente y MT5, y qué envíos tienes programados</li>
+        <li><b>/precio</b>: US100 y oro de tu MT5, y bitcoin</li>
+        <li><b>/senales</b>: cómo están ahora tus indicadores (<b>/senales 1h</b> para otra temporalidad)</li>
+        <li><b>/eventos</b>: eventos de alto impacto de hoy y mañana (<b>/eventos semana</b>)</li>
+        <li><b>/pausa</b>: silencia los avisos un rato (<b>/pausa 2h</b>, <b>/pausa hasta 18:30</b>, <b>/pausa mañana</b>); <b>/reanudar</b> los vuelve a activar</li>
+        <li><b>/analisis</b> y <b>/resumen</b>: los pide ya a Gemini · <b>/semanal</b>: el resumen semanal de las señales</li>
+        <li><b>/ajustes</b>, <b>/panel</b>, <b>/chat</b> y <b>/ayuda</b></li>
+      </ul>
+      <p class="muted alert-note">Solo contesta a tu chat: si otra persona encuentra el bot, no le responde.</p>
+    </details>
     <div class="alert-set" id="tgaSet">
       <label class="switch-row"><input type="checkbox" id="tgaOn" role="switch">
         <span><b>Avisos por Telegram del puente MT5</b><br><span class="muted">Las señales y las noticias que te manda tu ordenador por
@@ -2661,7 +2675,12 @@ $('tgFind').addEventListener('click', async () => {
   if (!t) { $('tgStatus').textContent = 'Pega primero el token de tu bot.'; return; }
   $('tgStatus').textContent = 'Buscando…';
   try {
-    const ups = await tgCall('getUpdates', t, { allowed_updates: '["message"]' });
+    let ups;
+    try { ups = await tgCall('getUpdates', t, { allowed_updates: '["message"]' }); }
+    catch (e) {
+      if (/409|conflict/i.test(e.message)) { $('tgStatus').textContent = 'Tu ordenador está atendiendo al bot ahora mismo, así que no puedo buscar desde aquí: escríbele /chat al bot y te dirá tu número.'; return; }
+      throw e;
+    }
     const m = ups.map(u => u.message).filter(x => x && x.chat && x.chat.type === 'private').pop();
     if (!m) { $('tgStatus').textContent = 'No encuentro ningún mensaje: escribe «hola» a tu bot en Telegram y vuelve a pulsar.'; return; }
     $('tgChat').value = m.chat.id;
