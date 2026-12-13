@@ -117,7 +117,9 @@
     .brand { gap: 6px; min-width: 0; }
     .brand > div { min-width: 0; }
     .brand h1 { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #updated { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #updated { font-size: 12px; white-space: nowrap; display: flex; min-width: 0; }
+    .upd-pre { min-width: 0; overflow: hidden; text-overflow: ellipsis; margin-right: .3em; }   /* si falta sitio se acorta el texto, nunca la hora */
+    .upd-time { flex: none; }
     .upd-long { display: none; }
     .upd-short { display: inline; }
     .menu-btn { width: 36px; height: 36px; margin-left: -8px; }   /* las rayas quedan alineadas con el borde del resto */
@@ -1356,9 +1358,9 @@ async function refreshAll() {
   $('refresh').disabled = true;
   await Promise.all(ASSETS.map(loadQuote));
   $('refresh').disabled = false;
-  // En el móvil se ve la versión corta («Actualizado 09:25») para que la cabecera quepa en una línea
-  $('updated').innerHTML = '<span class="upd-long">Precios actualizados a las </span><span class="upd-short">Actualizado </span>'
-    + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  // En el móvil se ve la versión corta («Actualizado a las 09:25h») para que la cabecera quepa en una línea
+  $('updated').innerHTML = '<span class="upd-long">Precios actualizados a las </span><span class="upd-short upd-pre">Actualizado a las</span>'
+    + `<span class="upd-time">${new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}<span class="upd-short">h</span></span>`;
 }
 
 async function runAnalysis(a, btn) {
