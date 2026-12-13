@@ -12,8 +12,10 @@ Para subir a GitHub usa el acceso que este ordenador ya tiene guardado
 
 Avisos por Telegram (opcional): si existe tools/telegram.json, el puente te
 manda al móvil las señales nuevas del US100 (UT Bot y Supertrend) y del oro
-(Supertrend_XAU), calculadas igual que en el panel (ver senales.py). Ese
-archivo guarda la clave de tu bot solo en este ordenador (no se sube a GitHub).
+(Supertrend_XAU), calculadas igual que en el panel (ver senales.py), y un aviso
+30 minutos antes de cada noticia de alto impacto de EE. UU. (del mismo
+calendario de Forex Factory que usa el panel). Ese archivo guarda la clave de
+tu bot solo en este ordenador (no se sube a GitHub).
 
 Uso:
     python tools/mt5_puente.py --prueba                lee y muestra un resumen (no publica)
@@ -21,11 +23,13 @@ Uso:
     pythonw tools/mt5_puente.py --bucle                publica cada 5 minutos, sin ventana
     python tools/mt5_puente.py --configurar-telegram   conecta tu bot de Telegram (una vez)
     python tools/mt5_puente.py --probar-telegram       manda un mensaje de prueba
+    python tools/mt5_puente.py --ver-noticias          lista los avisos de noticias de esta semana (no manda nada)
 """
 
 import datetime as dt
 import hashlib
 import json
+import re
 import os
 import shutil
 import ctypes
@@ -80,6 +84,10 @@ AVISOS_POR_DEFECTO = {
     "US100.cash": {"tipos": ["ut", "st"], "temporalidades": ["15m"]},   # ut = UT Bot, st = Supertrend
     "XAUUSD": {"tipos": ["ok"], "temporalidades": ["15m"]},             # ok = las que opera el robot, no = las que descarta
 }
+# Aviso antes de las noticias de alto impacto (si telegram.json no dice otra cosa)
+NOTICIAS_POR_DEFECTO = {"minutos": 30, "divisas": ["USD"]}
+# El calendario de Forex Factory que un robot de GitHub copia cada 3 h al repositorio (el mismo que usa el panel)
+CALENDARIO = "https://raw.githubusercontent.com/rekis89/itraidingpanel/main/data/calendario.json"
 
 SIN_VENTANA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -333,6 +341,118 @@ def avisar(todos):
                 log(f"Aviso enviado por Telegram: {senales.texto_aviso(simbolo, tipo, direccion, motivo, tf)}")
 
 
+# ---- noticias de alto impacto
+
+PAIS = {"USD": "🇺🇸 EE. UU.", "EUR": "🇪🇺 Eurozona", "GBP": "🇬🇧 Reino Unido", "JPY": "🇯🇵 Japón", "AUD": "🇦🇺 Australia",
+        "NZD": "🇳🇿 Nueva Zelanda", "CAD": "🇨🇦 Canadá", "CHF": "🇨🇭 Suiza", "CNY": "🇨🇳 China"}
+# Traducción de los nombres más habituales (la misma que el panel)
+EN_ES = [
+    (r"FOMC Statement", "Comunicado de la Fed"), (r"FOMC Press Conference", "Rueda de prensa de la Fed"),
+    (r"FOMC Economic Projections", "Previsiones económicas de la Fed"), (r"FOMC Meeting Minutes", "Actas de la Fed"),
+    (r"Federal Funds Rate", "Tipos de interés de la Fed"), (r"Fed Chair(?:man)? (.+) Speaks", r"Habla \1, presidente de la Fed"),
+    (r"Non-Farm Employment Change", "Nóminas no agrícolas (NFP)"), (r"Unemployment Claims", "Peticiones de subsidio por desempleo"),
+    (r"Unemployment Rate", "Tasa de paro"), (r"Average Hourly Earnings", "Salario medio por hora"),
+    (r"JOLTS Job Openings", "Ofertas de empleo JOLTS"), (r"ADP Non-Farm Employment Change", "Empleo privado ADP"),
+    (r"Core PCE Price Index", "Inflación PCE subyacente"), (r"PCE Price Index", "Inflación PCE"),
+    (r"Core CPI", "IPC subyacente"), (r"\bCPI\b", "IPC"), (r"Core PPI", "IPP subyacente"), (r"\bPPI\b", "IPP"),
+    (r"Core Retail Sales", "Ventas minoristas subyacentes"), (r"Retail Sales", "Ventas minoristas"),
+    (r"(?:Advance |Prelim |Final )?GDP", "PIB"), (r"ISM Manufacturing PMI", "PMI manufacturero ISM"), (r"ISM Services PMI", "PMI de servicios ISM"),
+    (r"CB Consumer Confidence", "Confianza del consumidor"), (r"(?:Prelim )?UoM Consumer Sentiment", "Confianza del consumidor (Michigan)"),
+    (r"Main Refinancing Rate", "Tipos de interés del BCE"), (r"Monetary Policy Statement|Monetary Policy Assessment", "Comunicado de política monetaria"),
+    (r"Rate Statement", "Comunicado de tipos"), (r"Press Conference", "Rueda de prensa"),
+    (r"Official Cash Rate|Cash Rate|Overnight Rate|Policy Rate|Official Bank Rate", "Tipos de interés"),
+    (r" m/m$", " mensual"), (r" y/y$", " anual"), (r" q/q$", " trimestral"),
+]
+
+
+def en_espanol(titulo):
+    for patron, es in EN_ES:
+        titulo = re.sub(patron, es, titulo)
+    return titulo
+
+
+_calendario = {"en": 0, "eventos": []}
+
+
+def calendario():
+    """Eventos de la semana (se vuelven a descargar cada 30 min; si falla, se usan los últimos)."""
+    if time.time() - _calendario["en"] > 30 * 60:
+        req = urllib.request.Request(f"{CALENDARIO}?t={int(time.time() // 60)}", headers={"User-Agent": "itraidingpanel-puente"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            _calendario["eventos"] = json.loads(r.read()).get("events", [])
+        _calendario["en"] = time.time()
+    return _calendario["eventos"]
+
+
+def noticias_proximas(conf, ahora, eventos):
+    """Noticias de alto impacto de las divisas elegidas que empiezan dentro de los próximos `minutos`."""
+    out = []
+    for e in eventos:
+        if e.get("impact") != "High" or e.get("country") not in conf.get("divisas", []):
+            continue
+        try:
+            cuando = int(dt.datetime.fromisoformat(e["date"]).timestamp()) // 60 * 60   # al minuto: agrupa las de la misma hora
+        except (KeyError, ValueError):
+            continue
+        falta = (cuando - ahora) / 60
+        if 0 < falta <= conf.get("minutos", 30):
+            out.append((cuando, e))
+    return out
+
+
+def texto_noticias(grupo, ahora):
+    cuando = grupo[0][0]
+    hora = dt.datetime.fromtimestamp(cuando).strftime("%H:%M")
+    falta = max(1, round((cuando - ahora) / 60))
+    num = lambda v: v.replace(".", ",") if v else "—"
+    lineas = [f"⚠️ En {falta} min ({hora}), noticia{'s' if len(grupo) > 1 else ''} de alto impacto:"]
+    for _, e in grupo:
+        nombre = en_espanol(e["title"])
+        orig = f" ({e['title']})" if nombre != e["title"] else ""
+        lineas.append(f"• {PAIS.get(e['country'], e['country'])}: {nombre}{orig}\n"
+                      f"   Previsión {num(e.get('forecast'))} · Anterior {num(e.get('previous'))}")
+    lineas.append("Suele haber mucha volatilidad en el US100 y el oro: cuidado con las operaciones abiertas.")
+    return "\n".join(lineas)
+
+
+def avisar_noticias():
+    cfg = config_telegram()
+    conf = (cfg or {}).get("noticias", NOTICIAS_POR_DEFECTO)
+    if not cfg or not conf:              # "noticias": false en telegram.json -> sin avisos de noticias
+        return
+    ahora = time.time()
+    proximas = noticias_proximas(conf, ahora, calendario())
+    if not proximas:
+        return
+    hechos = json.loads(AVISADOS.read_text(encoding="utf-8")) if AVISADOS.exists() else {}
+    nuevas = [(t, e) for t, e in proximas if f"noticia|{e['date']}|{e['country']}|{e['title']}" not in hechos]
+    for cuando in sorted({t for t, _ in nuevas}):          # un mensaje por cada hora (p. ej. IPC e IPC subyacente juntos)
+        grupo = [(t, e) for t, e in nuevas if t == cuando]
+        enviar(cfg, texto_noticias(grupo, ahora))
+        for _, e in grupo:
+            hechos[f"noticia|{e['date']}|{e['country']}|{e['title']}"] = int(cuando)
+        log(f"Aviso de noticia enviado por Telegram: {', '.join(e['title'] for _, e in grupo)}")
+    # olvida las noticias de hace más de 2 días
+    hechos = {k: v for k, v in hechos.items() if not (k.startswith("noticia|") and v < ahora - 2 * 86400)}
+    AVISADOS.write_text(json.dumps(hechos), encoding="utf-8")
+
+
+def ver_noticias():
+    """Lista qué noticias de esta semana te avisaría (sin mandar nada)."""
+    cfg = config_telegram() or {}
+    conf = cfg.get("noticias", NOTICIAS_POR_DEFECTO) or {}
+    print(f"Aviso {conf.get('minutos', 30)} min antes · divisas: {', '.join(conf.get('divisas', []))}\n")
+    ahora = time.time()
+    futuras = noticias_proximas({**conf, "minutos": 10 ** 9}, ahora, calendario())
+    for cuando in sorted({t for t, _ in futuras}):
+        grupo = [(t, e) for t, e in futuras if t == cuando]
+        aviso = dt.datetime.fromtimestamp(cuando - conf.get("minutos", 30) * 60)
+        print(f"Aviso el {['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'][aviso.weekday()]} {aviso:%d/%m} a las {aviso:%H:%M}:")
+        print("   " + texto_noticias(grupo, cuando - conf.get("minutos", 30) * 60).replace("\n", "\n   ") + "\n")
+    if not futuras:
+        print("No quedan noticias de alto impacto de esas divisas esta semana.")
+
+
 def configurar_telegram():
     """Asistente para conectar tu bot (se ejecuta una vez, con configurar_telegram.bat)."""
     print("CONFIGURAR LOS AVISOS POR TELEGRAM\n")
@@ -356,7 +476,7 @@ def configurar_telegram():
                 quien = m["chat"].get("first_name", "")
     if not chat:
         raise SystemExit("No ha llegado ningún mensaje. Vuelve a ejecutar configurar_telegram.bat.")
-    cfg = {"token": token, "chat_id": chat, "avisos": AVISOS_POR_DEFECTO}
+    cfg = {"token": token, "chat_id": chat, "avisos": AVISOS_POR_DEFECTO, "noticias": NOTICIAS_POR_DEFECTO}
     TELEGRAM.write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"\n   Mensaje recibido de {quien} ✔  Guardado en tools\\telegram.json (solo en este ordenador).")
     enviar(cfg, "✅ iTraidingPanel conectado. A partir de ahora te llegarán aquí las señales del US100 "
@@ -430,6 +550,10 @@ def bucle():
     while True:
         guardia = vigilante(180)
         try:
+            avisar_noticias()          # va antes que MT5: avisa aunque MT5 esté cerrado
+        except Exception as e:
+            log(f"Telegram (noticias): {e}")
+        try:
             datos = generar()
             h = huella(datos)
             try:
@@ -462,6 +586,9 @@ def main():
         return
     if "--probar-telegram" in sys.argv:
         probar_telegram()
+        return
+    if "--ver-noticias" in sys.argv:
+        ver_noticias()
         return
     if "--bucle" in sys.argv:
         bucle()

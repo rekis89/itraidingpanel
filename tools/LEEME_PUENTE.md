@@ -6,7 +6,7 @@ El puente es un pequeño programa que lee las velas del **US100.cash** y del **X
 - Solo funciona mientras el ordenador y MT5 están encendidos. Si se paran, las tarjetas lo indican en amarillo.
 - **Nunca abre MetaTrader.** Si cierras MT5 (por ejemplo, para parar los robots), el puente espera sin tocarlo y vuelve a publicar cuando lo abras.
 - Si una lectura se quedara colgada más de 3 minutos, el puente se reinicia solo.
-- **Avisos por Telegram (opcional):** te manda al móvil las señales nuevas del US100 y del oro, aunque el panel esté cerrado. Ver [Avisos por Telegram](#avisos-por-telegram).
+- **Avisos por Telegram (opcional):** te manda al móvil las señales nuevas del US100 y del oro, aunque el panel esté cerrado, y te avisa 30 minutos antes de cada noticia de alto impacto de EE. UU. Ver [Avisos por Telegram](#avisos-por-telegram).
 
 ## Archivos (carpeta `tools`)
 
@@ -100,7 +100,11 @@ El puente revisa las velas cada 5 minutos. Si en la vela que acaba de cerrar sal
 | US100 | UT Bot y Supertrend (`ut`, `st`) | 15M |
 | Oro | Supertrend_XAU, solo las que opera el robot (`ok`) | 15M |
 
-Para cambiarlo, abre `telegram.json` con el Bloc de notas y edita la parte `"avisos"`: en `tipos`, `ut`/`st` para el US100 y `ok`/`no` para el oro (`no` = las que el robot descarta); en `temporalidades`, `"15m"`, `"1h"`, `"4h"` o `"1d"`. Se aplica en la siguiente vuelta.
+**Noticias de alto impacto:** unos 30 minutos antes de cada noticia de alto impacto de EE. UU. (IPC, empleo, Fed…) te llega un aviso con la hora, la previsión y el dato anterior. Si hay varias a la misma hora, van en un solo mensaje. Sale del mismo calendario de Forex Factory que usa el panel: un robot de GitHub lo copia cada 3 horas a `data/calendario.json` y el puente lo descarga de ahí cada 30 minutos. Este aviso llega aunque MT5 esté cerrado (pero no con el ordenador apagado). Para ver qué avisos te tocarían esta semana, sin mandar nada: `python mt5_puente.py --ver-noticias`.
+
+En `telegram.json`, la parte `"noticias"` dice cuántos minutos antes y de qué divisas: por ejemplo `"noticias": {"minutos": 30, "divisas": ["USD", "EUR"]}` añade también las de la eurozona; `"noticias": false` los quita.
+
+Para cambiar las señales, abre `telegram.json` con el Bloc de notas y edita la parte `"avisos"`: en `tipos`, `ut`/`st` para el US100 y `ok`/`no` para el oro (`no` = las que el robot descarta); en `temporalidades`, `"15m"`, `"1h"`, `"4h"` o `"1d"`. Se aplica en la siguiente vuelta.
 
 - Solo avisa de señales recién salidas, una vez por señal. Si enciendes el ordenador horas después, no te llegan las antiguas.
 - Si falla el envío (por ejemplo, sin internet), lo reintenta en la vuelta siguiente; el panel se sigue actualizando igual.
