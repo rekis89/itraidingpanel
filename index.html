@@ -2432,7 +2432,7 @@ $('copyReport').addEventListener('click', async () => {
 function paintGreeting() {
   const name = (store.get('user_name') || '').trim(), h = new Date().getHours();
   const hi = h >= 6 && h < 14 ? 'Buenos días' : h >= 14 && h < 21 ? 'Buenas tardes' : 'Buenas noches';
-  $('greeting').textContent = name ? `¡${hi}, ${name}!` : `¡${hi}!`;
+  $('greeting').textContent = name ? `¡${hi} ${name}!` : `¡${hi}!`;
   $('greetName').hidden = !!name;
 }
 function saveUserName() {
