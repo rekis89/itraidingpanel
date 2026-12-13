@@ -73,10 +73,47 @@
   button:hover { border-color: var(--muted); }
   button.primary { background: var(--accent); border-color: var(--accent); font-weight: 600; }
   button:disabled { opacity: .5; cursor: wait; }
-  .fab { position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 9; width: 52px; height: 52px; border-radius: 50%; padding: 0;
-         font-size: 24px; line-height: 1; background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 14px rgb(0 0 0 / .45); }
-  .fab:hover { border-color: var(--accent); }
-  .fab.attention { border-color: var(--accent); box-shadow: 0 0 0 4px rgb(59 130 246 / .35), 0 4px 14px rgb(0 0 0 / .45); }
+  /* Menú de Ajustes: 3 rayas junto al nombre de la web, que se convierten en una X al abrirse */
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .menu-btn { position: relative; flex: none; width: 42px; height: 42px; padding: 0; border-radius: 12px; border-color: transparent; background: transparent;
+              display: inline-flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; color: var(--text);
+              transition: background-color .25s, border-color .25s; }
+  .menu-btn:hover { background: var(--card); border-color: var(--line); }
+  .menu-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .menu-btn span { display: block; width: 20px; height: 2px; border-radius: 2px; background: currentColor;
+                   transition: transform .45s cubic-bezier(.22, 1, .36, 1), opacity .3s, width .35s cubic-bezier(.22, 1, .36, 1); }
+  .menu-btn span:nth-child(2) { width: 13px; transform: translateX(-3.5px); }
+  .menu-btn:hover span:nth-child(2) { width: 20px; transform: none; }
+  .menu-btn[aria-expanded="true"] span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .menu-btn[aria-expanded="true"] span:nth-child(2) { opacity: 0; transform: scaleX(0); }
+  .menu-btn[aria-expanded="true"] span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+  .menu-btn.attention::after { content: ""; position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%;
+                               background: var(--accent); animation: menuDot 1.8s ease-out infinite; }   /* falta la clave: punto azul */
+  @keyframes menuDot { 0% { box-shadow: 0 0 0 0 rgb(59 130 246 / .7); } 100% { box-shadow: 0 0 0 8px rgb(59 130 246 / 0); } }
+  /* Ajustes como panel lateral que entra desde la izquierda */
+  html.menu-open { overflow: hidden; }
+  #settingsModal { display: block; padding: 0; overflow: hidden; visibility: hidden; background: rgb(0 0 0 / 0);
+                   -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0);
+                   transition: background-color .4s, backdrop-filter .4s, -webkit-backdrop-filter .4s, visibility 0s .5s; }
+  #settingsModal.show { visibility: visible; background: rgb(0 0 0 / .55); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+                        transition: background-color .4s, backdrop-filter .4s, -webkit-backdrop-filter .4s; }
+  #settingsModal .modal-box { position: absolute; top: 0; bottom: 0; left: 0; width: min(500px, 100%); max-width: none; margin: 0; box-sizing: border-box;
+                              overflow-y: auto; overscroll-behavior: contain; border-radius: 0 20px 20px 0; border-left: 0;
+                              padding: calc(20px + env(safe-area-inset-top)) 24px calc(28px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left));
+                              box-shadow: 12px 0 48px rgb(0 0 0 / .5); transform: translateX(-104%); transition: transform .5s cubic-bezier(.22, 1, .36, 1); }
+  #settingsModal.show .modal-box { transform: none; }
+  #settingsModal .modal-box > * { opacity: 0; transform: translateX(-14px); transition: opacity .25s, transform .25s; }
+  #settingsModal.show .modal-box > * { opacity: 1; transform: none; transition: opacity .45s ease-out, transform .55s cubic-bezier(.22, 1, .36, 1);
+                                       transition-delay: calc(140ms + var(--i, 0) * 30ms); }   /* el contenido entra en cascada */
+  #settingsModal .modal-head { position: sticky; top: calc(-20px - env(safe-area-inset-top)); z-index: 1; margin: calc(-20px - env(safe-area-inset-top)) -24px 12px;
+                               padding: calc(18px + env(safe-area-inset-top)) 24px 14px; background: color-mix(in srgb, var(--card) 88%, transparent);
+                               -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); align-items: center; }
+  #settingsClose { width: 36px; height: 36px; padding: 0; border-radius: 50%; transition: transform .3s, border-color .2s; }
+  #settingsClose:hover { transform: rotate(90deg); }
+  @media (prefers-reduced-motion: reduce) {
+    #settingsModal, #settingsModal .modal-box, #settingsModal .modal-box > *, .menu-btn span { transition: none !important; }
+    .menu-btn.attention::after { animation: none; }
+  }
   .modal-box.narrow { max-width: 560px; margin-top: 10vh; }
 
   /* --- Sesiones de mercado y semáforo --- */
@@ -398,9 +435,13 @@
 </head>
 <body>
 <header>
-  <div>
-    <h1>iTraidingPanel</h1>
-    <div class="muted" id="updated">Cargando…</div>
+  <div class="brand">
+    <button class="menu-btn" id="settingsBtn" title="Ajustes" aria-label="Abrir los ajustes" aria-expanded="false" aria-controls="settingsModal">
+      <span></span><span></span><span></span></button>
+    <div>
+      <h1>iTraidingPanel</h1>
+      <div class="muted" id="updated">Cargando…</div>
+    </div>
   </div>
   <div class="toolbar top-tools">
     <label class="muted tf-label" for="interval">Marco temporal</label>
@@ -521,7 +562,6 @@
   <div class="grid" id="grid"></div>
 </main>
 
-<button class="fab" id="settingsBtn" title="Configuración (claves)" aria-label="Abrir configuración de claves">⚙️</button>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
@@ -2384,15 +2424,25 @@ $('bridgeCheck').addEventListener('click', async (e) => {
   try { await paintBridge(true); } finally { e.target.disabled = false; e.target.textContent = 'Comprobar'; }
 });
 
+// Cada bloque de Ajustes entra un poco después que el anterior
+[...document.querySelector('#settingsModal .modal-box').children].forEach((el, i) => el.style.setProperty('--i', Math.min(i, 14)));
 function openSettings(focusId) {
   $('settingsModal').classList.add('show');
+  document.documentElement.classList.add('menu-open');
+  $('settingsBtn').setAttribute('aria-expanded', 'true'); $('settingsBtn').setAttribute('aria-label', 'Cerrar los ajustes');
   paintBridge();
   clearInterval(bridgeTimer); bridgeTimer = setInterval(() => paintBridge(), 30000);   // se actualiza solo con Ajustes abierto
   if (typeof tgaLoad === 'function') tgaLoad();
-  $(focusId || 'apiKey').focus();
+  $(focusId || 'apiKey').focus({ preventScroll: true });
+  if (focusId) setTimeout(() => $(focusId).scrollIntoView({ block: 'center', behavior: 'smooth' }), 350);
 }
-function closeSettings() { $('settingsModal').classList.remove('show'); clearInterval(bridgeTimer); }
-$('settingsBtn').addEventListener('click', () => openSettings());
+function closeSettings() {
+  if (!$('settingsModal').classList.contains('show')) return;
+  $('settingsModal').classList.remove('show'); clearInterval(bridgeTimer);
+  document.documentElement.classList.remove('menu-open');
+  $('settingsBtn').setAttribute('aria-expanded', 'false'); $('settingsBtn').setAttribute('aria-label', 'Abrir los ajustes');
+}
+$('settingsBtn').addEventListener('click', () => $('settingsModal').classList.contains('show') ? closeSettings() : openSettings());
 // Interruptores de los avisos
 function alertStatusText() {
   if (!('Notification' in window)) return 'Este navegador no permite notificaciones: los avisos saldrán dentro del panel. En iPhone, instala la app en la pantalla de inicio.';
