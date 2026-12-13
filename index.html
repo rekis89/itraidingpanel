@@ -207,6 +207,11 @@
   .alert-actions .muted { font-size: 12px; }
   .alert-note { font-size: 12px; margin: 8px 0 0; }
   @media (max-width: 520px) { .alert-more { margin-left: 0; } }
+  /* Avisos de Telegram del puente: el botón de guardar se ve aunque estén pausados */
+  #tgaSet > .alert-actions { margin-left: 52px; }
+  #tgaSet select { font-size: 13px; padding: 2px 4px; border-radius: 6px; background: var(--bg); color: var(--text); border: 1px solid var(--line); }
+  #tgaSet .alert-assets label:has(select) { gap: 4px; }
+  @media (max-width: 520px) { #tgaSet > .alert-actions { margin-left: 0; } }
   /* Aviso dentro de la página */
   .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 60; width: min(440px, calc(100% - 32px)); box-sizing: border-box;
            display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; cursor: pointer;
@@ -557,6 +562,29 @@
       <button id="tgSave" class="primary">Guardar</button>
       <button id="tgTest">Probar</button>
       <span class="muted" id="tgStatus"></span>
+    </div>
+    <div class="alert-set" id="tgaSet">
+      <label class="switch-row"><input type="checkbox" id="tgaOn" role="switch">
+        <span><b>Avisos por Telegram del puente MT5</b><br><span class="muted">Las señales y las noticias que te manda tu ordenador por
+          Telegram, aunque el panel esté cerrado. Apágalo para pausarlos todos.</span></span></label>
+      <div class="alert-more">
+        <div class="alert-label">US100 (FTMO)</div>
+        <div class="alert-assets" id="tgaUs" role="group" aria-label="Señales del US100 por Telegram"></div>
+        <div class="alert-label">Oro (FTMO)</div>
+        <div class="alert-assets" id="tgaXau" role="group" aria-label="Señales del oro por Telegram"></div>
+        <div class="alert-label">Temporalidades de las señales</div>
+        <div class="alert-assets" id="tgaTfs" role="group" aria-label="Temporalidades de las señales por Telegram"></div>
+        <div class="alert-label">Noticias de alto impacto de EE. UU.</div>
+        <div class="alert-assets" id="tgaNews" role="radiogroup" aria-label="Aviso antes de las noticias"></div>
+        <div class="alert-label">Horario</div>
+        <div class="alert-assets">
+          <label><input type="checkbox" id="tgaHorOn">Solo de <select id="tgaFrom" aria-label="Desde"></select> a
+            <select id="tgaTo" aria-label="Hasta"></select> h</label>
+        </div>
+      </div>
+      <div class="alert-actions"><button id="tgaSave" class="primary">Guardar en Telegram</button><span class="muted" id="tgaStatus"></span></div>
+      <p class="muted alert-note" style="margin-left:52px">Se guarda como mensaje fijado en tu chat con el bot: tu ordenador lo lee
+        cada 5 minutos y así lo ves también desde el móvil. Necesita el token y el número de chat de arriba.</p>
     </div>
     <div class="bridge" id="bridgeBox" aria-live="polite">
       <div class="bridge-head"><span aria-hidden="true">ℹ️</span><b>Puente MT5 · sincronización</b>
@@ -2360,6 +2388,7 @@ function openSettings(focusId) {
   $('settingsModal').classList.add('show');
   paintBridge();
   clearInterval(bridgeTimer); bridgeTimer = setInterval(() => paintBridge(), 30000);   // se actualiza solo con Ajustes abierto
+  if (typeof tgaLoad === 'function') tgaLoad();
   $(focusId || 'apiKey').focus();
 }
 function closeSettings() { $('settingsModal').classList.remove('show'); clearInterval(bridgeTimer); }
@@ -2550,6 +2579,86 @@ $('tgTest').addEventListener('click', async () => {
   try { await tgCall('sendMessage', t, { chat_id: c, text: '✅ iTraidingPanel: desde aquí te llegarán el análisis del día y el resumen rápido.' }); $('tgStatus').textContent = 'Mensaje de prueba enviado ✔'; }
   catch (e) { $('tgStatus').textContent = 'No se ha podido: ' + e.message + '.'; }
 });
+
+// ---- Avisos de Telegram del puente MT5 ----
+// La web los guarda en un mensaje fijado del chat con el bot; el puente (tools/mt5_puente.py) lo lee cada 5 min.
+// La última línea es el código que entienden los dos: cfg:1|us=ut,st|xau=ok|tf=15m|not=30|hor=8-22
+const TGA_TF = { '5m': '5M', '15m': '15M', '1h': '1H', '4h': '4H', '1d': 'D' };
+const TGA_US = { ut: 'UT Bot', st: 'Supertrend' }, TGA_XAU = { ok: 'Las que opera', no: 'Las que descarta' };
+const TGA_DEF = { on: true, us: ['ut', 'st'], xau: ['ok'], tf: ['15m'], news: 30, hor: null };   // lo mismo que el puente por defecto
+function tgaParse(text) {
+  const m = /cfg:(\S+)/.exec(text || '');
+  if (!m) return null;
+  const [on, ...parts] = m[1].split('|'), kv = Object.fromEntries(parts.map(p => p.split('=')));
+  const list = (v) => (v || '').split(',').filter(Boolean);
+  const h = /^(\d+)-(\d+)$/.exec(kv.hor || '');
+  return { on: on === '1', us: list(kv.us), xau: list(kv.xau), tf: list(kv.tf), news: +kv.not || 0, hor: h ? [+h[1], +h[2]] : null };
+}
+const tgaCode = (c) => `cfg:${c.on ? 1 : 0}|us=${c.us.join(',')}|xau=${c.xau.join(',')}|tf=${c.tf.join(',')}|not=${c.news}|hor=${c.hor ? c.hor.join('-') : ''}`;
+function tgaRead() {
+  const pick = (id) => [...$(id).querySelectorAll('input:checked')].map(i => i.value);
+  return { on: $('tgaOn').checked, us: pick('tgaUs'), xau: pick('tgaXau'), tf: pick('tgaTfs'),
+           news: +($('tgaNews').querySelector('input:checked') || {}).value || 0,
+           hor: $('tgaHorOn').checked ? [+$('tgaFrom').value, +$('tgaTo').value] : null };
+}
+function tgaPaint(c) {
+  const chips = (obj, sel) => Object.entries(obj).map(([k, n]) => `<label><input type="checkbox" value="${k}" ${sel.includes(k) ? 'checked' : ''}>${n}</label>`).join('');
+  $('tgaOn').checked = c.on; $('tgaSet').classList.toggle('on', c.on);
+  $('tgaUs').innerHTML = chips(TGA_US, c.us);
+  $('tgaXau').innerHTML = chips(TGA_XAU, c.xau);
+  $('tgaTfs').innerHTML = chips(TGA_TF, c.tf);
+  $('tgaNews').innerHTML = [[0, 'No avisar'], [15, '15 min antes'], [30, '30 min antes'], [60, '1 hora antes']]
+    .map(([v, n]) => `<label><input type="radio" name="tgaNews" value="${v}" ${c.news === v ? 'checked' : ''}>${n}</label>`).join('');
+  const hours = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${h}</option>`).join('');
+  $('tgaFrom').innerHTML = hours; $('tgaTo').innerHTML = hours;
+  $('tgaHorOn').checked = !!c.hor;
+  $('tgaFrom').value = c.hor ? c.hor[0] : 8; $('tgaTo').value = c.hor ? c.hor[1] : 22;
+}
+function tgaMessage(c) {
+  const yes = (obj, sel) => Object.entries(obj).map(([k, n]) => `${n} ${sel.includes(k) ? '✅' : '❌'}`).join(' · ');
+  return [`⚙️ <b>Avisos por Telegram: ${c.on ? 'activados ✅' : 'en pausa ⏸'}</b>`,
+    `US100: ${yes(TGA_US, c.us)}`, `Oro: ${yes(TGA_XAU, c.xau)}`,
+    `Temporalidades: ${c.tf.map(t => TGA_TF[t]).join(', ') || '—'}`,
+    `Noticias de EE. UU.: ${c.news ? (c.news === 60 ? '1 hora antes' : c.news + ' min antes') : 'sin aviso'}`,
+    `Horario: ${c.hor ? `de ${c.hor[0]} a ${c.hor[1]} h` : 'siempre'}`,
+    '', `<i>Cámbialo en Ajustes del panel. No borres ni desfijes este mensaje: de aquí lee tu ordenador lo que te avisa.</i>`,
+    `<code>${tgaCode(c)}</code>`].join('\n');
+}
+// Lee del mensaje fijado lo que hay guardado (así se ve igual en el móvil y en el ordenador)
+async function tgaLoad() {
+  const { token, chat } = tgCfg();
+  let c = tgaParse(store.get('tg_avisos'));
+  if (token && chat) {
+    try {
+      const info = await tgCall('getChat', token, { chat_id: chat });
+      const pinned = info.pinned_message && tgaParse(info.pinned_message.text);
+      if (pinned) { c = pinned; store.set('tg_avisos', tgaCode(c)); store.set('tg_avisos_msg', info.pinned_message.message_id); }
+      $('tgaStatus').textContent = pinned ? '' : 'Aún no has guardado nada aquí: el puente usa los avisos de tu ordenador (telegram.json).';
+    } catch (e) { $('tgaStatus').textContent = 'No he podido leer lo guardado en Telegram: ' + e.message + '.'; }
+  } else {
+    $('tgaStatus').textContent = 'Pon arriba el token de tu bot y tu número de chat para poder guardarlo.';
+  }
+  if (!$('tgaSet').contains(document.activeElement)) tgaPaint(c || TGA_DEF);
+}
+$('tgaOn').addEventListener('change', (e) => $('tgaSet').classList.toggle('on', e.target.checked));
+$('tgaSave').addEventListener('click', async () => {
+  const { token, chat } = tgCfg(), c = tgaRead(), btn = $('tgaSave');
+  if (!token || !chat) { $('tgaStatus').textContent = 'Primero guarda arriba el token de tu bot y tu número de chat.'; return; }
+  if (c.on && !c.us.length && !c.xau.length && !c.news) { $('tgaStatus').textContent = 'No has elegido ningún aviso: marca alguno o apaga el interruptor.'; return; }
+  if ((c.us.length || c.xau.length) && !c.tf.length) { $('tgaStatus').textContent = 'Elige al menos una temporalidad para las señales.'; return; }
+  if (c.hor && c.hor[0] === c.hor[1]) { $('tgaStatus').textContent = 'El horario empieza y acaba a la misma hora.'; return; }
+  btn.disabled = true; $('tgaStatus').textContent = 'Guardando…';
+  try {
+    const old = store.get('tg_avisos_msg');
+    const msg = await tgCall('sendMessage', token, { chat_id: chat, text: tgaMessage(c), parse_mode: 'HTML', disable_notification: true });
+    await tgCall('pinChatMessage', token, { chat_id: chat, message_id: msg.message_id, disable_notification: true });
+    store.set('tg_avisos', tgaCode(c)); store.set('tg_avisos_msg', msg.message_id);
+    if (old && +old !== msg.message_id) tgCall('deleteMessage', token, { chat_id: chat, message_id: old }).catch(() => { });   // quita el anterior
+    $('tgaStatus').textContent = 'Guardado ✔ Tu ordenador lo aplicará en 5 minutos como mucho.';
+  } catch (e) { $('tgaStatus').textContent = 'No se ha podido guardar: ' + e.message + '.'; }
+  finally { btn.disabled = false; }
+});
+tgaPaint(tgaParse(store.get('tg_avisos')) || TGA_DEF);
 
 $('copyReport').addEventListener('click', async () => {
   const rep = lastReport || JSON.parse(store.get('gemini_report') || 'null');

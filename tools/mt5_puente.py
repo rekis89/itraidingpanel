@@ -285,10 +285,76 @@ def telegram(metodo, token, datos=None, espera=15):
 
 
 def config_telegram():
+    """telegram.json + lo que hayas elegido en Ajustes del panel (si lo guardaste allí, manda eso)."""
     if not TELEGRAM.exists():
         return None
     cfg = json.loads(TELEGRAM.read_text(encoding="utf-8"))
-    return cfg if cfg.get("token") and cfg.get("chat_id") else None
+    if not (cfg.get("token") and cfg.get("chat_id")):
+        return None
+    return {**cfg, **(ajustes_web(cfg) or {})}
+
+
+# Los ajustes del panel: la web los guarda en un mensaje fijado del chat con el bot, cuya última línea es
+#   cfg:1|us=ut,st|xau=ok|tf=15m|not=30|hor=8-22
+# (1/0 = activados o en pausa · señales del US100 y del oro · temporalidades · minutos antes de las noticias (0 = no) · horario)
+_web = {"en": 0, "ajustes": None}
+
+
+def leer_ajustes_web(texto, cfg):
+    m = re.search(r"cfg:(\S+)", texto or "")
+    if not m:
+        return None
+    activo, *partes = m.group(1).split("|")
+    kv = dict(p.split("=", 1) for p in partes if "=" in p)
+    lista = lambda clave: [x for x in kv.get(clave, "").split(",") if x]
+    tfs = [t for t in lista("tf") if t in senales.DURACION]
+    avisos = {}
+    for simbolo, clave in (("US100.cash", "us"), ("XAUUSD", "xau")):
+        if lista(clave) and tfs:
+            avisos[simbolo] = {"tipos": lista(clave), "temporalidades": tfs}
+    minutos = int(kv.get("not") or 0)
+    divisas = (cfg.get("noticias") or NOTICIAS_POR_DEFECTO).get("divisas", ["USD"])
+    hor = re.fullmatch(r"(\d+)-(\d+)", kv.get("hor", ""))
+    return {"activo": activo == "1", "avisos": avisos,
+            "noticias": {"minutos": minutos, "divisas": divisas} if minutos else False,
+            "horario": [int(hor.group(1)), int(hor.group(2))] if hor else None}
+
+
+def ajustes_web(cfg):
+    """Lee el mensaje fijado (como mucho cada 4 min). Si falla, sigue con los últimos que leyó."""
+    if time.time() - _web["en"] > 4 * 60:
+        _web["en"] = time.time()
+        try:
+            chat = telegram("getChat", cfg["token"], {"chat_id": cfg["chat_id"]})
+            fijado = (chat.get("pinned_message") or {}).get("text")
+            nuevos = leer_ajustes_web(fijado, cfg)
+            if nuevos != _web["ajustes"]:
+                log("Avisos de Telegram: " + (describir(nuevos) if nuevos else "sin ajustes en el panel, uso telegram.json"))
+            _web["ajustes"] = nuevos
+        except Exception as e:
+            log(f"Telegram (leer ajustes del panel): {e}")
+    return _web["ajustes"]
+
+
+def describir(a):
+    if not a["activo"]:
+        return "en pausa"
+    partes = [f"{s} {'+'.join(v['tipos'])} en {'+'.join(v['temporalidades'])}" for s, v in a["avisos"].items()]
+    partes.append(f"noticias {a['noticias']['minutos']} min antes" if a["noticias"] else "sin noticias")
+    if a["horario"]:
+        partes.append(f"de {a['horario'][0]} a {a['horario'][1]} h")
+    return ", ".join(partes)
+
+
+def en_silencio(cfg):
+    """True si los avisos están en pausa o fuera del horario elegido en el panel."""
+    if cfg.get("activo") is False:
+        return True
+    hor = cfg.get("horario")
+    if not hor:
+        return False
+    desde, hasta, h = hor[0], hor[1], dt.datetime.now().hour
+    return not (desde <= h < hasta if desde < hasta else h >= desde or h < hasta)   # p. ej. de 22 a 7 cruza la medianoche
 
 
 def enviar(cfg, texto):
@@ -305,7 +371,9 @@ def avisar(todos):
     cfg = config_telegram()
     if not cfg:
         return
-    avisos = cfg.get("avisos") or AVISOS_POR_DEFECTO
+    avisos = cfg.get("avisos")
+    if avisos is None:                       # {} = el panel dice que ninguna señal
+        avisos = AVISOS_POR_DEFECTO
     hechos = json.loads(AVISADOS.read_text(encoding="utf-8")) if AVISADOS.exists() else {}
     ahora = time.time()
     for datos in todos.values():
@@ -331,6 +399,11 @@ def avisar(todos):
                 if hechos.get(clave) == ultima[0]:
                     continue                          # ya avisada
                 direccion, motivo = encontradas[tipo]
+                if en_silencio(cfg):                   # en pausa o fuera de horario: se apunta como vista, sin mandarla
+                    hechos[clave] = ultima[0]
+                    AVISADOS.write_text(json.dumps(hechos), encoding="utf-8")
+                    log(f"Aviso sin mandar (en pausa o fuera de horario): {senales.texto_aviso(simbolo, tipo, direccion, motivo, tf)}")
+                    continue
                 hora = dt.datetime.fromtimestamp(cierre).strftime("%H:%M")
                 texto = (f"{senales.texto_aviso(simbolo, tipo, direccion, motivo, tf)}\n"
                          f"Vela de {senales.NOMBRE_TF[tf]} cerrada a las {hora} · precio {precio(ultima[4])}\n"
@@ -428,10 +501,13 @@ def avisar_noticias():
     nuevas = [(t, e) for t, e in proximas if f"noticia|{e['date']}|{e['country']}|{e['title']}" not in hechos]
     for cuando in sorted({t for t, _ in nuevas}):          # un mensaje por cada hora (p. ej. IPC e IPC subyacente juntos)
         grupo = [(t, e) for t, e in nuevas if t == cuando]
-        enviar(cfg, texto_noticias(grupo, ahora))
+        silencio = en_silencio(cfg)
+        if not silencio:
+            enviar(cfg, texto_noticias(grupo, ahora))
         for _, e in grupo:
             hechos[f"noticia|{e['date']}|{e['country']}|{e['title']}"] = int(cuando)
-        log(f"Aviso de noticia enviado por Telegram: {', '.join(e['title'] for _, e in grupo)}")
+        log(f"Aviso de noticia {'sin mandar (en pausa o fuera de horario)' if silencio else 'enviado por Telegram'}: "
+            f"{', '.join(e['title'] for _, e in grupo)}")
     # olvida las noticias de hace más de 2 días
     hechos = {k: v for k, v in hechos.items() if not (k.startswith("noticia|") and v < ahora - 2 * 86400)}
     AVISADOS.write_text(json.dumps(hechos), encoding="utf-8")

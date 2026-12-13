@@ -104,7 +104,9 @@ El puente revisa las velas cada 5 minutos. Si en la vela que acaba de cerrar sal
 
 En `telegram.json`, la parte `"noticias"` dice cuántos minutos antes y de qué divisas: por ejemplo `"noticias": {"minutos": 30, "divisas": ["USD", "EUR"]}` añade también las de la eurozona; `"noticias": false` los quita.
 
-Para cambiar las señales, abre `telegram.json` con el Bloc de notas y edita la parte `"avisos"`: en `tipos`, `ut`/`st` para el US100 y `ok`/`no` para el oro (`no` = las que el robot descarta); en `temporalidades`, `"15m"`, `"1h"`, `"4h"` o `"1d"`. Se aplica en la siguiente vuelta.
+**Elegir los avisos desde el panel (lo más fácil):** en ⚙️ Ajustes → *Avisos por Telegram del puente MT5* puedes pausarlos todos, elegir qué señales y temporalidades, cuántos minutos antes de las noticias y un horario (por ejemplo, solo de 8 a 22 h). Al pulsar *Guardar en Telegram*, la web deja un mensaje **fijado** en tu chat con el bot; el puente lo lee cada 4–5 minutos y manda eso por encima de `telegram.json`. No borres ni desfijes ese mensaje (si lo haces, el puente vuelve a usar `telegram.json`). Las señales que salen en pausa o fuera de horario no se mandan después: se dan por vistas. La última línea del mensaje (`cfg:1|us=…`) es lo que lee el puente: si cambias su formato en `index.html`, cámbialo también en `mt5_puente.py` (`leer_ajustes_web`).
+
+Sin usar el panel, abre `telegram.json` con el Bloc de notas y edita la parte `"avisos"`: en `tipos`, `ut`/`st` para el US100 y `ok`/`no` para el oro (`no` = las que el robot descarta); en `temporalidades`, `"15m"`, `"1h"`, `"4h"` o `"1d"`. Se aplica en la siguiente vuelta.
 
 - Solo avisa de señales recién salidas, una vez por señal. Si enciendes el ordenador horas después, no te llegan las antiguas.
 - Si falla el envío (por ejemplo, sin internet), lo reintenta en la vuelta siguiente; el panel se sigue actualizando igual.
