@@ -110,6 +110,22 @@
                                -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); align-items: center; }
   #settingsClose { width: 36px; height: 36px; padding: 0; border-radius: 50%; transition: transform .3s, border-color .2s; }
   #settingsClose:hover { transform: rotate(90deg); }
+  .upd-short { display: none; }
+  /* Móvil: rayas, nombre y botones en la misma línea */
+  @media (max-width: 640px) {
+    header { flex-wrap: nowrap; gap: 8px; }
+    .brand { gap: 6px; min-width: 0; }
+    .brand > div { min-width: 0; }
+    .brand h1 { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #updated { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .upd-long { display: none; }
+    .upd-short { display: inline; }
+    .menu-btn { width: 36px; height: 36px; margin-left: -8px; }   /* las rayas quedan alineadas con el borde del resto */
+    .toolbar.top-tools { gap: 6px; flex: none; }
+    .top-tools select { padding: 6px 4px; }
+    .top-tools .icon-btn { width: 36px; }
+  }
+  @media (max-width: 360px) { .brand h1 { font-size: 15px; } header { padding-left: 12px; padding-right: 12px; } }
   @media (prefers-reduced-motion: reduce) {
     #settingsModal, #settingsModal .modal-box, #settingsModal .modal-box > *, .menu-btn span { transition: none !important; }
     .menu-btn.attention::after { animation: none; }
@@ -1340,7 +1356,9 @@ async function refreshAll() {
   $('refresh').disabled = true;
   await Promise.all(ASSETS.map(loadQuote));
   $('refresh').disabled = false;
-  $('updated').textContent = 'Precios actualizados a las ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  // En el móvil se ve la versión corta («Actualizado 09:25») para que la cabecera quepa en una línea
+  $('updated').innerHTML = '<span class="upd-long">Precios actualizados a las </span><span class="upd-short">Actualizado </span>'
+    + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 }
 
 async function runAnalysis(a, btn) {
