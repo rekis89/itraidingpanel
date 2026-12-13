@@ -93,7 +93,7 @@ TAREAS = {
     "resumen": {"nombre": "resumen rápido", "estado": SALIDA / "resumen_rapido.json", "orden": "--resumen-rapido"},
 }
 ANALISIS_INTENTOS = 3              # si Gemini falla, lo reintenta cada 15 min, hasta 3 veces
-# Vigilancia: aviso por Telegram si MT5 falla o no recibe velas con el mercado abierto (y otro cuando se arregla)
+# Vigilancia: aviso por Telegram si MT5 falla (a cualquier hora) o no recibe velas con el mercado abierto (y otro cuando se arregla)
 VIGILANCIA = SALIDA / "vigilancia.json"
 VIG_MT5_MIN = 15                   # minutos seguidos sin poder leer MT5 antes de avisar
 VIG_VELAS_MIN = 25                 # minutos sin vela de 5 min nueva, con el mercado abierto, antes de avisar
@@ -588,12 +588,6 @@ def vigilar(problema, detalle=""):
     except Exception:
         est = {}
     ahora, quiero = time.time(), cfg.get("vigilar", True)
-    if problema == "mt5" and not mercado_abierto():
-        # Con el mercado cerrado, MT5 cerrado es normal: no avisa. Si ya había avisado, espera a que se arregle
-        # (sin decir «vuelve a funcionar» antes de tiempo); si no, empieza a contar cuando abra el mercado.
-        if not est.get("avisado"):
-            VIGILANCIA.write_text("{}", encoding="utf-8")
-        return
     if problema:
         if est.get("problema") != problema:
             est = {"problema": problema, "desde": ahora, "avisado": False}
@@ -601,7 +595,7 @@ def vigilar(problema, detalle=""):
         if not est["avisado"] and quiero and not en_silencio(cfg) and ahora - est["desde"] >= espera:
             desde = dt.datetime.fromtimestamp(est["desde"]).strftime("%H:%M")
             if problema == "mt5":
-                texto = (f"⚠️ El puente no puede leer tu MT5 desde las {desde}, con el mercado abierto.\n{detalle}\n"
+                texto = (f"⚠️ El puente no puede leer tu MT5 desde las {desde}.\n{detalle}\n"
                          "Mientras tanto no hay señales ni datos nuevos en el panel. ¿Está MetaTrader 5 abierto?")
             else:
                 texto = (f"⚠️ Tu MT5 no recibe velas nuevas desde hace más de {VIG_VELAS_MIN} min con el mercado abierto.\n"

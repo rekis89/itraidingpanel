@@ -135,9 +135,9 @@ Cómo funciona:
 
 ## Aviso si el puente deja de funcionar
 
-Con el mercado abierto (de domingo a medianoche a viernes a las 23:00, hora de España), te llega un aviso por Telegram si el puente deja de funcionar, y otro (✅) cuando vuelve. Lo activas o desactivas en ☰ Ajustes → *Funcionamiento del puente*; respeta la pausa y el horario de los avisos.
+A cualquier hora, también el fin de semana, te llega un aviso por Telegram si el puente deja de funcionar, y otro (✅) cuando vuelve. Lo activas o desactivas en ☰ Ajustes → *Funcionamiento del puente*; respeta la pausa y el horario de los avisos.
 
-- **MT5 cerrado o sin conexión** (el ordenador sigue encendido): avisa tu propio ordenador. Si no puede leer MT5 durante 15 min, o MT5 no recibe velas nuevas en 25 min. Se apunta en `salida\vigilancia.json`.
+- **MT5 cerrado o sin conexión** (el ordenador sigue encendido): avisa tu propio ordenador. Si no puede leer MT5 durante 15 min (MT5 cerrado), o MT5 no recibe velas nuevas en 25 min con el mercado abierto (con el mercado cerrado no llegan velas y es normal). Se apunta en `salida\vigilancia.json`.
 - **Ordenador apagado, sin internet o puente parado**: tu ordenador no puede avisar, así que avisa **GitHub**. Cada 15 min, `.github/workflows/vigilante.yml` mira cuándo publicó el puente por última vez (`estado.json` en la rama `datos-mt5`, que el puente actualiza al menos cada 30 min) y, si hace más de 45 min, te avisa. Recuerda si ya avisó en la rama `vigilante`.
 
 Para que GitHub pueda escribirte, guarda una vez el token del bot y tu número de chat como secretos del repositorio. En github.com, en el repositorio: **Settings → Secrets and variables → Actions → New repository secret**, y crea dos:

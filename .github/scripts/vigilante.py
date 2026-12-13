@@ -5,11 +5,11 @@
 # Uso: python vigilante.py <estado del puente: estado.json o us100.json> <archivo donde recuerda si ya avisó>
 # Necesita los secretos TELEGRAM_TOKEN y TELEGRAM_CHAT_ID. Solo usa la biblioteca estándar de Python.
 import json, os, re, sys, time, urllib.parse, urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 LIMITE_MIN = 45        # el puente publica al menos cada 30 min (y cada 5 con el mercado abierto)
-ES, NY = ZoneInfo('Europe/Madrid'), ZoneInfo('America/New_York')
+ES = ZoneInfo('Europe/Madrid')
 PANEL = 'https://rekis89.github.io/itraidingpanel/'
 
 
@@ -17,13 +17,6 @@ def telegram(metodo, datos):
     url = f"https://api.telegram.org/bot{os.environ['TELEGRAM_TOKEN']}/{metodo}"
     with urllib.request.urlopen(url, urllib.parse.urlencode(datos).encode(), timeout=30) as r:
         return json.load(r)['result']
-
-
-def mercado_abierto(d):
-    """Horario de los CFD de índices de EE. UU. (como en el panel y el puente)."""
-    ny = d.astimezone(NY)
-    dia, h = ny.weekday(), ny.hour
-    return (dia <= 3 and h != 17) or (dia == 4 and h < 17) or (dia == 6 and h >= 18)
 
 
 def ajustes(chat):
@@ -60,9 +53,8 @@ def main(archivo_puente, archivo_memoria):
     cuando = f"{hora:%H:%M}" if hora.date() == ahora.astimezone(ES).date() else f"{hora:%d/%m %H:%M}"
     quiere, silencio = ajustes(chat)
     if minutos > LIMITE_MIN:
-        # Aviso solo con el mercado abierto (y desde hace rato): el fin de semana tener el ordenador apagado es normal
-        if (not memoria.get('avisado') and quiere and not silencio
-                and mercado_abierto(ahora) and mercado_abierto(ahora - timedelta(minutes=LIMITE_MIN))):
+        # A cualquier hora, también el fin de semana: el puente publica al menos cada 30 min aunque el mercado esté cerrado
+        if not memoria.get('avisado') and quiere and not silencio:
             telegram('sendMessage', {'chat_id': chat, 'disable_web_page_preview': 'true', 'text':
                 f'🚨 El puente MT5 no envía datos desde las {cuando} (hora de España).\n'
                 '¿Está el ordenador encendido y con internet? Mientras tanto no te llegan señales ni avisos, '
