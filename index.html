@@ -313,6 +313,22 @@
   .qs-body h2 { font-size: 17px; } .qs-body h3 { font-size: 15px; } .qs-body h4 { font-size: 14px; }
   .qs-foot { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
   .qs-foot button { font-size: 12px; padding: 6px 12px; }
+  .qs-foot { align-items: center; }
+  /* Botón redondo de Telegram, al final a la derecha */
+  .qs-foot .tg-btn { margin-left: auto; width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 0; background: #2aabee;
+                     display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background .2s, transform .15s; }
+  .qs-foot .tg-btn:hover { background: #229ed9; transform: scale(1.06); }
+  .qs-foot .tg-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .tg-btn svg { width: 18px; height: 18px; }
+  .tg-btn .tg-plane { fill: #fff; transform: translateX(-1px); }
+  .tg-btn .tg-ok { display: none; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  .tg-btn.sending { opacity: .6; cursor: wait; animation: tgPulse 1s ease-in-out infinite; }
+  .tg-btn.sent { background: var(--up); }
+  .tg-btn.sent .tg-plane { display: none; }
+  .tg-btn.sent .tg-ok { display: block; }
+  .tg-btn.failed { background: var(--down); }
+  @keyframes tgPulse { 50% { transform: scale(.92); } }
+  @media (prefers-reduced-motion: reduce) { .tg-btn.sending { animation: none; } }
   @media (max-width: 520px) { .qs-toggle-txt { display: none; } .qs-toggle { width: 30px; padding: 0; justify-content: center; } .qs-head { flex-wrap: nowrap; } .qs-meta { min-width: 0; } }
   .qs-body { font-size: 14px; line-height: 1.55; }
   #quickSumBody ul { padding-left: 4px; list-style: none; margin: 4px 0 8px; }   /* el resumen ya lleva 🟢🔴🟡 */
@@ -439,7 +455,7 @@
       <div class="qs-foot">
         <button id="regenerate">Generar de nuevo</button>
         <button id="copyReport">Copiar texto</button>
-        <button data-tg="report">📤 Enviar a Telegram</button>
+        <button class="tg-btn" data-tg="report" title="Enviar a Telegram" aria-label="Enviar a Telegram"><svg class="tg-plane" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 4.3 2.9 11.1c-.9.4-.9 1.3 0 1.6l4.4 1.4 1.7 5.3c.2.6.9.8 1.4.4l2.5-2.1 4.6 3.4c.6.4 1.4.1 1.6-.6l3-14.2c.2-.9-.6-1.6-1.5-1.3zM9.6 14.3l-.5 3.3-1.2-3.9 9.9-6.3-8.2 6.9z"/></svg><svg class="tg-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
       </div>
     </div>
     <div class="quick-sum" id="quickSumBox" data-store="quick_summary_min" hidden>
@@ -448,7 +464,7 @@
           <span class="qs-toggle-txt">Ocultar</span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button></div>
       <div class="qs-body report" id="quickSumBody"></div>
-      <div class="qs-foot"><button data-tg="quick">📤 Enviar a Telegram</button></div>
+      <div class="qs-foot"><button class="tg-btn" data-tg="quick" title="Enviar a Telegram" aria-label="Enviar a Telegram"><svg class="tg-plane" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 4.3 2.9 11.1c-.9.4-.9 1.3 0 1.6l4.4 1.4 1.7 5.3c.2.6.9.8 1.4.4l2.5-2.1 4.6 3.4c.6.4 1.4.1 1.6-.6l3-14.2c.2-.9-.6-1.6-1.5-1.3zM9.6 14.3l-.5 3.3-1.2-3.9 9.9-6.3-8.2 6.9z"/></svg><svg class="tg-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>
     </div>
   </section>
 
@@ -2488,8 +2504,7 @@ async function sendToTelegram(kind, btn) {
   const title = kind === 'report' ? `📰 <b>Análisis del día</b> · ${(rep.date || todayText()).replace(/&/g, '&amp;').replace(/</g, '&lt;')} · ${rep.time || ''}`
                                   : `⚡ <b>Resumen rápido</b> · ${rep.time || ''}`;
   const parts = mdToTelegram(rep.text);
-  const txt = btn.textContent;
-  btn.disabled = true; btn.textContent = 'Enviando…';
+  btn.disabled = true; btn.classList.add('sending'); btn.title = 'Enviando…';
   try {
     for (let i = 0; i < parts.length; i++) {
       const head = i === 0 ? title + (parts.length > 1 ? ` (1/${parts.length})` : '') + '\n\n' : `(${i + 1}/${parts.length})\n`;
@@ -2499,12 +2514,13 @@ async function sendToTelegram(kind, btn) {
         await tgCall('sendMessage', token, { chat_id: chat, text: (head + parts[i]).replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'), disable_web_page_preview: 'true' });
       }
     }
-    btn.textContent = 'Enviado ✔';
+    btn.classList.add('sent'); btn.title = 'Enviado ✔';
   } catch (e) {
-    btn.textContent = 'No se ha enviado';
+    btn.classList.add('failed'); btn.title = 'No se ha enviado';
     showToast('No se ha podido enviar a Telegram', e.message.charAt(0).toUpperCase() + e.message.slice(1) + '.', null, 'sell');
   } finally {
-    setTimeout(() => { btn.textContent = txt; btn.disabled = false; }, 2500);
+    btn.classList.remove('sending');
+    setTimeout(() => { btn.classList.remove('sent', 'failed'); btn.title = 'Enviar a Telegram'; btn.disabled = false; }, 2500);
   }
 }
 document.querySelectorAll('[data-tg]').forEach(b => b.addEventListener('click', () => sendToTelegram(b.dataset.tg, b)));
