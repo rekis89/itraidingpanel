@@ -639,11 +639,12 @@
           <label><input type="checkbox" id="tgaHorOn">Solo de <select id="tgaFrom" aria-label="Desde"></select> a
             <select id="tgaTo" aria-label="Hasta"></select> h</label>
         </div>
-        <div class="alert-label">Análisis del día con Gemini</div>
+        <div class="alert-label">Gemini por Telegram, de lunes a viernes</div>
         <div class="alert-assets">
-          <label><input type="checkbox" id="tgaAnaOn">Mandármelo de lunes a viernes a las <select id="tgaAnaH" aria-label="Hora del análisis"></select></label>
+          <label><input type="checkbox" id="tgaAnaOn">Análisis del día a las <select id="tgaAnaH" aria-label="Hora del análisis del día"></select></label>
+          <label><input type="checkbox" id="tgaResOn">Resumen rápido a las <select id="tgaResH" aria-label="Hora del resumen rápido"></select></label>
         </div>
-        <p class="muted alert-note">Lo pide tu ordenador a Gemini con el mismo prompt que el botón del panel y los precios de tu MT5.
+        <p class="muted alert-note">Los pide tu ordenador a Gemini con los mismos prompts que los botones del panel y los precios de tu MT5.
           No depende del horario de arriba. Si el ordenador está apagado a esa hora, llega al encenderlo (hasta 3 horas después).
           Necesita tu clave de Gemini también en el ordenador: ejecuta una vez <b>tools\configurar_gemini.bat</b>.</p>
       </div>
@@ -2297,6 +2298,26 @@ async function generateGemini(force) {
 // ===================== RESUMEN RÁPIDO (Gemini) =====================
 // Cada vez que se pulsa, Gemini escribe un resumen corto del Nasdaq, el oro y el bitcoin con los datos del panel.
 const QS_ASSETS = ['nasdaq', 'gold', 'btc'];
+// El prompt del resumen. El puente MT5 (tools/analisis_diario.py) lo lee de aquí para el resumen de la tarde por Telegram:
+// no lleva ${...}; los {{...}} se rellenan al usarlo.
+const QUICK_PROMPT = `Eres un analista de mercados. Escribe un RESUMEN MUY CORTO (máximo 110 palabras) de cómo está ahora mismo el mercado del Nasdaq 100, el oro (XAU/USD) y el bitcoin, en español, para un trader particular.
+Formato exacto, en Markdown, sin títulos ni introducción ni despedida:
+- 🟢/🔴/🟡 **Nasdaq**: una sola frase con la tendencia y su motivo principal.
+- 🟢/🔴/🟡 **Oro**: una sola frase.
+- 🟢/🔴/🟡 **Bitcoin**: una sola frase.
+**Clave ahora:** una sola frase con lo más importante a vigilar (un evento, un dato o un nivel).
+Pon 🟢 si el sesgo es alcista, 🔴 si es bajista y 🟡 si es mixto. Basa el sesgo sobre todo en los datos de mi panel y usa las noticias como contexto. Si un mercado está cerrado, dilo. No inventes cifras ni noticias: si no sabes algo, no lo menciones. No des consejos de inversión.
+
+Ahora es {{AHORA}} (hora de España).
+
+DATOS DE MI PANEL (indicadores técnicos sobre velas cerradas):
+{{PANEL}}
+
+EVENTOS ECONÓMICOS DE ALTO IMPACTO DE HOY (hora de España):
+{{EVENTOS}}
+
+TITULARES RECIENTES:
+{{TITULARES}}`;
 async function quickSummaryData() {
   const lines = [];
   for (const id of QS_ASSETS) {
@@ -2344,24 +2365,8 @@ async function quickSummary() {
   try {
     const d = await quickSummaryData();
     const now = new Date();
-    const prompt = `Eres un analista de mercados. Escribe un RESUMEN MUY CORTO (máximo 110 palabras) de cómo está ahora mismo el mercado del Nasdaq 100, el oro (XAU/USD) y el bitcoin, en español, para un trader particular.
-Formato exacto, en Markdown, sin títulos ni introducción ni despedida:
-- 🟢/🔴/🟡 **Nasdaq**: una sola frase con la tendencia y su motivo principal.
-- 🟢/🔴/🟡 **Oro**: una sola frase.
-- 🟢/🔴/🟡 **Bitcoin**: una sola frase.
-**Clave ahora:** una sola frase con lo más importante a vigilar (un evento, un dato o un nivel).
-Pon 🟢 si el sesgo es alcista, 🔴 si es bajista y 🟡 si es mixto. Basa el sesgo sobre todo en los datos de mi panel y usa las noticias como contexto. Si un mercado está cerrado, dilo. No inventes cifras ni noticias: si no sabes algo, no lo menciones. No des consejos de inversión.
-
-Ahora es ${now.toLocaleString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' })} (hora de España).
-
-DATOS DE MI PANEL (indicadores técnicos sobre velas cerradas):
-${d.panel}
-
-EVENTOS ECONÓMICOS DE ALTO IMPACTO DE HOY (hora de España):
-${d.events}
-
-TITULARES RECIENTES:
-${d.heads}`;
+    const prompt = QUICK_PROMPT.replace('{{AHORA}}', () => now.toLocaleString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' }))
+      .replace('{{PANEL}}', () => d.panel).replace('{{EVENTOS}}', () => d.events).replace('{{TITULARES}}', () => d.heads);
     let rep;
     try { rep = await callGemini(prompt, true); }                 // con búsqueda de Google
     catch (e) {
@@ -2659,10 +2664,10 @@ $('tgTest').addEventListener('click', async () => {
 
 // ---- Avisos de Telegram del puente MT5 ----
 // La web los guarda en un mensaje fijado del chat con el bot; el puente (tools/mt5_puente.py) lo lee cada 5 min.
-// La última línea es el código que entienden los dos: cfg:1|us=ut,st|xau=ok|tf=15m|not=30|hor=8-22|ana=7
+// La última línea es el código que entienden los dos: cfg:1|us=ut,st|xau=ok|tf=15m|not=30|hor=8-22|ana=7|res=15
 const TGA_TF = { '5m': '5M', '15m': '15M', '1h': '1H', '4h': '4H', '1d': 'D' };
 const TGA_US = { ut: 'UT Bot', st: 'Supertrend' }, TGA_XAU = { ok: 'Las que opera', no: 'Las que descarta' };
-const TGA_DEF = { on: true, us: ['ut', 'st'], xau: ['ok'], tf: ['15m'], news: 30, hor: null, ana: 7 };   // lo mismo que el puente por defecto
+const TGA_DEF = { on: true, us: ['ut', 'st'], xau: ['ok'], tf: ['15m'], news: 30, hor: null, ana: 7, res: 15 };   // lo mismo que el puente por defecto
 function tgaParse(text) {
   const m = /cfg:(\S+)/.exec(text || '');
   if (!m) return null;
@@ -2670,15 +2675,15 @@ function tgaParse(text) {
   const list = (v) => (v || '').split(',').filter(Boolean);
   const h = /^(\d+)-(\d+)$/.exec(kv.hor || '');
   return { on: on === '1', us: list(kv.us), xau: list(kv.xau), tf: list(kv.tf), news: +kv.not || 0, hor: h ? [+h[1], +h[2]] : null,
-           ana: /^\d+$/.test(kv.ana || '') ? +kv.ana : null };
+           ana: /^\d+$/.test(kv.ana || '') ? +kv.ana : null, res: /^\d+$/.test(kv.res || '') ? +kv.res : null };
 }
-const tgaCode = (c) => `cfg:${c.on ? 1 : 0}|us=${c.us.join(',')}|xau=${c.xau.join(',')}|tf=${c.tf.join(',')}|not=${c.news}|hor=${c.hor ? c.hor.join('-') : ''}|ana=${c.ana == null ? '' : c.ana}`;
+const tgaCode = (c) => `cfg:${c.on ? 1 : 0}|us=${c.us.join(',')}|xau=${c.xau.join(',')}|tf=${c.tf.join(',')}|not=${c.news}|hor=${c.hor ? c.hor.join('-') : ''}|ana=${c.ana == null ? '' : c.ana}|res=${c.res == null ? '' : c.res}`;
 function tgaRead() {
   const pick = (id) => [...$(id).querySelectorAll('input:checked')].map(i => i.value);
   return { on: $('tgaOn').checked, us: pick('tgaUs'), xau: pick('tgaXau'), tf: pick('tgaTfs'),
            news: +($('tgaNews').querySelector('input:checked') || {}).value || 0,
            hor: $('tgaHorOn').checked ? [+$('tgaFrom').value, +$('tgaTo').value] : null,
-           ana: $('tgaAnaOn').checked ? +$('tgaAnaH').value : null };
+           ana: $('tgaAnaOn').checked ? +$('tgaAnaH').value : null, res: $('tgaResOn').checked ? +$('tgaResH').value : null };
 }
 function tgaPaint(c) {
   const chips = (obj, sel) => Object.entries(obj).map(([k, n]) => `<label><input type="checkbox" value="${k}" ${sel.includes(k) ? 'checked' : ''}>${n}</label>`).join('');
@@ -2692,8 +2697,10 @@ function tgaPaint(c) {
   $('tgaFrom').innerHTML = hours; $('tgaTo').innerHTML = hours;
   $('tgaHorOn').checked = !!c.hor;
   $('tgaFrom').value = c.hor ? c.hor[0] : 8; $('tgaTo').value = c.hor ? c.hor[1] : 22;
-  $('tgaAnaH').innerHTML = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${h}:00</option>`).join('');
+  const hh = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${h}:00</option>`).join('');
+  $('tgaAnaH').innerHTML = hh; $('tgaResH').innerHTML = hh;
   $('tgaAnaOn').checked = c.ana != null; $('tgaAnaH').value = c.ana != null ? c.ana : 7;
+  $('tgaResOn').checked = c.res != null; $('tgaResH').value = c.res != null ? c.res : 15;
 }
 function tgaMessage(c) {
   const yes = (obj, sel) => Object.entries(obj).map(([k, n]) => `${n} ${sel.includes(k) ? '✅' : '❌'}`).join(' · ');
@@ -2703,6 +2710,7 @@ function tgaMessage(c) {
     `Eventos económicos: ${c.news ? (c.news === 60 ? '1 hora antes' : c.news + ' min antes') : 'sin aviso'}`,
     `Horario: ${c.hor ? `de ${c.hor[0]} a ${c.hor[1]} h` : 'siempre'}`,
     `Análisis del día: ${c.ana != null ? `a las ${c.ana}:00, de lunes a viernes` : 'no'}`,
+    `Resumen rápido: ${c.res != null ? `a las ${c.res}:00, de lunes a viernes` : 'no'}`,
     '', `<i>Cámbialo en Ajustes del panel. No borres ni desfijes este mensaje: de aquí lee tu ordenador lo que te avisa.</i>`,
     `<code>${tgaCode(c)}</code>`].join('\n');
 }
@@ -2726,7 +2734,7 @@ $('tgaOn').addEventListener('change', (e) => $('tgaSet').classList.toggle('on', 
 $('tgaSave').addEventListener('click', async () => {
   const { token, chat } = tgCfg(), c = tgaRead(), btn = $('tgaSave');
   if (!token || !chat) { $('tgaStatus').textContent = 'Primero guarda arriba el token de tu bot y tu número de chat.'; return; }
-  if (c.on && !c.us.length && !c.xau.length && !c.news && c.ana == null) { $('tgaStatus').textContent = 'No has elegido ningún aviso: marca alguno o apaga el interruptor.'; return; }
+  if (c.on && !c.us.length && !c.xau.length && !c.news && c.ana == null && c.res == null) { $('tgaStatus').textContent = 'No has elegido ningún aviso: marca alguno o apaga el interruptor.'; return; }
   if ((c.us.length || c.xau.length) && !c.tf.length) { $('tgaStatus').textContent = 'Elige al menos una temporalidad para las señales.'; return; }
   if (c.hor && c.hor[0] === c.hor[1]) { $('tgaStatus').textContent = 'El horario empieza y acaba a la misma hora.'; return; }
   btn.disabled = true; $('tgaStatus').textContent = 'Guardando…';

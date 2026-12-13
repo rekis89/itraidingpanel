@@ -1,10 +1,10 @@
 """
-Análisis del día con Gemini, para mandarlo por Telegram desde el puente MT5.
+Análisis del día y resumen rápido con Gemini, para mandarlos por Telegram desde el puente MT5.
 
-Usa el mismo prompt que el botón de Gemini del panel (lo lee de index.html, así
-solo hay que cambiarlo en un sitio) y le añade los precios reales de tu MT5
-(US100 y oro) y del bitcoin (Binance). La clave de Gemini se guarda solo en
-este ordenador, en tools/gemini.json (no se sube a GitHub).
+Usan los mismos prompts que los botones de Gemini del panel (DAILY_PROMPT y
+QUICK_PROMPT, que lee de index.html: así solo hay que cambiarlos en un sitio)
+con los precios reales de tu MT5 (US100 y oro) y del bitcoin (Binance). La clave
+de Gemini se guarda solo en este ordenador, en tools/gemini.json (no se sube a GitHub).
 """
 
 import datetime as dt
@@ -14,11 +14,14 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+import senales
+
 AQUI = Path(__file__).resolve().parent
 GEMINI = AQUI / "gemini.json"
 PUBLICADOS = AQUI / "salida" / "publicar"            # las velas que publica el puente
 INDEX_LOCAL = AQUI.parent / "index.html"
 INDEX_WEB = "https://raw.githubusercontent.com/rekis89/itraidingpanel/main/index.html"
+NOTICIAS = "https://raw.githubusercontent.com/rekis89/itraidingpanel/main/data/noticias.json"
 MODELO = "gemini-flash-latest"                          # el mismo que usa el panel
 API = "https://generativelanguage.googleapis.com/v1beta/models"
 
@@ -43,24 +46,43 @@ def _get(url, espera=20):
         return r.read().decode("utf-8")
 
 
-def prompt_del_panel():
-    """El DAILY_PROMPT de index.html: primero el publicado en GitHub; si falla, el de este ordenador."""
+def prompt_del_panel(nombre="DAILY_PROMPT"):
+    """Un prompt de index.html: primero el publicado en GitHub; si falla, el de este ordenador."""
     for leer in (lambda: _get(f"{INDEX_WEB}?t={dt.datetime.now():%Y%m%d%H}"),
                  lambda: INDEX_LOCAL.read_text(encoding="utf-8")):
         try:
-            m = re.search(r"const DAILY_PROMPT = `([\s\S]*?)`;", leer())
+            m = re.search(rf"const {nombre} = `([\s\S]*?)`;", leer())
             if m:
                 return m.group(1)
         except Exception:
             pass
-    raise RuntimeError("no encuentro el prompt del análisis en index.html")
+    raise RuntimeError(f"no encuentro el prompt {nombre} en index.html")
 
 
 def _num(x):
     return f"{x:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
-def datos_mercado():
+def tendencias(d):
+    """Dirección de tus indicadores en cada temporalidad (como en el panel: últimas 300 velas cerradas)."""
+    xau = senales.SISTEMA.get(d["simbolo"]) == "xau"
+    n, mult = (senales.XAU["atr"], senales.XAU["mult"]) if xau else (senales.ST["atr"], senales.ST["mult"])
+    partes = []
+    for tf in ("15m", "1h", "4h", "1d"):
+        velas = d["velas"].get(tf, [])[-senales.VENTANA:]
+        if len(velas) < 50:
+            continue
+        _, h, l, c = senales._columnas(velas)
+        txt = f"{senales.NOMBRE_TF[tf]} {'alcista' if senales.super_trend(h, l, c, n, mult)[-1] > 0 else 'bajista'}"
+        if not xau:
+            ultima = next((s for s in reversed(senales.ut_bot(h, l, c, senales.UT['key'], senales.UT['atr'])) if s), 0)
+            txt += f" (última señal del UT Bot: {'compra' if ultima > 0 else 'venta' if ultima < 0 else 'ninguna'})"
+        partes.append(txt)
+    nombre = "Supertrend_XAU" if xau else "Supertrend"
+    return f"tendencia de mi {nombre}: " + " · ".join(partes) if partes else ""
+
+
+def datos_mercado(con_tendencias=False):
     """Precios reales: US100 y oro de tu MT5 (lo último que publicó el puente) y bitcoin de Binance."""
     lineas = []
     for archivo, nombre in (("us100.json", "US100 (Nasdaq 100, FTMO)"), ("xauusd.json", "Oro (XAU/USD, FTMO)")):
@@ -72,7 +94,8 @@ def datos_mercado():
             # las velas van en hora UTC real; el día de la sesión es el de la hora del servidor de FTMO
             fecha = dt.datetime.fromtimestamp(ayer[0] + d.get("desfase_servidor_h", 0) * 3600, dt.timezone.utc).strftime("%d/%m")
             lineas.append(f"- {nombre}: último precio {_num(cinco[-1][4])}; última sesión diaria cerrada ({fecha}): "
-                          f"cierre {_num(ayer[4])} ({var:+.2f}%), máximo {_num(ayer[2])}, mínimo {_num(ayer[3])}.")
+                          f"cierre {_num(ayer[4])} ({var:+.2f}%), máximo {_num(ayer[2])}, mínimo {_num(ayer[3])}."
+                          + (f" {tendencias(d)}." if con_tendencias and tendencias(d) else ""))
         except Exception as e:
             lineas.append(f"- {nombre}: sin datos ({e})")
     try:
@@ -91,6 +114,30 @@ def montar_prompt(ahora=None):
             f"DATOS REALES (obtenidos ahora mismo, a las {ahora:%H:%M}):\n{datos_mercado()}\n\n"
             "Usa estos datos como referencia de precios. Si no puedes consultar noticias o datos macro actuales, "
             "dilo claramente en esas secciones en lugar de inventarlos. Responde en español y en Markdown.")
+
+
+def titulares():
+    """Los 3 titulares más recientes de cada mercado (los mismos que la sección de noticias del panel)."""
+    try:
+        items = json.loads(_get(f"{NOTICIAS}?t={dt.datetime.now():%Y%m%d%H}")).get("items", [])
+    except Exception:
+        return "- Sin titulares."
+    nombres = {"nasdaq": "Nasdaq", "gold": "Oro", "btc": "Bitcoin"}
+    out = [f"- [{nombres[a]}] {n['title']} ({n.get('source', '')})"
+           for a in nombres for n in [x for x in items if x.get("asset") == a][:3]]
+    return "\n".join(out) or "- Sin titulares."
+
+
+def montar_resumen(eventos, ahora=None):
+    """El prompt del resumen rápido del panel, con los datos de ahora."""
+    ahora = ahora or dt.datetime.now()
+    momento = f"{DIAS[ahora.weekday()]}, {ahora.day} de {MESES[ahora.month - 1]}, {ahora:%H:%M}"
+    rellenos = {"{{AHORA}}": momento, "{{PANEL}}": datos_mercado(con_tendencias=True),
+                "{{EVENTOS}}": eventos or "- Ninguno hoy.", "{{TITULARES}}": titulares()}
+    texto = prompt_del_panel("QUICK_PROMPT")
+    for marca, valor in rellenos.items():
+        texto = texto.replace(marca, valor)
+    return texto
 
 
 class ErrorGemini(RuntimeError):
@@ -128,9 +175,9 @@ def llamar_gemini(clave, prompt, buscar, espera=150):
     return texto, bool(gm.get("webSearchQueries") or gm.get("groundingChunks"))
 
 
-def analisis(clave, ahora=None):
+def analisis(clave, ahora=None, prompt=None):
     """Devuelve (texto en Markdown, si ha usado noticias de Google). Igual que el panel: con búsqueda y, si falla, sin ella."""
-    prompt = montar_prompt(ahora)
+    prompt = prompt or montar_prompt(ahora)
     try:
         return llamar_gemini(clave, prompt, True)
     except ErrorGemini as e:
