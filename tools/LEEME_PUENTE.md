@@ -19,6 +19,8 @@ El puente es un pequeño programa que lee las velas del **US100.cash** y del **X
 | `probar_telegram.bat` | Doble clic: te manda un mensaje de prueba por Telegram. |
 | `configurar_gemini.bat` | Doble clic: guarda tu clave de Gemini para el análisis diario por Telegram (una sola vez). |
 | `probar_analisis.bat` | Doble clic: pide ya el análisis del día a Gemini y te lo manda por Telegram (gasta 1 consulta). |
+| `probar_semanal.bat` | Doble clic: te manda ya el resumen semanal de las señales por Telegram. |
+| `resumen_semanal.py` | Calcula las señales de la semana y cómo habrían salido. |
 | `probar_resumen.bat` | Doble clic: pide ya el resumen rápido a Gemini y te lo manda por Telegram (gasta 1 consulta). |
 | `mt5_puente.py` | El programa en sí. |
 | `senales.py` | Calcula las señales del UT Bot, el Supertrend y el Supertrend_XAU, igual que el panel. |
@@ -132,6 +134,16 @@ Cómo funciona:
 - Con los avisos en pausa no se manda. El horario de los avisos no le afecta.
 - Gasta 1 consulta de Gemini por envío (2 si tiene que repetir sin búsqueda).
 - Se apunta en `salida\analisis_diario.json` y `salida\resumen_rapido.json` si el de hoy ya se mandó, y en `salida\puente.log` cada intento.
+
+## Resumen semanal de las señales
+
+Los sábados, a la hora que elijas (por defecto a las 7:00), el puente te manda por Telegram todas las señales de la semana (de lunes a viernes) en las temporalidades de tus avisos, y cómo habrían salido. Lo activas en ☰ Ajustes → *Resumen semanal de las señales* → *Guardar en Telegram*.
+
+- Repasa la semana vela a vela con las mismas cuentas que los avisos (`senales.py`), así salen las mismas señales que te habrían llegado. Las velas las lee de tu MT5 (si está cerrado, usa las últimas que publicó).
+- El resultado es orientativo: entra al cierre de la vela de cada señal y sale en la siguiente señal contraria del mismo indicador, sin stop, objetivo, comisiones ni spread. US100 en puntos y oro en dólares por onza.
+- En el oro separa las que opera el robot de las que descarta, y te dice cuánto te ahorró (o te hizo perder) el filtro.
+- No gasta consultas de Gemini. Si el ordenador está apagado el sábado, llega al encenderlo (hasta el domingo). Se apunta en `salida\resumen_semanal.json`.
+- Para verlo sin mandarlo: `python tools\mt5_puente.py --ver-semanal`.
 
 ## Aviso si el puente deja de funcionar
 

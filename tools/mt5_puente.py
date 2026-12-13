@@ -32,6 +32,8 @@ Uso:
     python tools/mt5_puente.py --configurar-gemini     guarda tu clave de Gemini para el análisis diario
     python tools/mt5_puente.py --probar-analisis       pide ya el análisis del día y te lo manda (gasta 1 consulta)
     python tools/mt5_puente.py --probar-resumen        pide ya el resumen rápido y te lo manda (gasta 1 consulta)
+    python tools/mt5_puente.py --ver-semanal           muestra el resumen semanal de señales (sin mandarlo)
+    python tools/mt5_puente.py --probar-semanal        te manda ya el resumen semanal de señales
 """
 
 import datetime as dt
@@ -54,6 +56,7 @@ import MetaTrader5 as mt5
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # para encontrar senales.py
 import senales  # noqa: E402
 import analisis_diario as ad  # noqa: E402
+import resumen_semanal as rs  # noqa: E402
 
 # Tu MT5 principal (el de los robots). Si ya está abierto, el puente se
 # engancha a él; no abre otra sesión ni cambia de cuenta.
@@ -95,6 +98,7 @@ TAREAS = {
 ANALISIS_INTENTOS = 3              # si Gemini falla, lo reintenta cada 15 min, hasta 3 veces
 # Vigilancia: aviso por Telegram si MT5 falla (a cualquier hora) o no recibe velas con el mercado abierto (y otro cuando se arregla)
 VIGILANCIA = SALIDA / "vigilancia.json"
+SEMANAL = SALIDA / "resumen_semanal.json"   # si el resumen semanal de esta semana ya se mandó
 VIG_MT5_MIN = 15                   # minutos seguidos sin poder leer MT5 antes de avisar
 VIG_VELAS_MIN = 25                 # minutos sin vela de 5 min nueva, con el mercado abierto, antes de avisar
 ANALISIS_MARGEN_H = 3              # con el ordenador apagado a esa hora, lo manda al encenderlo (hasta 3 h después)
@@ -194,12 +198,16 @@ def conectar():
             raise RuntimeError(f"El símbolo {simbolo} no está disponible en este MT5.")
 
 
-def leer_velas(simbolo, desfase):
-    """Devuelve {tf: [[t_utc, o, h, l, c], ...]} solo con velas ya cerradas."""
+def leer_velas(simbolo, desfase, cuantas=None):
+    """Devuelve {tf: [[t_utc, o, h, l, c], ...]} solo con velas ya cerradas.
+    cuantas: {tf: número de velas} para leer solo esas temporalidades (si no, todas, VELAS de cada una)."""
     ahora_servidor = time.time() + desfase
     datos = {}
     for tf, codigo in TEMPORALIDADES.items():
-        velas = mt5.copy_rates_from_pos(simbolo, codigo, 0, VELAS + 1)
+        if cuantas and tf not in cuantas:
+            continue
+        n = (cuantas or {}).get(tf, VELAS)
+        velas = mt5.copy_rates_from_pos(simbolo, codigo, 0, n + 1)
         if velas is None or len(velas) == 0:
             datos[tf] = []
             continue
@@ -207,7 +215,7 @@ def leer_velas(simbolo, desfase):
         # (con el mercado cerrado, la última ya está completa y se queda)
         if int(velas[-1]["time"]) + DURACION[tf] > ahora_servidor:
             velas = velas[:-1]
-        velas = velas[-VELAS:]
+        velas = velas[-n:]
         datos[tf] = [
             [int(v["time"]) - desfase,
              round(float(v["open"]), 2), round(float(v["high"]), 2),
@@ -318,6 +326,7 @@ def config_telegram():
 #   cfg:1|us=ut,st|xau=ok|tf=15m|not=30|hor=8-22
 #   ...|ana=7|res=15  (horas del análisis del día y del resumen rápido por Telegram; vacío = no)
 #   ...|vig=1  (avisar si el puente o MT5 dejan de funcionar; si no está, sí)
+#   ...|sem=7  (hora del resumen semanal de señales del sábado; vacío o si no está = no)
 # (1/0 = activados o en pausa · señales del US100 y del oro · temporalidades · minutos antes de las noticias (0 = no) · horario)
 _web = {"en": 0, "ajustes": None}
 
@@ -341,7 +350,8 @@ def leer_ajustes_web(texto, cfg):
     return {"activo": activo == "1", "avisos": avisos,
             "noticias": {"minutos": minutos, "divisas": divisas} if minutos else False,
             "horario": [int(hor.group(1)), int(hor.group(2))] if hor else None,
-            "analisis": hora("ana"), "resumen": hora("res"), "vigilar": kv.get("vig") != "0"}
+            "analisis": hora("ana"), "resumen": hora("res"), "vigilar": kv.get("vig") != "0",
+            "semanal": hora("sem")}
 
 
 def ajustes_web(cfg):
@@ -370,6 +380,7 @@ def describir(a):
     partes.append(f"análisis del día a las {a['analisis']}:00" if a.get("analisis") is not None else "sin análisis del día")
     partes.append(f"resumen rápido a las {a['resumen']}:00" if a.get("resumen") is not None else "sin resumen rápido")
     partes.append("con aviso si el puente falla" if a.get("vigilar", True) else "sin aviso si el puente falla")
+    partes.append(f"resumen semanal el sábado a las {a['semanal']}:00" if a.get("semanal") is not None else "sin resumen semanal")
     return ", ".join(partes)
 
 
@@ -613,6 +624,69 @@ def vigilar(problema, detalle=""):
     VIGILANCIA.write_text(json.dumps(est), encoding="utf-8")
 
 
+# ---- resumen semanal de las señales
+
+def velas_semana(temporalidades):
+    """Velas de toda la semana (más 300 de margen) de MT5. Si MT5 no está, las que publicó el puente la última vez."""
+    cuantas = {tf: rs.velas_necesarias(tf) for tf in set(temporalidades) | {"4h"}}
+    try:
+        conectar()
+        try:
+            horas = desfase_servidor_horas()
+            return {s: {"velas": leer_velas(s, horas * 3600, cuantas), "desfase_servidor_h": horas} for s in SIMBOLOS}
+        finally:
+            mt5.shutdown()
+    except Exception as e:
+        log(f"Resumen semanal: sin MT5 ({e}); uso las últimas velas publicadas.")
+        return {s: json.loads((PUB / archivo).read_text(encoding="utf-8")) for s, archivo in SIMBOLOS.items()}
+
+
+def temporalidades_semanal(cfg):
+    """Las temporalidades de tus avisos de señales (si no tienes ninguna, 15M)."""
+    avisos = cfg.get("avisos")
+    if avisos is None:
+        avisos = AVISOS_POR_DEFECTO
+    tfs = {tf for v in avisos.values() for tf in v.get("temporalidades", [])}
+    return [tf for tf in senales.DURACION if tf in tfs] or ["15m"]
+
+
+def resumen_semanal(prueba=False, ver=False):
+    cfg = config_telegram() or {}
+    tfs = temporalidades_semanal(cfg)
+    titulo, partes = rs.informe(velas_semana(tfs), tfs)
+    if ver:
+        print(ad.sin_formato(titulo + "\n\n" + "\n".join(partes)))
+        return
+    if not cfg:
+        raise SystemExit("Telegram aún no está configurado: ejecuta configurar_telegram.bat.")
+    mandar_partes(cfg, titulo, partes)
+    log("Resumen semanal enviado por Telegram" + (" (prueba)" if prueba else "") + ".")
+
+
+def quizas_semanal():
+    """Los sábados desde la hora elegida (o el domingo, si el ordenador estaba apagado), una vez por semana."""
+    cfg = config_telegram()
+    if not cfg or cfg.get("activo") is False or cfg.get("semanal") is None:
+        return
+    ahora = dt.datetime.now()
+    if not ((ahora.weekday() == 5 and ahora.hour >= cfg["semanal"]) or ahora.weekday() == 6):
+        return
+    semana = rs.semana_cerrada(ahora)[1].isoformat()
+    try:
+        estado = json.loads(SEMANAL.read_text(encoding="utf-8"))
+    except Exception:
+        estado = {}
+    if estado.get("semana") != semana:
+        estado = {"semana": semana, "intentos": 0, "ultimo": 0, "enviado": False}
+    if estado["enviado"] or estado["intentos"] >= ANALISIS_INTENTOS or time.time() - estado["ultimo"] < 15 * 60:
+        return
+    estado.update(intentos=estado["intentos"] + 1, ultimo=time.time())
+    SEMANAL.write_text(json.dumps(estado), encoding="utf-8")
+    resumen_semanal()
+    estado["enviado"] = True
+    SEMANAL.write_text(json.dumps(estado), encoding="utf-8")
+
+
 # ---- análisis del día con Gemini
 
 def mandar_partes(cfg, titulo, partes):
@@ -839,6 +913,10 @@ def bucle():
         except Exception as e:
             log(f"Análisis del día: {e}")
         try:
+            quizas_semanal()           # el sábado: resumen de las señales de la semana (unos segundos)
+        except Exception as e:
+            log(f"Resumen semanal: {e}")
+        try:
             datos = generar()
             h = huella(datos)
             try:
@@ -897,6 +975,11 @@ def main():
         analisis_diario(prueba="--probar-analisis" in sys.argv)
         if "--probar-analisis" in sys.argv:
             print("Análisis enviado ✔  Míralo en Telegram.")
+        return
+    if "--ver-semanal" in sys.argv or "--probar-semanal" in sys.argv:
+        resumen_semanal(prueba=True, ver="--ver-semanal" in sys.argv)
+        if "--probar-semanal" in sys.argv:
+            print("Resumen semanal enviado ✔  Míralo en Telegram.")
         return
     if "--resumen-rapido" in sys.argv or "--probar-resumen" in sys.argv:
         analisis_diario(prueba="--probar-resumen" in sys.argv, tarea="resumen")
