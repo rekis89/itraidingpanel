@@ -439,6 +439,7 @@
       <div class="qs-foot">
         <button id="regenerate">Generar de nuevo</button>
         <button id="copyReport">Copiar texto</button>
+        <button data-tg="report">📤 Enviar a Telegram</button>
       </div>
     </div>
     <div class="quick-sum" id="quickSumBox" data-store="quick_summary_min" hidden>
@@ -447,6 +448,7 @@
           <span class="qs-toggle-txt">Ocultar</span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button></div>
       <div class="qs-body report" id="quickSumBody"></div>
+      <div class="qs-foot"><button data-tg="quick">📤 Enviar a Telegram</button></div>
     </div>
   </section>
 
@@ -527,6 +529,18 @@
       <input id="geminiKey" type="password" placeholder="Pega aquí tu clave de Gemini" autocomplete="off">
       <button id="saveGeminiKey" class="primary">Guardar</button>
       <span class="muted" id="geminiKeyStatus"></span>
+    </div>
+    <p class="muted" style="margin-top:16px">Para enviarte a Telegram el análisis del día y el resumen rápido: el token de tu bot
+      (el mismo que te dio @BotFather) y tu número de chat. Se guardan solo en este navegador.</p>
+    <div class="settings">
+      <input id="tgToken" type="password" placeholder="Token de tu bot de Telegram" autocomplete="off">
+      <input id="tgChat" type="text" inputmode="numeric" placeholder="Número de chat" autocomplete="off" style="max-width:160px">
+      <button id="tgFind" title="Escribe «hola» a tu bot en Telegram y pulsa aquí">Buscar mi chat</button>
+    </div>
+    <div class="settings">
+      <button id="tgSave" class="primary">Guardar</button>
+      <button id="tgTest">Probar</button>
+      <span class="muted" id="tgStatus"></span>
     </div>
     <div class="bridge" id="bridgeBox" aria-live="polite">
       <div class="bridge-head"><span aria-hidden="true">ℹ️</span><b>Puente MT5 · sincronización</b>
@@ -2423,6 +2437,104 @@ document.querySelectorAll('[data-ema]').forEach(cb => cb.addEventListener('chang
   if (bigChart) bigChart.emas[cb.dataset.ema].applyOptions({ visible: cb.checked });
 }));
 $('showLevels').addEventListener('change', (e) => { if (bigChart) setLevelsVisible(bigChart, e.target.checked); });
+// ---- Enviar el análisis y el resumen de Gemini a Telegram ----
+// Se manda como formulario normal: con JSON, Telegram no deja que una web lo llame.
+const tgCfg = () => ({ token: store.get('tg_token') || '', chat: store.get('tg_chat') || '' });
+async function tgCall(method, token, params) {
+  let r;
+  try { r = await fetch(`https://api.telegram.org/bot${token}/${method}`, { method: 'POST', body: new URLSearchParams(params || {}) }); }
+  catch (e) { throw new Error('no se ha podido conectar con Telegram'); }
+  const d = await r.json().catch(() => ({}));
+  if (!d.ok) throw new Error(d.error_code === 401 ? 'el token no es válido' : d.error_code === 400 && /chat not found/i.test(d.description || '')
+    ? 'no encuentro ese chat (escribe «hola» a tu bot y pulsa «Buscar mi chat»)' : (d.description || 'error ' + r.status));
+  return d.result;
+}
+// Markdown de Gemini -> texto con formato de Telegram (negritas, cursivas y viñetas), en trozos de menos de 4096 caracteres
+function mdToTelegram(md) {
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*(?!\s)([^*]+?)\*(?=[\s).,;:!?]|$)/g, '$1<i>$2</i>');
+  const out = [];
+  let firstRow = true;
+  for (const raw of md.replace(/\r/g, '').split('\n')) {
+    const line = raw.trimEnd();
+    let m;
+    if (/^\s*\|.*\|\s*$/.test(line)) {
+      if (/^\s*\|?\s*:?-{2,}/.test(line)) continue;
+      const cells = line.trim().replace(/^\||\|$/g, '').split('|').map(c => inline(c.trim()));
+      out.push(firstRow ? '<b>' + cells.join(' · ') + '</b>' : '• ' + cells.join(' · '));
+      firstRow = false; continue;
+    }
+    firstRow = true;
+    if ((m = line.match(/^#{1,4}\s+(.*)/))) { if (out.length && out[out.length - 1] !== '') out.push(''); out.push('<b>' + inline(m[1]) + '</b>'); continue; }
+    if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) { out.push('———'); continue; }
+    if ((m = line.match(/^(\s*)[-*•]\s+(.*)/))) { out.push(m[1] + '• ' + inline(m[2])); continue; }
+    out.push(inline(line));
+  }
+  const parts = [];
+  let cur = '';
+  for (const l of out.join('\n').replace(/\n{3,}/g, '\n\n').split('\n')) {
+    if (cur && cur.length + l.length + 1 > 3800) { parts.push(cur); cur = ''; }
+    cur += (cur ? '\n' : '') + l;
+  }
+  if (cur.trim()) parts.push(cur);
+  return parts;
+}
+async function sendToTelegram(kind, btn) {
+  const { token, chat } = tgCfg();
+  if (!token || !chat) { openSettings('tgToken'); $('tgStatus').textContent = 'Pon aquí el token de tu bot y tu número de chat.'; return; }
+  const rep = kind === 'report' ? (lastReport || JSON.parse(store.get('gemini_report') || 'null'))
+                                : JSON.parse(store.get('quick_summary') || 'null');
+  if (!rep || !rep.text) return;
+  const title = kind === 'report' ? `📰 <b>Análisis del día</b> · ${(rep.date || todayText()).replace(/&/g, '&amp;').replace(/</g, '&lt;')} · ${rep.time || ''}`
+                                  : `⚡ <b>Resumen rápido</b> · ${rep.time || ''}`;
+  const parts = mdToTelegram(rep.text);
+  const txt = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Enviando…';
+  try {
+    for (let i = 0; i < parts.length; i++) {
+      const head = i === 0 ? title + (parts.length > 1 ? ` (1/${parts.length})` : '') + '\n\n' : `(${i + 1}/${parts.length})\n`;
+      try { await tgCall('sendMessage', token, { chat_id: chat, text: head + parts[i], parse_mode: 'HTML', disable_web_page_preview: 'true' }); }
+      catch (e) {   // si Telegram no entiende el formato, lo manda como texto normal
+        if (!/parse|entit/i.test(e.message)) throw e;
+        await tgCall('sendMessage', token, { chat_id: chat, text: (head + parts[i]).replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'), disable_web_page_preview: 'true' });
+      }
+    }
+    btn.textContent = 'Enviado ✔';
+  } catch (e) {
+    btn.textContent = 'No se ha enviado';
+    showToast('No se ha podido enviar a Telegram', e.message.charAt(0).toUpperCase() + e.message.slice(1) + '.', null, 'sell');
+  } finally {
+    setTimeout(() => { btn.textContent = txt; btn.disabled = false; }, 2500);
+  }
+}
+document.querySelectorAll('[data-tg]').forEach(b => b.addEventListener('click', () => sendToTelegram(b.dataset.tg, b)));
+$('tgToken').value = store.get('tg_token') || '';
+$('tgChat').value = store.get('tg_chat') || '';
+$('tgSave').addEventListener('click', () => {
+  const t = $('tgToken').value.trim(), c = $('tgChat').value.trim();
+  if (t) store.set('tg_token', t); else store.del('tg_token');
+  if (c) store.set('tg_chat', c); else store.del('tg_chat');
+  $('tgStatus').textContent = t && c ? 'Guardado ✔' : t || c ? 'Guardado, pero faltan el token o el chat.' : 'Borrado';
+});
+$('tgFind').addEventListener('click', async () => {
+  const t = $('tgToken').value.trim();
+  if (!t) { $('tgStatus').textContent = 'Pega primero el token de tu bot.'; return; }
+  $('tgStatus').textContent = 'Buscando…';
+  try {
+    const ups = await tgCall('getUpdates', t, { allowed_updates: '["message"]' });
+    const m = ups.map(u => u.message).filter(x => x && x.chat && x.chat.type === 'private').pop();
+    if (!m) { $('tgStatus').textContent = 'No encuentro ningún mensaje: escribe «hola» a tu bot en Telegram y vuelve a pulsar.'; return; }
+    $('tgChat').value = m.chat.id;
+    $('tgStatus').textContent = `Encontrado el chat de ${m.chat.first_name || 'tu cuenta'} ✔ Pulsa Guardar.`;
+  } catch (e) { $('tgStatus').textContent = 'No se ha podido: ' + e.message + '.'; }
+});
+$('tgTest').addEventListener('click', async () => {
+  const t = $('tgToken').value.trim(), c = $('tgChat').value.trim();
+  if (!t || !c) { $('tgStatus').textContent = 'Faltan el token o el número de chat.'; return; }
+  try { await tgCall('sendMessage', t, { chat_id: c, text: '✅ iTraidingPanel: desde aquí te llegarán el análisis del día y el resumen rápido.' }); $('tgStatus').textContent = 'Mensaje de prueba enviado ✔'; }
+  catch (e) { $('tgStatus').textContent = 'No se ha podido: ' + e.message + '.'; }
+});
+
 $('copyReport').addEventListener('click', async () => {
   const rep = lastReport || JSON.parse(store.get('gemini_report') || 'null');
   if (rep) { try { await navigator.clipboard.writeText(rep.text); $('copyReport').textContent = 'Copiado ✔'; } catch (e) { /* sin permiso */ } }
