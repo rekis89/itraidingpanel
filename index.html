@@ -694,6 +694,10 @@
         </div>
         <p class="muted alert-note">Lo mira tu ordenador cada 30 segundos: qué robot la abrió, a qué precio y con qué stop, y al cerrarla
           cuánto ganaste o perdiste y por qué se cerró. Respeta el horario de abajo. Con <b>/posiciones</b> las ves cuando quieras.</p>
+        <div class="alert-label">Avisos de tus MetaTrader al móvil</div>
+        <div class="alert-assets" id="tgaMt5"></div>
+        <p class="muted alert-note">Los mismos que tus indicadores y robots te mandan al móvil, también por Telegram (de las dos cuentas).
+          Elige cuáles. «Entradas y resultados» viene apagado porque ya te llegan con «Tus operaciones». Respeta el horario de abajo.</p>
         <div class="alert-label">Horario</div>
         <div class="alert-assets">
           <label><input type="checkbox" id="tgaHorOn">Solo de <select id="tgaFrom" aria-label="Desde"></select> a
@@ -2729,10 +2733,13 @@ $('tgTest').addEventListener('click', async () => {
 
 // ---- Avisos de Telegram del puente MT5 ----
 // La web los guarda en un mensaje fijado del chat con el bot; el puente (tools/mt5_puente.py) lo lee cada 5 min.
-// La última línea es el código que entienden los dos: cfg:1|us=ut,st|xau=ok|tf=15m|not=30|hor=8-22|ana=7|res=15|vig=1|sem=7|pos=1
+// La última línea es el código que entienden los dos: cfg:1|us=ut,st|xau=ok|tf=15m|not=30|hor=8-22|ana=7|res=15|vig=1|sem=7|pos=1|mt5=sqz,vel,...
 const TGA_TF = { '5m': '5M', '15m': '15M', '1h': '1H', '4h': '4H', '1d': 'D' };
 const TGA_US = { ut: 'UT Bot', st: 'Supertrend' }, TGA_XAU = { ok: 'Las que opera', no: 'Las que descarta' };
-const TGA_DEF = { on: true, us: ['ut', 'st'], xau: ['ok'], tf: ['15m'], news: 30, hor: null, ana: 7, res: 15, vig: true, sem: 7, pos: true };   // lo mismo que el puente por defecto
+const TGA_MT5 = { sqz: 'Squeeze', vel: 'Lector de velas', sen: 'Señales de los robots', ges: 'Gestión (break even, trailing, stops)',
+                  res: 'Entradas y resultados', vig: 'Vigilante', otr: 'Otros' };   // como GRUPOS en tools/avisos_mt5.py
+const TGA_DEF = { on: true, us: ['ut', 'st'], xau: ['ok'], tf: ['15m'], news: 30, hor: null, ana: 7, res: 15, vig: true, sem: 7, pos: true,
+                  mt5: ['sqz', 'vel', 'sen', 'ges', 'vig', 'otr'] };   // lo mismo que el puente por defecto
 function tgaParse(text) {
   const m = /cfg:(\S+)/.exec(text || '');
   if (!m) return null;
@@ -2740,16 +2747,17 @@ function tgaParse(text) {
   const list = (v) => (v || '').split(',').filter(Boolean);
   const h = /^(\d+)-(\d+)$/.exec(kv.hor || '');
   return { on: on === '1', us: list(kv.us), xau: list(kv.xau), tf: list(kv.tf), news: +kv.not || 0, hor: h ? [+h[1], +h[2]] : null,
-           ana: /^\d+$/.test(kv.ana || '') ? +kv.ana : null, res: /^\d+$/.test(kv.res || '') ? +kv.res : null, vig: kv.vig !== '0', sem: /^\d+$/.test(kv.sem || '') ? +kv.sem : null, pos: kv.pos !== '0' };
+           ana: /^\d+$/.test(kv.ana || '') ? +kv.ana : null, res: /^\d+$/.test(kv.res || '') ? +kv.res : null, vig: kv.vig !== '0', sem: /^\d+$/.test(kv.sem || '') ? +kv.sem : null, pos: kv.pos !== '0',
+           mt5: kv.mt5 === undefined ? TGA_DEF.mt5.slice() : list(kv.mt5).filter(g => g in TGA_MT5) };
 }
-const tgaCode = (c) => `cfg:${c.on ? 1 : 0}|us=${c.us.join(',')}|xau=${c.xau.join(',')}|tf=${c.tf.join(',')}|not=${c.news}|hor=${c.hor ? c.hor.join('-') : ''}|ana=${c.ana == null ? '' : c.ana}|res=${c.res == null ? '' : c.res}|vig=${c.vig ? 1 : 0}|sem=${c.sem == null ? '' : c.sem}|pos=${c.pos ? 1 : 0}`;
+const tgaCode = (c) => `cfg:${c.on ? 1 : 0}|us=${c.us.join(',')}|xau=${c.xau.join(',')}|tf=${c.tf.join(',')}|not=${c.news}|hor=${c.hor ? c.hor.join('-') : ''}|ana=${c.ana == null ? '' : c.ana}|res=${c.res == null ? '' : c.res}|vig=${c.vig ? 1 : 0}|sem=${c.sem == null ? '' : c.sem}|pos=${c.pos ? 1 : 0}|mt5=${c.mt5.join(',')}`;
 function tgaRead() {
   const pick = (id) => [...$(id).querySelectorAll('input:checked')].map(i => i.value);
   return { on: $('tgaOn').checked, us: pick('tgaUs'), xau: pick('tgaXau'), tf: pick('tgaTfs'),
            news: +($('tgaNews').querySelector('input:checked') || {}).value || 0,
            hor: $('tgaHorOn').checked ? [+$('tgaFrom').value, +$('tgaTo').value] : null,
            ana: $('tgaAnaOn').checked ? +$('tgaAnaH').value : null, res: $('tgaResOn').checked ? +$('tgaResH').value : null, vig: $('tgaVig').checked,
-           sem: $('tgaSemOn').checked ? +$('tgaSemH').value : null, pos: $('tgaPos').checked };
+           sem: $('tgaSemOn').checked ? +$('tgaSemH').value : null, pos: $('tgaPos').checked, mt5: pick('tgaMt5') };
 }
 function tgaPaint(c) {
   const chips = (obj, sel) => Object.entries(obj).map(([k, n]) => `<label><input type="checkbox" value="${k}" ${sel.includes(k) ? 'checked' : ''}>${n}</label>`).join('');
@@ -2757,6 +2765,7 @@ function tgaPaint(c) {
   $('tgaUs').innerHTML = chips(TGA_US, c.us);
   $('tgaXau').innerHTML = chips(TGA_XAU, c.xau);
   $('tgaTfs').innerHTML = chips(TGA_TF, c.tf);
+  $('tgaMt5').innerHTML = chips(TGA_MT5, c.mt5);
   $('tgaNews').innerHTML = [[0, 'No avisar'], [15, '15 min antes'], [30, '30 min antes'], [60, '1 hora antes']]
     .map(([v, n]) => `<label><input type="radio" name="tgaNews" value="${v}" ${c.news === v ? 'checked' : ''}>${n}</label>`).join('');
   const hours = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${h}</option>`).join('');
@@ -2779,6 +2788,7 @@ function tgaMessage(c) {
     `Resumen semanal de señales: ${c.sem != null ? `los sábados a las ${c.sem}:00` : 'no'}`,
     `Si el puente deja de funcionar: ${c.vig ? 'avisar ✅' : 'no avisar ❌'}`,
     `Al abrir y cerrar tus operaciones: ${c.pos ? 'avisar ✅' : 'no avisar ❌'}`,
+    `Avisos de tus MT5: ${yes(TGA_MT5, c.mt5)}`,
     `Horario: ${c.hor ? `de ${c.hor[0]} a ${c.hor[1]} h` : 'siempre'}`,
     `Análisis del día: ${c.ana != null ? `a las ${c.ana}:00, de lunes a viernes` : 'no'}`,
     `Resumen rápido: ${c.res != null ? `a las ${c.res}:00, de lunes a viernes` : 'no'}`,
@@ -2805,7 +2815,7 @@ $('tgaOn').addEventListener('change', (e) => $('tgaSet').classList.toggle('on', 
 $('tgaSave').addEventListener('click', async () => {
   const { token, chat } = tgCfg(), c = tgaRead(), btn = $('tgaSave');
   if (!token || !chat) { $('tgaStatus').textContent = 'Primero guarda arriba el token de tu bot y tu número de chat.'; return; }
-  if (c.on && !c.us.length && !c.xau.length && !c.news && c.ana == null && c.res == null && !c.vig && c.sem == null && !c.pos) { $('tgaStatus').textContent = 'No has elegido ningún aviso: marca alguno o apaga el interruptor.'; return; }
+  if (c.on && !c.us.length && !c.xau.length && !c.news && c.ana == null && c.res == null && !c.vig && c.sem == null && !c.pos && !c.mt5.length) { $('tgaStatus').textContent = 'No has elegido ningún aviso: marca alguno o apaga el interruptor.'; return; }
   if ((c.us.length || c.xau.length) && !c.tf.length) { $('tgaStatus').textContent = 'Elige al menos una temporalidad para las señales.'; return; }
   if (c.hor && c.hor[0] === c.hor[1]) { $('tgaStatus').textContent = 'El horario empieza y acaba a la misma hora.'; return; }
   btn.disabled = true; $('tgaStatus').textContent = 'Guardando…';

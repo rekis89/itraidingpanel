@@ -67,6 +67,7 @@ import analisis_diario as ad  # noqa: E402
 import resumen_semanal as rs  # noqa: E402
 import bot_telegram as bot  # noqa: E402
 import posiciones as pos  # noqa: E402
+import avisos_mt5  # noqa: E402
 
 # Tu MT5 principal (el de los robots). Si ya está abierto, el puente se
 # engancha a él; no abre otra sesión ni cambia de cuenta.
@@ -359,6 +360,7 @@ def config_telegram():
 #   ...|vig=1  (avisar si el puente o MT5 dejan de funcionar; si no está, sí)
 #   ...|sem=7  (hora del resumen semanal de señales del sábado; vacío o si no está = no)
 #   ...|pos=1  (avisar cuando se abre o se cierra una operación de tu cuenta; si no está, sí)
+#   ...|mt5=sqz,vel,sen,ges,vig,otr  (qué avisos de tus MT5 al móvil reenviar, ver avisos_mt5.py; si no está, los de por defecto)
 # (1/0 = activados o en pausa · señales del US100 y del oro · temporalidades · minutos antes de las noticias (0 = no) · horario)
 _web = {"en": 0, "ajustes": None}
 
@@ -383,7 +385,8 @@ def leer_ajustes_web(texto, cfg):
             "noticias": {"minutos": minutos, "divisas": divisas} if minutos else False,
             "horario": [int(hor.group(1)), int(hor.group(2))] if hor else None,
             "analisis": hora("ana"), "resumen": hora("res"), "vigilar": kv.get("vig") != "0",
-            "semanal": hora("sem"), "posiciones": kv.get("pos") != "0"}
+            "semanal": hora("sem"), "posiciones": kv.get("pos") != "0",
+            "avisos_mt5": [g for g in lista("mt5") if g in avisos_mt5.GRUPOS] if "mt5" in kv else None}
 
 
 def ajustes_web(cfg):
@@ -414,6 +417,8 @@ def describir(a):
     partes.append("con aviso si el puente falla" if a.get("vigilar", True) else "sin aviso si el puente falla")
     partes.append(f"resumen semanal el sábado a las {a['semanal']}:00" if a.get("semanal") is not None else "sin resumen semanal")
     partes.append("con avisos de tus operaciones" if a.get("posiciones", True) else "sin avisos de tus operaciones")
+    g = grupos_mt5(a)
+    partes.append(f"avisos de tus MT5: {'+'.join(g)}" if g else "sin avisos de tus MT5")
     return ", ".join(partes)
 
 
@@ -800,6 +805,58 @@ def revisar_posiciones(estado):
                 log(f"Posiciones (publicar): {e}")
 
 
+# ---- avisos que tus MT5 mandan al móvil (Squeeze, lector de velas, robots...), también a Telegram
+AVISOS_MT5 = SALIDA / "avisos_mt5.json"
+
+
+def grupos_mt5(cfg):
+    g = cfg.get("avisos_mt5")
+    return avisos_mt5.POR_DEFECTO if g is None else g
+
+
+def revisar_avisos_mt5(carpetas):
+    """Una mirada a los registros de tus MT5: reenvía a Telegram los avisos nuevos de los tipos que elegiste."""
+    try:
+        estado = json.loads(AVISOS_MT5.read_text(encoding="utf-8"))
+    except Exception:
+        estado = {}
+    nuevos = []
+    for c in CUENTAS:
+        if c["id"] not in carpetas:
+            carpetas[c["id"]] = avisos_mt5.carpeta_datos(c["terminal"])
+        if carpetas[c["id"]]:
+            nuevos += [(c, *a) for a in avisos_mt5.nuevos(estado, c, carpetas[c["id"]])]
+    AVISOS_MT5.write_text(json.dumps(estado), encoding="utf-8")
+    if not nuevos:
+        return
+    cfg = config_telegram()
+    if not cfg:
+        return
+    elegidos = grupos_mt5(cfg)
+    nuevos = [n for n in nuevos if n[1] in elegidos]
+    if not nuevos:
+        return
+    if en_silencio(cfg):
+        log(f"{len(nuevos)} aviso(s) de tus MT5 sin mandar (en pausa o fuera de horario).")
+        return
+    for c, _, texto, hora in nuevos:
+        try:
+            enviar(cfg, avisos_mt5.formato(texto, c, hora), html=True)
+            log(f"Aviso de MT5 reenviado ({c['nombre']}): {texto[:70]}")
+        except Exception as e:
+            log(f"Telegram (avisos de MT5): {e}")
+
+
+def vigilar_avisos_mt5():
+    carpetas = {}
+    while True:
+        try:
+            revisar_avisos_mt5(carpetas)
+        except Exception as e:
+            log(f"Avisos de MT5: {e}")
+        time.sleep(10)
+
+
 def vigilar_posiciones():
     """Hilo aparte: mira tus posiciones cada 30 s."""
     estado = {}
@@ -1107,6 +1164,7 @@ def bucle():
     log("Puente MT5 iniciado.")
     bot.arrancar(sys.modules[__name__])   # órdenes del bot de Telegram (/estado, /precio...), en otro hilo
     threading.Thread(target=vigilar_posiciones, name="posiciones", daemon=True).start()
+    threading.Thread(target=vigilar_avisos_mt5, name="avisos_mt5", daemon=True).start()
     ultima_huella, ultima_pub, fallos = None, 0, 0
     while True:
         guardia = vigilante(180)

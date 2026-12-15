@@ -23,6 +23,7 @@ El puente es un pequeño programa que lee las velas del **US100.cash** y del **X
 | `bot_telegram.py` | Las órdenes del bot (/estado, /precio, /pausa...): el puente las contesta desde otro hilo. |
 | `resumen_semanal.py` | Calcula las señales de la semana y cómo habrían salido. |
 | `configurar_posiciones.bat` | Doble clic: elige la contraseña para ver tus posiciones en el panel (cifradas). Instala el paquete de cifrado si falta. Repítelo para cambiarla. |
+| `avisos_mt5.py` | Lee los avisos que tus MT5 mandan al móvil (Squeeze, lector de velas, robots...) para reenviarlos a Telegram. |
 | `posiciones.py` | Lee tus posiciones de MT5, prepara los avisos al abrir y cerrar, y las cifra para el panel. |
 | `probar_resumen.bat` | Doble clic: pide ya el resumen rápido a Gemini y te lo manda por Telegram (gasta 1 consulta). |
 | `mt5_puente.py` | El programa en sí. |
@@ -209,6 +210,27 @@ Están en la lista `CUENTAS` de `mt5_puente.py` (para añadir otra, copia una l�
 3. En el panel sale la tarjeta **💼 Mis posiciones**, con un bloque por cuenta (flotante, equidad, balance, cerradas hoy y cada operación). La primera vez, en cada navegador (ordenador, móvil...), te pide la contraseña; se descifra en el propio navegador y guarda la clave (nunca la contraseña). **🔒 Bloquear** la borra de ese navegador.
 
 Si olvidas la contraseña, vuelve a ejecutar `configurar_posiciones.bat` con otra: el panel te pedirá la nueva. Para verlas en la consola: `python tools\mt5_puente.py --ver-posiciones`.
+
+## Los avisos de tus MetaTrader, también por Telegram
+
+Tus indicadores y robots (el **Squeeze SQZ+ADX**, los lectores de velas, los robots, el Gestor, el Vigilante...) te mandan avisos al móvil con las notificaciones de MetaTrader. El puente te los reenvía también por Telegram, de las dos cuentas.
+
+- **Cómo:** MetaTrader apunta en su registro (`Logs\AAAAMMDD.log` de su carpeta de datos) cada aviso que manda al móvil. El puente lo lee cada 10 segundos. **Solo lee**: no toca indicadores ni robots, y al móvil te siguen llegando igual (si solo los quieres en Telegram, quita «Enviar notificación al móvil» en cada indicador o robot).
+- **Llegan un minuto después** que al móvil, más o menos: MetaTrader escribe su registro con unos 50 segundos de retraso.
+- **Tú eliges cuáles**, en ☰ Ajustes del panel → *Avisos de tus MetaTrader al móvil*:
+
+| Tipo | Ejemplos | Por defecto |
+|---|---|---|
+| Squeeze | «SQZ+ADX US100.cash M15 · Squeeze cruza a POSITIVO» | ✅ |
+| Lector de velas | «🕯 Oro Lector · Peonza (bajista)» | ✅ |
+| Señales de los robots | «🟢 SEÑAL DE COMPRA», «Supertrend BUY», «⏸ SEÑAL NO OPERADA» | ✅ |
+| Gestión | «🛡 BREAK EVEN», «🚀 TRAILING activado», «🛡 STOP COLOCADO», «🛡 GUARDIÁN FTMO» | ✅ |
+| Entradas y resultados | «🟢 COMPRA US100 · IK Bot», «✅ GANADA», «❌ PERDIDA» | ❌ (ya te llegan con *Tus operaciones*) |
+| Vigilante | «VIGILANTE OK», «VIGILANTE AVISO» | ✅ |
+| Otros | Mensajes de prueba, fin de una optimización... | ✅ |
+
+- Respetan la pausa y el horario de los avisos. Lo que se apuntó hace más de 20 minutos (por ejemplo, con el ordenador apagado) no se manda.
+- Si un MetaTrader está cerrado, no hay nada que leer; el puente no lo abre.
 
 ## Añadir otro símbolo de MT5
 
