@@ -356,6 +356,8 @@
   ul.checks { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
   ul.checks li { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: baseline; }
   ul.checks b { font-weight: 600; }
+  .sqz-dot { width: 11px; height: 11px; border-radius: 3px; align-self: center; box-shadow: 0 0 0 1px rgba(255,255,255,.18); }
+  .info-tag { font-size: 11px; }
   .val { color: var(--muted); font-variant-numeric: tabular-nums; }
   .tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--accent);
          border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); border-radius: 4px; padding: 0 4px; margin-left: 4px; }
@@ -1113,6 +1115,76 @@ function superTrend(cd, n, mult) {
            lineArr, trendArr };   // valores vela a vela (para el gráfico)
 }
 
+// ===================== SQUEEZE + ADX (tu indicador SQZ_ADX_TTM_Avisos de MT5) =====================
+// Mismo cálculo: Squeeze Momentum de LazyBear (20, 2, 20, 20), ADX 14/14 con nivel clave 20 y la compresión
+// (Bollinger dentro de Keltner). Colores: 0 verde claro, 1 verde oscuro, 2 rojo claro, 3 rojo oscuro.
+const SQZ = { bb: 20, mult: 2, kc: 20, mom: 20, adx: 14, di: 14, key: 20 };   // nivel clave 20, como en tu gráfico de MT5
+const SQZ_COLOR = ['verde claro', 'verde oscuro', 'rojo claro', 'rojo oscuro'];
+const SQZ_HEX = ['#22e07a', '#15803d', '#ff5c5c', '#9f1d1d'];
+const SQZ_TEXT = ['impulso alcista que crece', 'impulso alcista que se frena', 'impulso bajista que crece', 'impulso bajista que se frena'];
+function squeeze(cd) {
+  const { h, l, c } = cd, n = c.length, E = null;
+  const sma = (a, i, p) => { if (i < p - 1) return E; let t = 0; for (let k = i - p + 1; k <= i; k++) { if (a[k] === E) return E; t += a[k]; } return t / p; };
+  const stdev = (a, i, p) => { const m = sma(a, i, p); if (m === E) return E; let t = 0; for (let k = i - p + 1; k <= i; k++) t += (a[k] - m) ** 2; return Math.sqrt(t / p); };
+  const linreg = (a, i, p) => {                    // linreg(src, p, 0) de Pine
+    if (i < p - 1) return E;
+    let sx = 0, sy = 0, sxx = 0, sxy = 0;
+    for (let j = 0; j < p; j++) { const y = a[i - p + 1 + j]; if (y === E) return E; sx += j; sy += y; sxx += j * j; sxy += j * y; }
+    const d = p * sxx - sx * sx; if (d === 0) return sy / p;
+    const slope = (p * sxy - sx * sy) / d; return (sy - slope * sx) / p + slope * (p - 1);
+  };
+  const momSrc = (i, p) => {                        // close - avg(avg(highest, lowest), sma(close))
+    if (i < p - 1) return E;
+    let hh = h[i], ll = l[i];
+    for (let k = i - p + 1; k <= i; k++) { if (h[k] > hh) hh = h[k]; if (l[k] < ll) ll = l[k]; }
+    return c[i] - ((hh + ll) / 2 + sma(c, i, p)) / 2;
+  };
+  const rma = (x, r, i, p) => { r[i] = x[i] === E ? E : (i > 0 && r[i - 1] !== E) ? (r[i - 1] * (p - 1) + x[i]) / p : sma(x, i, p); };
+  const tr = [], src = [], val = [], clr = [], pdm = [], mdm = [], rtr = [], rp = [], rm = [], dip = [], dim = [], dx = [], adx = [], comp = [];
+  for (let i = 0; i < n; i++) {
+    tr[i] = i === 0 ? E : Math.max(h[i] - l[i], Math.abs(h[i] - c[i - 1]), Math.abs(l[i] - c[i - 1]));
+    src[i] = momSrc(i, SQZ.mom);
+    val[i] = linreg(src, i, SQZ.mom);
+    const pv = i > 0 && val[i - 1] !== E ? val[i - 1] : 0;
+    clr[i] = val[i] === E ? E : val[i] > 0 ? (val[i] > pv ? 0 : 1) : (val[i] < pv ? 2 : 3);
+    if (i === 0) { pdm[i] = E; mdm[i] = E; }
+    else { const up = h[i] - h[i - 1], dn = l[i - 1] - l[i]; pdm[i] = up > dn && up > 0 ? up : 0; mdm[i] = dn > up && dn > 0 ? dn : 0; }
+    rma(tr, rtr, i, SQZ.di); rma(pdm, rp, i, SQZ.di); rma(mdm, rm, i, SQZ.di);
+    if (rtr[i] !== E && rtr[i] !== 0 && rp[i] !== E && rm[i] !== E) { dip[i] = 100 * rp[i] / rtr[i]; dim[i] = 100 * rm[i] / rtr[i]; }
+    else { dip[i] = i > 0 ? dip[i - 1] : E; dim[i] = i > 0 ? dim[i - 1] : E; }
+    dx[i] = dip[i] !== E && dim[i] !== E ? 100 * Math.abs(dip[i] - dim[i]) / ((dip[i] + dim[i]) || 1) : E;
+    rma(dx, adx, i, SQZ.adx);
+    const bb = sma(c, i, SQZ.bb), kc = sma(c, i, SQZ.kc), dev = sma(tr, i, SQZ.bb), sd = stdev(c, i, SQZ.bb);
+    comp[i] = bb === E || kc === E || dev === E || sd === E ? E
+      : (bb - SQZ.mult * sd >= kc - dev * 1.5) || (bb + SQZ.mult * sd <= kc + dev * 1.5);
+  }
+  // Los avisos del indicador, vela a vela: giro al alza / a la baja (cambio de color) y cruce del cero
+  const events = [];
+  for (let i = 2; i < n; i++) {
+    if (val[i] === E || val[i - 1] === E || val[i - 2] === E) continue;
+    const u = clr[i] === 0 || clr[i] === 3, u1 = clr[i - 1] === 0 || clr[i - 1] === 3;
+    if (u1 && !u) events.push({ i, kind: 'baja', from: clr[i - 1], to: clr[i] });
+    if (!u1 && u) events.push({ i, kind: 'alza', from: clr[i - 1], to: clr[i] });
+    if (val[i] > 0 && val[i - 1] <= 0) events.push({ i, kind: 'pos' });
+    if (val[i] <= 0 && val[i - 1] > 0) events.push({ i, kind: 'neg' });
+  }
+  return { val, clr, adx, comp, events };
+}
+function squeezeCheck(cd) {
+  const q = squeeze(cd), i = cd.c.length - 1, c = q.clr[i], a = q.adx[i], a1 = q.adx[i - 1];
+  if (c === null || a === null) return null;
+  const adxUp = a > a1, above = a > SQZ.key, dir = c === 0 ? 1 : c === 2 ? -1 : 0;
+  const parts = [`${SQZ_COLOR[c][0].toUpperCase() + SQZ_COLOR[c].slice(1)}: ${SQZ_TEXT[c]}`];
+  if (q.comp[i]) parts.push('en compresión (puede venir un movimiento fuerte)');
+  parts.push(`ADX ${fmt(a, 1)} ${adxUp ? 'subiendo' : 'bajando'}${above ? '' : ` (bajo ${SQZ.key})`}`
+    + (adxUp && above && dir ? `: tendencia ${dir > 0 ? 'ALCISTA' : 'BAJISTA'} alineada con el Squeeze` : ''));
+  const ev = q.events[q.events.length - 1];
+  if (ev) parts.push((ev.kind === 'alza' ? 'giró al ALZA' : ev.kind === 'baja' ? 'giró a la BAJA' : ev.kind === 'pos' ? 'cruzó a POSITIVO' : 'cruzó a NEGATIVO')
+    + ' ' + agoText(i - ev.i));
+  return { name: `Squeeze + ADX (${SQZ.mom}, ${SQZ.adx})`, own: true, info: true, value: fmt(q.val[i]), score: 0,
+           color: SQZ_HEX[c], colorName: SQZ_COLOR[c], text: parts.join(' · ') };
+}
+
 // ===================== SUPERTREND_XAU (solo el oro) =====================
 // Mismas reglas que tu indicador y tu robot Supertrend_XAU de MT5.
 const TF_SEC = { '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
@@ -1204,6 +1276,10 @@ function analyze(cd, a, htfCd) {
     text: (s > 0 ? 'Tendencia alcista' : 'Tendencia bajista')
           + (st.barsSince !== null ? ` · cambió ${agoText(st.barsSince)}` : '') });
   }
+
+  // --- Tu Squeeze + ADX: informativo, no suma a la puntuación ---
+  const sq = squeezeCheck(cd);
+  if (sq) checks.push(sq);
 
   // --- Indicadores clásicos ---
   s = r < 30 ? 1 : r > 70 ? -1 : 0;
@@ -1457,8 +1533,9 @@ async function runAnalysis(a, btn) {
       <ul class="checks">
         ${r.checks.map(c => `
           <li>
-            <span class="${c.score > 0 ? 'up' : c.score < 0 ? 'down' : 'muted'}">${ICON[c.score]}</span>
-            <span><b>${c.name}</b>${c.own ? ' <span class="tag">tuyo</span>' : ''}<br><span class="muted">${c.text}</span></span>
+            ${c.color ? `<span class="sqz-dot" style="background:${c.color}" title="Squeeze ${c.colorName}"></span>`
+                      : `<span class="${c.score > 0 ? 'up' : c.score < 0 ? 'down' : 'muted'}">${ICON[c.score]}</span>`}
+            <span><b>${c.name}</b>${c.own ? ' <span class="tag">tuyo</span>' : ''}${c.info ? ' <span class="muted info-tag">no suma</span>' : ''}<br><span class="muted">${c.text}</span></span>
             <span class="val">${c.value}</span>
           </li>`).join('')}
       </ul>`;
