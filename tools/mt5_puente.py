@@ -4,8 +4,13 @@ Puente MT5 -> iTraidingPanel
 Lee las velas del US100.cash y del XAUUSD de tu MetaTrader 5 principal (FTMO)
 y las publica en la rama "datos-mt5" del repositorio, de donde las lee el panel.
 
-SOLO LEE PRECIOS: no envía órdenes, no lee datos de la cuenta y no toca
-tus robots. Lo único que se publica son las velas de estos símbolos.
+SOLO LEE: no envía órdenes, no cierra ni cambia nada y no toca tus robots.
+Lo que se publica a la vista son las velas de estos símbolos.
+
+Tus posiciones (opcional, ver posiciones.py): cada 30 s mira si se abre o se
+cierra alguna operación y te avisa por Telegram. Si pones una contraseña con
+configurar_posiciones.bat, también las publica CIFRADAS para el panel web
+(sin la contraseña nadie puede leerlas, aunque el repositorio sea público).
 
 Para subir a GitHub usa el acceso que este ordenador ya tiene guardado
 (el mismo con el que se sube la web). No guarda ninguna clave.
@@ -34,6 +39,8 @@ Uso:
     python tools/mt5_puente.py --probar-resumen        pide ya el resumen rápido y te lo manda (gasta 1 consulta)
     python tools/mt5_puente.py --ver-semanal           muestra el resumen semanal de señales (sin mandarlo)
     python tools/mt5_puente.py --probar-semanal        te manda ya el resumen semanal de señales
+    python tools/mt5_puente.py --configurar-posiciones elige la contraseña para ver tus posiciones en el panel
+    python tools/mt5_puente.py --ver-posiciones        muestra tus posiciones abiertas (no manda ni publica nada)
 """
 
 import datetime as dt
@@ -58,6 +65,7 @@ import senales  # noqa: E402
 import analisis_diario as ad  # noqa: E402
 import resumen_semanal as rs  # noqa: E402
 import bot_telegram as bot  # noqa: E402
+import posiciones as pos  # noqa: E402
 
 # Tu MT5 principal (el de los robots). Si ya está abierto, el puente se
 # engancha a él; no abre otra sesión ni cambia de cuenta.
@@ -103,7 +111,12 @@ SEMANAL = SALIDA / "resumen_semanal.json"   # si el resumen semanal de esta sema
 PAUSA = SALIDA / "pausa.json"               # avisos silenciados desde Telegram (/pausa) hasta esta hora
 MT5_LOCK = threading.Lock()                 # el bucle y las órdenes del bot no leen MT5 a la vez
 # Cómo va el bucle (lo cuenta la orden /estado del bot)
-ESTADO = {"inicio": time.time(), "datos": None, "error": None, "error_desde": None, "ultima_pub": None}
+ESTADO = {"inicio": time.time(), "datos": None, "error": None, "error_desde": None, "ultima_pub": None, "posiciones": None}
+PUB_LOCK = threading.Lock()                 # el bucle y el hilo de las posiciones no publican a la vez
+POS_VISTAS = SALIDA / "posiciones_vistas.json"   # las posiciones que vio la última vez (para saber cuáles se abren o cierran)
+POS_CADA = 30                      # segundos entre cada mirada a tus posiciones
+POS_PUB_CADA = 5 * 60              # con posiciones abiertas, las publica (cifradas) cada 5 min; al abrir o cerrar, en el momento
+POS_VIEJA_H = 12                   # al encender el ordenador, no avisa de lo que se abrió o cerró hace más de 12 h
 VIG_MT5_MIN = 15                   # minutos seguidos sin poder leer MT5 antes de avisar
 VIG_VELAS_MIN = 25                 # minutos sin vela de 5 min nueva, con el mercado abierto, antes de avisar
 ANALISIS_MARGEN_H = 3              # con el ordenador apagado a esa hora, lo manda al encenderlo (hasta 3 h después)
@@ -275,7 +288,12 @@ def preparar_repo():
     git("config", "user.email", correo)
 
 
-def publicar(todos, publicaciones=[0]):
+def publicar(todos):
+    with PUB_LOCK:
+        _publicar(todos)
+
+
+def _publicar(todos, publicaciones=[0]):
     """Sube los archivos a la rama datos-mt5 como un único commit sin historial."""
     preparar_repo()
     for archivo, datos in todos.items():
@@ -333,6 +351,7 @@ def config_telegram():
 #   ...|ana=7|res=15  (horas del análisis del día y del resumen rápido por Telegram; vacío = no)
 #   ...|vig=1  (avisar si el puente o MT5 dejan de funcionar; si no está, sí)
 #   ...|sem=7  (hora del resumen semanal de señales del sábado; vacío o si no está = no)
+#   ...|pos=1  (avisar cuando se abre o se cierra una operación de tu cuenta; si no está, sí)
 # (1/0 = activados o en pausa · señales del US100 y del oro · temporalidades · minutos antes de las noticias (0 = no) · horario)
 _web = {"en": 0, "ajustes": None}
 
@@ -357,7 +376,7 @@ def leer_ajustes_web(texto, cfg):
             "noticias": {"minutos": minutos, "divisas": divisas} if minutos else False,
             "horario": [int(hor.group(1)), int(hor.group(2))] if hor else None,
             "analisis": hora("ana"), "resumen": hora("res"), "vigilar": kv.get("vig") != "0",
-            "semanal": hora("sem")}
+            "semanal": hora("sem"), "posiciones": kv.get("pos") != "0"}
 
 
 def ajustes_web(cfg):
@@ -387,6 +406,7 @@ def describir(a):
     partes.append(f"resumen rápido a las {a['resumen']}:00" if a.get("resumen") is not None else "sin resumen rápido")
     partes.append("con aviso si el puente falla" if a.get("vigilar", True) else "sin aviso si el puente falla")
     partes.append(f"resumen semanal el sábado a las {a['semanal']}:00" if a.get("semanal") is not None else "sin resumen semanal")
+    partes.append("con avisos de tus operaciones" if a.get("posiciones", True) else "sin avisos de tus operaciones")
     return ", ".join(partes)
 
 
@@ -410,9 +430,11 @@ def en_silencio(cfg):
     return not (desde <= h < hasta if desde < hasta else h >= desde or h < hasta)   # p. ej. de 22 a 7 cruza la medianoche
 
 
-def enviar(cfg, texto):
-    telegram("sendMessage", cfg["token"], {"chat_id": cfg["chat_id"], "text": texto,
-                                           "disable_web_page_preview": True})
+def enviar(cfg, texto, html=False):
+    datos = {"chat_id": cfg["chat_id"], "text": texto, "disable_web_page_preview": True}
+    if html:
+        datos["parse_mode"] = "HTML"
+    telegram("sendMessage", cfg["token"], datos)
 
 
 def precio(x):
@@ -637,6 +659,121 @@ def vigilar(problema, detalle=""):
             log("Aviso de vigilancia enviado por Telegram: vuelve a funcionar")
         est = {}
     VIGILANCIA.write_text(json.dumps(est), encoding="utf-8")
+
+
+# ---- tus posiciones (avisos al abrir y cerrar, y publicación cifrada para el panel)
+
+def leer_posiciones(conocidas=()):
+    """Foto de tus posiciones y de la cuenta, cómo acabaron las de «conocidas» que ya no están,
+    y lo cerrado hoy. None si MT5 está cerrado o no responde (entonces no se compara nada)."""
+    if not MT5_LOCK.acquire(timeout=60):
+        return None
+    try:
+        conectar()
+        try:
+            desfase = desfase_servidor_horas() * 3600
+            f = pos.foto(mt5, desfase)
+            if f is None:
+                return None
+            abiertas = {str(p["ticket"]) for p in f["posiciones"]}
+            f["cierres"] = {t: pos.cierre(mt5, int(t), desfase) for t in conocidas if t not in abiertas}
+            f["hoy"] = list(pos.cerradas_hoy(mt5, desfase))
+            return f
+        finally:
+            mt5.shutdown()
+    except Exception:
+        return None
+    finally:
+        MT5_LOCK.release()
+
+
+def huella_posiciones(f):
+    return sorted((p["ticket"], p["lotes"], p["sl"], p["tp"]) for p in f["posiciones"])
+
+
+def revisar_posiciones(estado):
+    """Una mirada: avisa de lo que se ha abierto, cerrado o cerrado en parte, y publica cifrado si toca."""
+    cfg = config_telegram()
+    clave = pos.leer_clave()
+    if not cfg and not clave:
+        return
+    try:
+        vistas = json.loads(POS_VISTAS.read_text(encoding="utf-8"))
+    except Exception:
+        vistas = None                                       # primera vez: se apunta lo que hay, sin avisar
+    f = leer_posiciones(set(vistas or {}))
+    if f is None:
+        return
+    ESTADO["posiciones"] = f
+    ahora, div = time.time(), f["divisa"]
+    actuales = {str(p["ticket"]): p for p in f["posiciones"]}
+    avisos, nuevas_vistas = [], dict(actuales)
+    if vistas is not None:
+        for t, p in actuales.items():
+            if t not in vistas:
+                if ahora - p["abierta"] < POS_VIEJA_H * 3600:
+                    avisos.append(pos.texto_abierta(p))
+            elif p["lotes"] < vistas[t]["lotes"] - 1e-9:
+                avisos.append(pos.texto_parcial(p, vistas[t]["lotes"], div))
+        for t, p in vistas.items():
+            if t in actuales:
+                continue
+            c = f["cierres"].get(t)
+            if c is None:                                   # el historial aún no lo tiene: se vuelve a mirar
+                p["_intentos"] = p.get("_intentos", 0) + 1
+                if p["_intentos"] < 20:
+                    nuevas_vistas[t] = p
+                else:
+                    log(f"Posición {t} cerrada, pero no encuentro su resultado en el historial.")
+            elif ahora - c["hora"] < POS_VIEJA_H * 3600:
+                avisos.append(pos.texto_cerrada(p, c, div))
+    POS_VISTAS.write_text(json.dumps(nuevas_vistas), encoding="utf-8")
+    if avisos and cfg:
+        if not cfg.get("posiciones", True):
+            pass
+        elif en_silencio(cfg):
+            log(f"{len(avisos)} aviso(s) de tus operaciones sin mandar (en pausa o fuera de horario).")
+        else:
+            for texto in avisos:
+                try:
+                    enviar(cfg, texto, html=True)
+                    log("Aviso de operación enviado: " + re.sub(r"<[^>]+>", "", texto.splitlines()[0]))
+                except Exception as e:
+                    log(f"Telegram (operaciones): {e}")
+    if clave:
+        h = huella_posiciones(f)
+        espera = POS_PUB_CADA if f["posiciones"] else LATIDO
+        if h != estado.get("huella") or ahora - estado.get("pub", 0) >= espera:
+            try:
+                publico = {k: v for k, v in f.items() if k != "cierres"}
+                publicar({pos.ARCHIVO: pos.cifrar(publico, clave)})
+                estado.update(huella=h, pub=ahora)
+            except ImportError:
+                if not estado.get("sin_cifrado"):
+                    log("Posiciones: falta el paquete «cryptography»; ejecuta configurar_posiciones.bat.")
+                    estado["sin_cifrado"] = True
+            except Exception as e:
+                log(f"Posiciones (publicar): {e}")
+
+
+def vigilar_posiciones():
+    """Hilo aparte: mira tus posiciones cada 30 s."""
+    estado = {}
+    while True:
+        try:
+            revisar_posiciones(estado)
+        except Exception as e:
+            log(f"Posiciones: {e}")
+        time.sleep(POS_CADA)
+
+
+def ver_posiciones():
+    f = leer_posiciones()
+    if f is None:
+        raise SystemExit("No puedo leer MT5 ahora mismo (¿está abierto?).")
+    print(re.sub(r"<[^>]+>", "", pos.texto_lista(f, f["hoy"])))
+    print()
+    print("Contraseña para el panel:", "puesta ✔" if pos.leer_clave() else "sin poner (configurar_posiciones.bat)")
 
 
 # ---- resumen semanal de las señales
@@ -925,6 +1062,7 @@ def bucle():
     cerrojo = un_solo_puente()  # noqa: F841
     log("Puente MT5 iniciado.")
     bot.arrancar(sys.modules[__name__])   # órdenes del bot de Telegram (/estado, /precio...), en otro hilo
+    threading.Thread(target=vigilar_posiciones, name="posiciones", daemon=True).start()
     ultima_huella, ultima_pub, fallos = None, 0, 0
     while True:
         guardia = vigilante(180)
@@ -1021,6 +1159,12 @@ def main():
         analisis_diario(prueba="--probar-resumen" in sys.argv, tarea="resumen")
         if "--probar-resumen" in sys.argv:
             print("Resumen enviado ✔  Míralo en Telegram.")
+        return
+    if "--configurar-posiciones" in sys.argv:
+        pos.configurar()
+        return
+    if "--ver-posiciones" in sys.argv:
+        ver_posiciones()
         return
     if "--bucle" in sys.argv:
         bucle()

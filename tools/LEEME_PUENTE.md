@@ -2,7 +2,7 @@
 
 El puente es un pequeño programa que lee las velas del **US100.cash** y del **XAUUSD** de tu MetaTrader 5 (FTMO) y las publica cada 5 minutos en la rama `datos-mt5` del repositorio. Las tarjetas del US100 y del oro de la web las leen de ahí.
 
-- **Solo lee precios.** No envía órdenes, no lee datos de tu cuenta y no toca tus robots.
+- **Solo lee.** No envía órdenes, no cierra ni cambia nada y no toca tus robots. A la vista solo publica precios; tus posiciones, si lo activas, van **cifradas** (ver [Tus posiciones](#tus-posiciones-de-ftmo)).
 - Solo funciona mientras el ordenador y MT5 están encendidos. Si se paran, las tarjetas lo indican en amarillo.
 - **Nunca abre MetaTrader.** Si cierras MT5 (por ejemplo, para parar los robots), el puente espera sin tocarlo y vuelve a publicar cuando lo abras.
 - Si una lectura se quedara colgada más de 3 minutos, el puente se reinicia solo.
@@ -22,12 +22,15 @@ El puente es un pequeño programa que lee las velas del **US100.cash** y del **X
 | `probar_semanal.bat` | Doble clic: te manda ya el resumen semanal de las señales por Telegram. |
 | `bot_telegram.py` | Las órdenes del bot (/estado, /precio, /pausa...): el puente las contesta desde otro hilo. |
 | `resumen_semanal.py` | Calcula las señales de la semana y cómo habrían salido. |
+| `configurar_posiciones.bat` | Doble clic: elige la contraseña para ver tus posiciones en el panel (cifradas). Instala el paquete de cifrado si falta. Repítelo para cambiarla. |
+| `posiciones.py` | Lee tus posiciones de MT5, prepara los avisos al abrir y cerrar, y las cifra para el panel. |
 | `probar_resumen.bat` | Doble clic: pide ya el resumen rápido a Gemini y te lo manda por Telegram (gasta 1 consulta). |
 | `mt5_puente.py` | El programa en sí. |
 | `senales.py` | Calcula las señales del UT Bot, el Supertrend y el Supertrend_XAU, igual que el panel. |
 | `analisis_diario.py` | Pide a Gemini el análisis del día y el resumen rápido (con los mismos prompts que el panel) y los prepara para Telegram. |
 | `telegram.json` | Lo crea `configurar_telegram.bat`: la clave de tu bot. **Solo en este ordenador**, nunca se sube a GitHub. |
 | `gemini.json` | Lo crea `configurar_gemini.bat`: tu clave de Gemini. **Solo en este ordenador**, nunca se sube a GitHub. |
+| `posiciones.json` | Lo crea `configurar_posiciones.bat`: la clave sacada de tu contraseña (nunca la contraseña). **Solo en este ordenador**, nunca se sube a GitHub. |
 | `salida\puente.log` | Registro: cada publicación, cada aviso de Telegram y cada error, con la hora. |
 
 ## Usarlo a mano
@@ -45,8 +48,9 @@ Lo que hace falta, en este orden:
 2. **Python** desde [python.org](https://www.python.org/downloads/). En el instalador, marca la casilla **"Add python.exe to PATH"**.
 3. **El paquete de MetaTrader para Python.** Abre PowerShell y escribe:
    ```
-   python -m pip install MetaTrader5
+   python -m pip install MetaTrader5 cryptography
    ```
+   (`cryptography` solo hace falta para ver tus posiciones en el panel; `configurar_posiciones.bat` también lo instala).
 4. **Git** desde [git-scm.com](https://git-scm.com/download/win), con las opciones por defecto.
 5. **Tu proyecto.** En PowerShell:
    ```
@@ -142,12 +146,13 @@ Con el puente encendido, le escribes al bot y te contesta tu ordenador en 1 o 2 
 
 | Orden | Qué hace |
 |---|---|
+| `/posiciones` | Tus operaciones abiertas en FTMO: compra o venta, lotes, entrada, precio actual, stop, objetivo, qué robot la abrió y lo que vas ganando o perdiendo. Además el flotante, la equidad, el balance y lo cerrado hoy. |
 | `/estado` | Si funcionan el puente y MT5, la última vela, si el mercado está abierto y qué envíos tienes programados (y si ya se mandaron hoy). |
 | `/precio` | US100 y oro de tu MT5 en ese momento, y el bitcoin de Binance. |
 | `/senales` | Cómo están ahora tus indicadores (última señal del UT Bot, dirección del Supertrend, Supertrend_XAU y su filtro H4). `/senales 1h` para otra temporalidad, o con los botones. |
 | `/eventos` | Eventos de alto impacto de hoy y mañana; `/eventos semana` para toda la semana. |
 | `/ajustes` | Qué avisos tienes activados. |
-| `/pausa` | Silencia los avisos de señales, eventos y del puente: `/pausa 30m`, `/pausa 2h`, `/pausa hasta 18:30`, `/pausa hoy`, `/pausa mañana` (o con los botones). Te avisa cuando se acaba. El análisis y los resúmenes programados siguen llegando. |
+| `/pausa` | Silencia los avisos de señales, eventos, tus operaciones y del puente: `/pausa 30m`, `/pausa 2h`, `/pausa hasta 18:30`, `/pausa hoy`, `/pausa mañana` (o con los botones). Te avisa cuando se acaba. El análisis y los resúmenes programados siguen llegando. |
 | `/reanudar` | Quita la pausa antes de tiempo. |
 | `/analisis`, `/resumen` | Los pide ya a Gemini (1 consulta cada uno). |
 | `/semanal` | El resumen semanal de las señales, ya. |
@@ -183,6 +188,20 @@ Para que GitHub pueda escribirte, guarda una vez el token del bot y tu número d
 | `TELEGRAM_CHAT_ID` | tu número de chat (el mismo que en Ajustes del panel) |
 
 Los secretos no los ve nadie (ni siquiera tú, una vez guardados). Para probarlo: pestaña **Actions → Vigilar el puente MT5 → Run workflow**; si el puente funciona, no manda nada.
+
+## Tus posiciones de FTMO
+
+El puente mira tus posiciones abiertas cada 30 segundos (tarda 0,01 s: no molesta a los robots). **Solo lee**: no abre, no cierra ni cambia nada.
+
+**Avisos por Telegram.** Cuando se abre una operación te dice qué robot la abrió (por el comentario: `UTB4` = UT Bot, `ST1` = Supertrend, `STX` = Supertrend_XAU; si es otro, sale tal cual; sin robot = «a mano»), compra o venta, lotes, precio, stop y objetivo. Al cerrarla, el resultado total (con comisiones y swap), el precio de salida, por qué se cerró (stop loss, take profit, el robot, a mano...) y cuánto duró. También avisa de los cierres parciales. Se activa o desactiva en ☰ Ajustes → *Tus operaciones en FTMO* (si no lo has guardado nunca, está activado) y respeta la pausa y el horario. Al encender el ordenador no avisa de lo que se abrió o cerró hace más de 12 horas. Lo que vio la última vez se apunta en `salida\posiciones_vistas.json`. Con `/posiciones` las ves cuando quieras.
+
+**En el panel, cifradas.** El repositorio es público, así que las posiciones nunca se publican tal cual:
+
+1. Doble clic en `configurar_posiciones.bat` y elige una contraseña (mínimo 10 caracteres, que no uses en otras webs). No se guarda en ningún sitio: en el ordenador queda solo la clave sacada de ella (`tools\posiciones.json`).
+2. El puente publica `posiciones.json` en la rama `datos-mt5` cifrado con **AES-256-GCM** (clave PBKDF2-SHA256 de tu contraseña, 600.000 vueltas). Quien lo abra solo ve letras sin sentido; el texto se rellena para que ni el tamaño diga cuántas hay. Se publica al abrir o cerrar una operación, cada 5 min mientras haya alguna abierta, y cada 30 min si no hay ninguna.
+3. En el panel sale la tarjeta **💼 Mis posiciones**. La primera vez, en cada navegador (ordenador, móvil...), te pide la contraseña; se descifra en el propio navegador y guarda la clave (nunca la contraseña). **🔒 Bloquear** la borra de ese navegador.
+
+Si olvidas la contraseña, vuelve a ejecutar `configurar_posiciones.bat` con otra: el panel te pedirá la nueva. Para verlas en la consola: `python tools\mt5_puente.py --ver-posiciones`.
 
 ## Añadir otro símbolo de MT5
 

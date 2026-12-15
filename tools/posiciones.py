@@ -1,0 +1,236 @@
+"""
+Tus posiciones abiertas en FTMO (MT5): las lee el puente, te avisa por Telegram cuando se abre
+o se cierra una operación, y las publica CIFRADAS para que el panel web las enseñe.
+
+SOLO LEE: no abre, no cierra y no cambia ninguna operación, ni toca tus robots.
+
+Cifrado: el repositorio es público, así que las posiciones nunca se suben tal cual. Se cifran con
+AES-256-GCM y una clave sacada de tu contraseña (PBKDF2-SHA256, 600.000 vueltas). La contraseña la
+eliges tú con configurar_posiciones.bat y no se guarda en ningún sitio: en este ordenador queda solo
+la clave derivada (tools/posiciones.json, que no se sube a GitHub). El panel te la pide una vez y la
+recuerda en ese navegador. Quien abra el archivo en GitHub solo ve letras sin sentido.
+"""
+import base64
+import datetime as dt
+import getpass
+import hashlib
+import json
+import os
+import time
+from pathlib import Path
+
+CLAVE = Path(__file__).resolve().parent / "posiciones.json"   # clave derivada: solo en este ordenador
+ARCHIVO = "posiciones.json"                                     # nombre del archivo cifrado en la rama datos-mt5
+VUELTAS = 600_000
+BLOQUE = 1024           # el texto se rellena hasta un múltiplo de esto: el tamaño no deja adivinar cuántas hay
+
+# Nombre de cada robot según cómo empieza el comentario de sus operaciones
+ROBOTS = {"UTB4": "UT Bot", "ST1": "Supertrend", "STX": "Supertrend_XAU"}
+# Por qué se cerró (DEAL_REASON de MT5)
+MOTIVO = {0: "a mano", 1: "a mano (móvil)", 2: "a mano (web)", 3: "el robot", 4: "stop loss",
+          5: "take profit", 6: "stop out", 7: "fin de sesión"}
+MONEDA = {"EUR": "€", "USD": "$", "GBP": "£"}
+
+
+# ---------------------------------------------------------------- cifrado
+
+def b64(x):
+    return base64.b64encode(x).decode()
+
+
+def derivar(contrasena, sal, vueltas=VUELTAS):
+    return hashlib.pbkdf2_hmac("sha256", contrasena.encode("utf-8"), sal, vueltas, 32)
+
+
+def leer_clave():
+    try:
+        c = json.loads(CLAVE.read_text(encoding="utf-8"))
+        return {"sal": base64.b64decode(c["sal"]), "vueltas": int(c["vueltas"]), "clave": base64.b64decode(c["clave"])}
+    except Exception:
+        return None
+
+
+def cifrar(datos, conf):
+    """{datos} -> lo que se publica: {"v", "vueltas", "sal", "iv", "datos"} (AES-256-GCM)."""
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM   # solo hace falta si has puesto contraseña
+    texto = json.dumps(datos, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    texto += b" " * (-len(texto) % BLOQUE)
+    iv = os.urandom(12)
+    return {"v": 1, "cifrado": "AES-256-GCM", "kdf": "PBKDF2-SHA256", "vueltas": conf["vueltas"],
+            "sal": b64(conf["sal"]), "iv": b64(iv), "datos": b64(AESGCM(conf["clave"]).encrypt(iv, texto, None))}
+
+
+def descifrar(pub, conf):
+    """Lo contrario (para las pruebas: el panel lo hace en el navegador con Web Crypto)."""
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    texto = AESGCM(conf["clave"]).decrypt(base64.b64decode(pub["iv"]), base64.b64decode(pub["datos"]), None)
+    return json.loads(texto.decode("utf-8"))
+
+
+def configurar():
+    """Elige la contraseña para ver tus posiciones en el panel (con configurar_posiciones.bat)."""
+    try:
+        import cryptography  # noqa: F401
+    except ImportError:
+        raise SystemExit("Falta el paquete «cryptography». Ejecuta configurar_posiciones.bat (lo instala solo).")
+    print("CONTRASEÑA PARA VER TUS POSICIONES EN EL PANEL\n")
+    print("Tus posiciones se suben cifradas: sin esta contraseña nadie puede leerlas.")
+    print("El panel te la pedirá una vez en cada navegador (ordenador, móvil...).")
+    print("No se guarda en ningún sitio: si la olvidas, vuelve a ejecutar esto y elige otra.")
+    print("Usa una que no uses en otras webs. Mínimo 10 caracteres. Al escribirla no se ve nada: es normal.\n")
+    if CLAVE.exists():
+        print("Ya tenías una puesta: si eliges otra, el panel te pedirá la nueva.\n")
+    while True:
+        c1 = getpass.getpass("Escribe la contraseña y pulsa Intro: ")
+        if len(c1) < 10:
+            print("   Es demasiado corta: mínimo 10 caracteres.\n")
+            continue
+        if getpass.getpass("Escríbela otra vez: ") != c1:
+            print("   No coinciden. Vuelve a probar.\n")
+            continue
+        break
+    print("\nPreparando la clave (unos segundos)...")
+    sal = os.urandom(16)
+    clave = derivar(c1, sal)
+    CLAVE.write_text(json.dumps({"sal": b64(sal), "vueltas": VUELTAS, "clave": b64(clave)}), encoding="utf-8")
+    print("Lista ✔  Guardada en tools\\posiciones.json (solo una clave sacada de ella, nunca la contraseña; no se sube a GitHub).")
+    print("Tus posiciones aparecerán en el panel en 1 minuto como mucho, con el puente encendido.")
+
+
+# ---------------------------------------------------------------- leer MT5 (con el puente ya conectado)
+
+def robot(comentario, magic):
+    if not magic:
+        return "a mano"
+    pref = (comentario or "").split(" ")[0]
+    return ROBOTS.get(pref, pref or f"robot {magic}")
+
+
+def foto(mt5, desfase):
+    """Posiciones abiertas y cuenta ahora mismo, o None si MT5 no responde. desfase: segundos servidor - UTC."""
+    pos = mt5.positions_get()
+    cuenta = mt5.account_info()
+    if pos is None or cuenta is None:
+        return None
+    lista = []
+    for p in pos:
+        lista.append({
+            "ticket": int(p.ticket), "simbolo": p.symbol, "tipo": "compra" if p.type == 0 else "venta",
+            "lotes": round(float(p.volume), 2), "entrada": float(p.price_open), "actual": float(p.price_current),
+            "sl": float(p.sl) or None, "tp": float(p.tp) or None,
+            "beneficio": round(float(p.profit) + float(p.swap), 2),
+            "abierta": int(p.time) - desfase, "robot": robot(p.comment, p.magic),
+        })
+    lista.sort(key=lambda x: x["abierta"])
+    return {"hora": int(time.time()), "divisa": cuenta.currency, "balance": round(float(cuenta.balance), 2),
+            "equidad": round(float(cuenta.equity), 2), "flotante": round(sum(x["beneficio"] for x in lista), 2),
+            "posiciones": lista}
+
+
+def cierre(mt5, ticket, desfase):
+    """Cómo acabó una posición: resultado total (con comisiones y swap), precio, hora y motivo. None si aún no está."""
+    deals = mt5.history_deals_get(position=ticket)
+    if not deals:
+        return None
+    salidas = [d for d in deals if d.entry in (1, 3)]          # DEAL_ENTRY_OUT / OUT_BY
+    if not salidas:
+        return None
+    ultima = max(salidas, key=lambda d: d.time_msc)
+    total = sum(float(d.profit) + float(d.swap) + float(d.commission) + float(getattr(d, "fee", 0)) for d in deals)
+    return {"resultado": round(total, 2), "salida": float(ultima.price), "hora": int(ultima.time) - desfase,
+            "motivo": MOTIVO.get(int(ultima.reason), "otro")}
+
+
+def cerradas_hoy(mt5, desfase):
+    """Resultado de las operaciones cerradas hoy (hora de tu ordenador): (cuántas, ganadas, total)."""
+    inicio = dt.datetime.combine(dt.date.today(), dt.time()).timestamp()
+    ahora = dt.datetime.now()
+    deals = mt5.history_deals_get(ahora - dt.timedelta(days=2), ahora + dt.timedelta(days=1)) or []
+    por_pos = {}
+    for d in deals:
+        if d.type not in (0, 1):                              # solo compras/ventas (no depósitos)
+            continue
+        por_pos.setdefault(d.position_id, []).append(d)
+    n = ganadas = 0
+    total = 0.0
+    for lista in por_pos.values():
+        salidas = [d for d in lista if d.entry in (1, 3)]
+        if not salidas or int(max(salidas, key=lambda d: d.time).time) - desfase < inicio:
+            continue
+        r = sum(float(d.profit) + float(d.swap) + float(d.commission) + float(getattr(d, "fee", 0)) for d in lista)
+        n += 1
+        ganadas += r > 0
+        total += r
+    return n, ganadas, round(total, 2)
+
+
+# ---------------------------------------------------------------- textos
+
+def num(x, dec=2):
+    return f"{x:,.{dec}f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def dinero(x, divisa, signo=True):
+    s = num(abs(x))
+    m = MONEDA.get(divisa, divisa)
+    return f"{'+' if x > 0 and signo else '−' if x < 0 else ''}{s} {m}"
+
+
+def nombre(simbolo):
+    return {"US100.cash": "US100", "XAUUSD": "Oro"}.get(simbolo, simbolo)
+
+
+def duracion(segundos):
+    m = max(0, int(segundos // 60))
+    if m < 60:
+        return f"{m} min"
+    if m < 48 * 60:
+        return f"{m // 60} h {m % 60} min"
+    return f"{m // 1440} días"
+
+
+def hora(ts):
+    d = dt.datetime.fromtimestamp(ts)
+    return f"{d:%H:%M}" if d.date() == dt.date.today() else f"{d:%d/%m %H:%M}"
+
+
+def texto_abierta(p):
+    flecha = "🟢" if p["tipo"] == "compra" else "🔴"
+    extra = [f"SL {num(p['sl'])}" if p["sl"] else "sin SL", f"TP {num(p['tp'])}" if p["tp"] else "sin TP"]
+    return (f"{flecha} <b>Operación abierta · {nombre(p['simbolo'])} {p['tipo'].upper()}</b>\n"
+            f"{num(p['lotes'])} lotes a {num(p['entrada'])} · {' · '.join(extra)}\n"
+            f"Robot: {p['robot']} · {hora(p['abierta'])}")
+
+
+def texto_cerrada(p, c, divisa):
+    icono = "✅" if c["resultado"] > 0 else "❌" if c["resultado"] < 0 else "➖"
+    return (f"{icono} <b>Operación cerrada · {nombre(p['simbolo'])} {p['tipo'].upper()} · {dinero(c['resultado'], divisa)}</b>\n"
+            f"{num(p['lotes'])} lotes · entrada {num(p['entrada'])} → salida {num(c['salida'])}\n"
+            f"Cerrada por {c['motivo']} a las {hora(c['hora'])} · duró {duracion(c['hora'] - p['abierta'])} · robot: {p['robot']}")
+
+
+def texto_parcial(p, antes, divisa):
+    return (f"✂️ <b>Cierre parcial · {nombre(p['simbolo'])} {p['tipo'].upper()}</b>\n"
+            f"De {num(antes)} a {num(p['lotes'])} lotes · ahora va {dinero(p['beneficio'], divisa)} · robot: {p['robot']}")
+
+
+def texto_lista(f, hoy=None):
+    """Mensaje de /posiciones."""
+    div = f["divisa"]
+    lineas = [f"💼 <b>Tus posiciones</b> · {dt.datetime.fromtimestamp(f['hora']):%H:%M}"]
+    if not f["posiciones"]:
+        lineas.append("No tienes ninguna operación abierta.")
+    for p in f["posiciones"]:
+        flecha = "🟢" if p["tipo"] == "compra" else "🔴"
+        sl = f"SL {num(p['sl'])}" if p["sl"] else "sin SL"
+        tp = f"TP {num(p['tp'])}" if p["tp"] else "sin TP"
+        lineas += ["", f"{flecha} <b>{nombre(p['simbolo'])} {p['tipo'].upper()} {num(p['lotes'])}</b> · <b>{dinero(p['beneficio'], div)}</b>",
+                   f"   {num(p['entrada'])} → {num(p['actual'])} · {sl} · {tp}",
+                   f"   {p['robot']} · abierta hace {duracion(f['hora'] - p['abierta'])}"]
+    lineas += ["", f"Flotante: <b>{dinero(f['flotante'], div)}</b>",
+               f"Balance {dinero(f['balance'], div, False)} · Equidad {dinero(f['equidad'], div, False)}"]
+    if hoy and hoy[0]:
+        lineas.append(f"Cerradas hoy: {hoy[0]} ({hoy[1]} ganadas) · {dinero(hoy[2], div)}")
+    elif hoy:
+        lineas.append("Hoy no se ha cerrado ninguna.")
+    return "\n".join(lineas)

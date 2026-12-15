@@ -5,7 +5,7 @@ El puente lo arranca en un hilo aparte (escuchar), que pregunta a Telegram por m
 sin parar (espera larga de 25 s: contesta en 1-2 segundos y apenas gasta). Solo contesta a tu
 chat (el de telegram.json): si otra persona encuentra el bot, no le responde nada.
 
-Órdenes: /menu /estado /precio /senales /eventos /ajustes /pausa /reanudar /analisis /resumen
+Órdenes: /menu /estado /precio /posiciones /senales /eventos /ajustes /pausa /reanudar /analisis /resumen
 /semanal /panel /chat /ayuda. También valen sin barra y con tildes (p. ej. «señales 1h»).
 """
 import datetime as dt
@@ -20,6 +20,7 @@ import unicodedata
 from pathlib import Path
 
 import analisis_diario as ad
+import posiciones as pos
 import resumen_semanal as rs
 import senales
 
@@ -33,6 +34,7 @@ COMANDOS = [
     ("menu", "Botones con todas las órdenes"),
     ("estado", "¿Funcionan el puente y MT5?"),
     ("precio", "Precios del US100, el oro y el bitcoin"),
+    ("posiciones", "Tus operaciones abiertas en FTMO"),
     ("senales", "Cómo están ahora tus indicadores"),
     ("eventos", "Eventos de alto impacto de hoy y mañana"),
     ("ajustes", "Qué avisos tienes activados"),
@@ -48,13 +50,16 @@ COMANDOS = [
 ALIAS = {"start": "menu", "inicio": "menu", "botones": "menu", "precios": "precio", "cotizacion": "precio",
          "senal": "senales", "indicadores": "senales", "noticias": "eventos", "calendario": "eventos",
          "configuracion": "ajustes", "avisos": "ajustes", "silencio": "pausa", "pausar": "pausa",
-         "activar": "reanudar", "seguir": "reanudar", "help": "ayuda", "web": "panel"}
+         "activar": "reanudar", "seguir": "reanudar", "help": "ayuda", "web": "panel",
+         "posicion": "posiciones", "operaciones": "posiciones", "operacion": "posiciones", "abiertas": "posiciones",
+         "trades": "posiciones", "cuenta": "posiciones"}
 MENU = [
     [("📊 Estado", "estado"), ("💰 Precios", "precio")],
-    [("📈 Señales", "senales"), ("📅 Eventos", "eventos")],
-    [("⏸ Pausa", "pausa"), ("▶️ Reanudar", "reanudar")],
+    [("💼 Posiciones", "posiciones"), ("📈 Señales", "senales")],
+    [("📅 Eventos", "eventos"), ("🗓 Semanal", "semanal")],
     [("📰 Análisis", "analisis"), ("⚡ Resumen", "resumen")],
-    [("🗓 Semanal", "semanal"), ("⚙️ Ajustes", "ajustes")],
+    [("⏸ Pausa", "pausa"), ("▶️ Reanudar", "reanudar")],
+    [("⚙️ Ajustes", "ajustes")],
 ]
 _gemini = {}                   # tarea -> proceso de Gemini en marcha (para no lanzar dos a la vez)
 
@@ -193,6 +198,12 @@ def o_estado(cfg, arg):
                texto_estado_tarea("Resumen semanal", cfg.get("semanal"), P.SEMANAL, "los sábados")]
     lineas.append("Clave de Gemini en el ordenador: " + ("✅" if ad.GEMINI.exists() else "❌ falta (configurar_gemini.bat)"))
     lineas.append("Aviso si el puente falla: " + ("✅ (GitHub te avisa si el ordenador se apaga)" if cfg.get("vigilar", True) else "❌"))
+    f = E.get("posiciones")
+    if f:
+        n = len(f["posiciones"])
+        abiertas = (f"{n} abierta{'s' if n != 1 else ''} ({pos.dinero(f['flotante'], f['divisa'])})" if n else "ninguna abierta")
+        lineas.append(f"Tus operaciones: {abiertas} · avisos {'✅' if cfg.get('posiciones', True) else '❌'}")
+    lineas.append("Posiciones en el panel: " + ("✅ (cifradas)" if pos.leer_clave() else "❌ sin contraseña (configurar_posiciones.bat)"))
     return "\n".join(lineas), [[("🔄 Actualizar", "!estado"), ("☰ Menú", "menu")]]
 
 
@@ -245,6 +256,17 @@ def o_precio(cfg, arg):
     lineas.append("<i>US100 y oro de tu MT5 (FTMO) · bitcoin de Binance</i>"
                   + ("" if vivos else "\n<i>MT5 no responde: son los últimos precios que leí.</i>"))
     return "\n".join(lineas), [[("🔄 Actualizar", "!precio"), ("☰ Menú", "menu")]]
+
+
+def o_posiciones(cfg, arg):
+    f = P.leer_posiciones()
+    viejo = ""
+    if f is None:
+        f = P.ESTADO.get("posiciones")
+        if not f:
+            return "⚠️ No puedo leer tu MT5 ahora mismo (¿está abierto?).", [[("🔄 Reintentar", "!posiciones"), ("☰ Menú", "menu")]]
+        viejo = f"\n<i>MT5 no responde: es lo último que leí, a las {cuando(f['hora'])}.</i>"
+    return pos.texto_lista(f, f.get("hoy")) + viejo, [[("🔄 Actualizar", "!posiciones"), ("☰ Menú", "menu")]]
 
 
 def estado_indicadores(d, tf):
@@ -368,6 +390,7 @@ def o_ajustes(cfg, arg):
     h = cfg.get("horario")
     lineas.append("• Horario de los avisos: " + (f"de {h[0]} a {h[1]} h" if h else "siempre"))
     lineas.append("• Aviso si el puente falla: " + ("sí" if cfg.get("vigilar", True) else "no"))
+    lineas.append("• Aviso al abrir y cerrar tus operaciones: " + ("sí" if cfg.get("posiciones", True) else "no"))
     for clave, nombre, dias in (("analisis", "Análisis del día", "de lunes a viernes"), ("resumen", "Resumen rápido", "de lunes a viernes"),
                                 ("semanal", "Resumen semanal", "los sábados")):
         lineas.append(f"• {nombre}: " + (f"{dias} a las {cfg[clave]}:00" if cfg.get(clave) is not None else "no"))
@@ -416,7 +439,7 @@ def o_pausa(cfg, arg):
     P.PAUSA.write_text(json.dumps({"hasta": hasta}), encoding="utf-8")
     P.log(f"Avisos silenciados desde Telegram hasta {cuando(hasta, True)}.")
     return (f"⏸ <b>Avisos silenciados hasta {cuando(hasta)}</b>\n"
-            "No te llegarán señales, eventos ni avisos del puente. El análisis y los resúmenes programados sí.\n"
+            "No te llegarán señales, eventos, avisos de tus operaciones ni del puente. El análisis y los resúmenes programados sí.\n"
             "Te aviso cuando se acabe. Para quitarla antes: /reanudar"), [[("▶️ Reanudar ya", "reanudar")]]
 
 
@@ -521,7 +544,7 @@ def fin_de_pausa(cfg):
     if p and p.get("hasta", 0) <= time.time():
         P.PAUSA.unlink(missing_ok=True)
         P.log("Se acabó la pausa de los avisos.")
-        responder(cfg, "▶️ Se acabó la pausa: vuelven los avisos de señales, eventos y del puente.")
+        responder(cfg, "▶️ Se acabó la pausa: vuelven los avisos de señales, eventos, operaciones y del puente.")
 
 
 def escuchar(puente):

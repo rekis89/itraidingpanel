@@ -135,6 +135,22 @@
   .modal-box.narrow { max-width: 560px; margin-top: 10vh; }
 
   /* --- Sesiones de mercado y semáforo --- */
+  /* Mis posiciones (FTMO): llegan cifradas y se descifran en el navegador con tu contraseña */
+  .pos-sum { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+  .pos-sum b { font-weight: 600; }
+  .pos-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+  .pos-main { font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pos-side { font-size: 11px; font-weight: 700; letter-spacing: .3px; padding: 2px 7px; border-radius: 6px; }
+  .pos-side.buy { background: color-mix(in srgb, var(--up) 18%, transparent); color: var(--up); }
+  .pos-side.sell { background: color-mix(in srgb, var(--down) 18%, transparent); color: var(--down); }
+  .pos-pl { font-weight: 700; font-size: 15px; text-align: right; font-variant-numeric: tabular-nums; }
+  .pos-sub { grid-column: 1 / -1; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .pos-empty { padding: 6px 0 2px; font-size: 13px; }
+  .pos-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; }
+  .pos-foot button { font-size: 12px; padding: 4px 10px; }
+  .pos-warn { color: #fcd34d; font-size: 12px; margin-bottom: 6px; }
+  .pos-lock .settings { margin-top: 6px; }
+  .pos-lock p { margin: 0; font-size: 13px; }
   .panel { margin-bottom: 20px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; }
   .panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
   .panel-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
@@ -533,6 +549,14 @@
     </div>
   </section>
 
+  <section class="panel" id="posCard" aria-labelledby="posTitle" hidden>
+    <div class="panel-head">
+      <h2 id="posTitle">💼 Mis posiciones · FTMO</h2>
+      <span class="muted" id="posMeta"></span>
+    </div>
+    <div id="posBody"></div>
+  </section>
+
   <section class="events" aria-labelledby="eventsTitle">
     <div class="events-head">
       <h2 id="eventsTitle"><span class="live" aria-hidden="true"></span><span id="eventsTitleText">Eventos de alto impacto de hoy</span></h2>
@@ -627,6 +651,7 @@
       <ul class="muted alert-note tg-cmds">
         <li><b>/estado</b>: si funcionan el puente y MT5, y qué envíos tienes programados</li>
         <li><b>/precio</b>: US100 y oro de tu MT5, y bitcoin</li>
+        <li><b>/posiciones</b>: tus operaciones abiertas en FTMO, con lo que vas ganando o perdiendo</li>
         <li><b>/senales</b>: cómo están ahora tus indicadores (<b>/senales 1h</b> para otra temporalidad)</li>
         <li><b>/eventos</b>: eventos de alto impacto de hoy y mañana (<b>/eventos semana</b>)</li>
         <li><b>/pausa</b>: silencia los avisos un rato (<b>/pausa 2h</b>, <b>/pausa hasta 18:30</b>, <b>/pausa mañana</b>); <b>/reanudar</b> los vuelve a activar</li>
@@ -661,6 +686,12 @@
         <p class="muted alert-note">A cualquier hora, también el fin de semana: si MT5 se cierra (o no recibe velas con el mercado abierto),
           te avisa tu ordenador; si el ordenador se apaga o pierde internet, te avisa GitHub (necesita configurarlo una vez, mira la guía del puente).
           Respeta el horario de abajo.</p>
+        <div class="alert-label">Tus operaciones en FTMO</div>
+        <div class="alert-assets">
+          <label><input type="checkbox" id="tgaPos">Avisarme cuando se abra o se cierre una</label>
+        </div>
+        <p class="muted alert-note">Lo mira tu ordenador cada 30 segundos: qué robot la abrió, a qué precio y con qué stop, y al cerrarla
+          cuánto ganaste o perdiste y por qué se cerró. Respeta el horario de abajo. Con <b>/posiciones</b> las ves cuando quieras.</p>
         <div class="alert-label">Horario</div>
         <div class="alert-assets">
           <label><input type="checkbox" id="tgaHorOn">Solo de <select id="tgaFrom" aria-label="Desde"></select> a
@@ -2696,10 +2727,10 @@ $('tgTest').addEventListener('click', async () => {
 
 // ---- Avisos de Telegram del puente MT5 ----
 // La web los guarda en un mensaje fijado del chat con el bot; el puente (tools/mt5_puente.py) lo lee cada 5 min.
-// La última línea es el código que entienden los dos: cfg:1|us=ut,st|xau=ok|tf=15m|not=30|hor=8-22|ana=7|res=15|vig=1|sem=7
+// La última línea es el código que entienden los dos: cfg:1|us=ut,st|xau=ok|tf=15m|not=30|hor=8-22|ana=7|res=15|vig=1|sem=7|pos=1
 const TGA_TF = { '5m': '5M', '15m': '15M', '1h': '1H', '4h': '4H', '1d': 'D' };
 const TGA_US = { ut: 'UT Bot', st: 'Supertrend' }, TGA_XAU = { ok: 'Las que opera', no: 'Las que descarta' };
-const TGA_DEF = { on: true, us: ['ut', 'st'], xau: ['ok'], tf: ['15m'], news: 30, hor: null, ana: 7, res: 15, vig: true, sem: 7 };   // lo mismo que el puente por defecto
+const TGA_DEF = { on: true, us: ['ut', 'st'], xau: ['ok'], tf: ['15m'], news: 30, hor: null, ana: 7, res: 15, vig: true, sem: 7, pos: true };   // lo mismo que el puente por defecto
 function tgaParse(text) {
   const m = /cfg:(\S+)/.exec(text || '');
   if (!m) return null;
@@ -2707,16 +2738,16 @@ function tgaParse(text) {
   const list = (v) => (v || '').split(',').filter(Boolean);
   const h = /^(\d+)-(\d+)$/.exec(kv.hor || '');
   return { on: on === '1', us: list(kv.us), xau: list(kv.xau), tf: list(kv.tf), news: +kv.not || 0, hor: h ? [+h[1], +h[2]] : null,
-           ana: /^\d+$/.test(kv.ana || '') ? +kv.ana : null, res: /^\d+$/.test(kv.res || '') ? +kv.res : null, vig: kv.vig !== '0', sem: /^\d+$/.test(kv.sem || '') ? +kv.sem : null };
+           ana: /^\d+$/.test(kv.ana || '') ? +kv.ana : null, res: /^\d+$/.test(kv.res || '') ? +kv.res : null, vig: kv.vig !== '0', sem: /^\d+$/.test(kv.sem || '') ? +kv.sem : null, pos: kv.pos !== '0' };
 }
-const tgaCode = (c) => `cfg:${c.on ? 1 : 0}|us=${c.us.join(',')}|xau=${c.xau.join(',')}|tf=${c.tf.join(',')}|not=${c.news}|hor=${c.hor ? c.hor.join('-') : ''}|ana=${c.ana == null ? '' : c.ana}|res=${c.res == null ? '' : c.res}|vig=${c.vig ? 1 : 0}|sem=${c.sem == null ? '' : c.sem}`;
+const tgaCode = (c) => `cfg:${c.on ? 1 : 0}|us=${c.us.join(',')}|xau=${c.xau.join(',')}|tf=${c.tf.join(',')}|not=${c.news}|hor=${c.hor ? c.hor.join('-') : ''}|ana=${c.ana == null ? '' : c.ana}|res=${c.res == null ? '' : c.res}|vig=${c.vig ? 1 : 0}|sem=${c.sem == null ? '' : c.sem}|pos=${c.pos ? 1 : 0}`;
 function tgaRead() {
   const pick = (id) => [...$(id).querySelectorAll('input:checked')].map(i => i.value);
   return { on: $('tgaOn').checked, us: pick('tgaUs'), xau: pick('tgaXau'), tf: pick('tgaTfs'),
            news: +($('tgaNews').querySelector('input:checked') || {}).value || 0,
            hor: $('tgaHorOn').checked ? [+$('tgaFrom').value, +$('tgaTo').value] : null,
            ana: $('tgaAnaOn').checked ? +$('tgaAnaH').value : null, res: $('tgaResOn').checked ? +$('tgaResH').value : null, vig: $('tgaVig').checked,
-           sem: $('tgaSemOn').checked ? +$('tgaSemH').value : null };
+           sem: $('tgaSemOn').checked ? +$('tgaSemH').value : null, pos: $('tgaPos').checked };
 }
 function tgaPaint(c) {
   const chips = (obj, sel) => Object.entries(obj).map(([k, n]) => `<label><input type="checkbox" value="${k}" ${sel.includes(k) ? 'checked' : ''}>${n}</label>`).join('');
@@ -2728,7 +2759,7 @@ function tgaPaint(c) {
     .map(([v, n]) => `<label><input type="radio" name="tgaNews" value="${v}" ${c.news === v ? 'checked' : ''}>${n}</label>`).join('');
   const hours = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${h}</option>`).join('');
   $('tgaFrom').innerHTML = hours; $('tgaTo').innerHTML = hours;
-  $('tgaVig').checked = c.vig;
+  $('tgaVig').checked = c.vig; $('tgaPos').checked = c.pos;
   $('tgaHorOn').checked = !!c.hor;
   $('tgaFrom').value = c.hor ? c.hor[0] : 8; $('tgaTo').value = c.hor ? c.hor[1] : 22;
   const hh = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${h}:00</option>`).join('');
@@ -2745,6 +2776,7 @@ function tgaMessage(c) {
     `Eventos económicos: ${c.news ? (c.news === 60 ? '1 hora antes' : c.news + ' min antes') : 'sin aviso'}`,
     `Resumen semanal de señales: ${c.sem != null ? `los sábados a las ${c.sem}:00` : 'no'}`,
     `Si el puente deja de funcionar: ${c.vig ? 'avisar ✅' : 'no avisar ❌'}`,
+    `Al abrir y cerrar tus operaciones: ${c.pos ? 'avisar ✅' : 'no avisar ❌'}`,
     `Horario: ${c.hor ? `de ${c.hor[0]} a ${c.hor[1]} h` : 'siempre'}`,
     `Análisis del día: ${c.ana != null ? `a las ${c.ana}:00, de lunes a viernes` : 'no'}`,
     `Resumen rápido: ${c.res != null ? `a las ${c.res}:00, de lunes a viernes` : 'no'}`,
@@ -2771,7 +2803,7 @@ $('tgaOn').addEventListener('change', (e) => $('tgaSet').classList.toggle('on', 
 $('tgaSave').addEventListener('click', async () => {
   const { token, chat } = tgCfg(), c = tgaRead(), btn = $('tgaSave');
   if (!token || !chat) { $('tgaStatus').textContent = 'Primero guarda arriba el token de tu bot y tu número de chat.'; return; }
-  if (c.on && !c.us.length && !c.xau.length && !c.news && c.ana == null && c.res == null && !c.vig && c.sem == null) { $('tgaStatus').textContent = 'No has elegido ningún aviso: marca alguno o apaga el interruptor.'; return; }
+  if (c.on && !c.us.length && !c.xau.length && !c.news && c.ana == null && c.res == null && !c.vig && c.sem == null && !c.pos) { $('tgaStatus').textContent = 'No has elegido ningún aviso: marca alguno o apaga el interruptor.'; return; }
   if ((c.us.length || c.xau.length) && !c.tf.length) { $('tgaStatus').textContent = 'Elige al menos una temporalidad para las señales.'; return; }
   if (c.hor && c.hor[0] === c.hor[1]) { $('tgaStatus').textContent = 'El horario empieza y acaba a la misma hora.'; return; }
   btn.disabled = true; $('tgaStatus').textContent = 'Guardando…';
@@ -2866,12 +2898,111 @@ $('installBtn').addEventListener('click', async () => {
 window.addEventListener('appinstalled', () => { $('installBtn').hidden = true; });
 if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('installInfo').hidden = true;   // ya es la app
 
+// ---- Mis posiciones (FTMO) ----
+// El puente (tools/posiciones.py) las publica CIFRADAS en posiciones.json de la rama datos-mt5: el repositorio es
+// público y sin tu contraseña solo se ven letras sin sentido. Aquí se descifran en tu navegador (AES-256-GCM, clave
+// PBKDF2-SHA256 de tu contraseña). En este navegador se guarda la clave ya derivada, nunca la contraseña.
+const POS_CUR = { EUR: '€', USD: '$', GBP: '£' };
+const POS_NAME = { 'US100.cash': 'US100', XAUUSD: 'Oro' };
+const posEsc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const b64d = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const b64e = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+let posPub = null, posData = null;
+async function posDerive(pass, pub) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits']);
+  return b64e(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: b64d(pub.sal), iterations: pub.vueltas }, base, 256));
+}
+async function posDecrypt(pub, k) {
+  const key = await crypto.subtle.importKey('raw', b64d(k), 'AES-GCM', false, ['decrypt']);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(pub.iv) }, key, b64d(pub.datos));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+function posAsk(msg) {
+  posData = null;
+  $('posMeta').textContent = '🔒 cifradas';
+  if ($('posForm')) { $('posStatus').textContent = msg || ''; return; }   // ya está el formulario: no borra lo que escribes
+  $('posBody').innerHTML = `<form class="pos-lock" id="posForm">
+      <p class="muted">Tus posiciones llegan cifradas. Escribe la contraseña que elegiste en tu ordenador
+        (<b>configurar_posiciones.bat</b>) para verlas en este navegador. Solo te la pide una vez.</p>
+      <div class="settings"><input id="posPass" type="password" placeholder="Contraseña de tus posiciones" autocomplete="off">
+        <button class="primary" id="posGo">Ver</button><span class="muted" id="posStatus">${posEsc(msg || '')}</span></div></form>`;
+  $('posForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const pass = $('posPass').value;
+    if (!pass || !posPub) return;
+    $('posGo').disabled = true; $('posStatus').textContent = 'Comprobando…';
+    try {
+      const k = await posDerive(pass, posPub);
+      const d = await posDecrypt(posPub, k);
+      store.set('pos_key', JSON.stringify({ sal: posPub.sal, k }));
+      posPaint(d);
+    } catch (err) {
+      $('posStatus').textContent = 'Contraseña incorrecta.';
+      $('posGo').disabled = false;
+    }
+  });
+}
+function posPaint(d) {
+  posData = d;
+  const cur = POS_CUR[d.divisa] || d.divisa;
+  const money = (x, sign = true) => `${sign && x > 0 ? '+' : x < 0 ? '−' : ''}${fmt(Math.abs(x))} ${cur}`;
+  const cls = (x) => x > 0 ? 'up' : x < 0 ? 'down' : '';
+  const now = Date.now() / 1000, age = now - d.hora;
+  const n = d.posiciones.length;
+  const ago = age < 90 ? 'hace un momento' : 'hace ' + fmtDur(age * 1000);
+  $('posMeta').textContent = `${n ? `${n} abierta${n > 1 ? 's' : ''} · ` : ''}actualizado ${ago}`;
+  const stale = age > (n ? 12 : 40) * 60;
+  const rows = d.posiciones.map(p => `
+    <div class="pos-row">
+      <div class="pos-main"><span class="pos-side ${p.tipo === 'compra' ? 'buy' : 'sell'}">${p.tipo.toUpperCase()}</span>
+        <b>${posEsc(POS_NAME[p.simbolo] || p.simbolo)}</b><span class="muted">${fmt(p.lotes)} lotes · ${posEsc(p.robot)}</span></div>
+      <div class="pos-pl ${cls(p.beneficio)}">${money(p.beneficio)}</div>
+      <div class="pos-sub muted">${fmt(p.entrada)} → ${fmt(p.actual)} · ${p.sl ? 'SL ' + fmt(p.sl) : 'sin SL'} · ${p.tp ? 'TP ' + fmt(p.tp) : 'sin TP'}
+        · abierta hace ${fmtDur((d.hora - p.abierta) * 1000)}</div>
+    </div>`).join('');
+  const hoy = d.hoy || [0, 0, 0];
+  $('posBody').innerHTML = `
+    ${stale ? `<div class="pos-warn">⚠️ Sin datos nuevos desde hace ${fmtDur(age * 1000)}: ¿está encendido el ordenador con MT5? Se muestra lo último que llegó.</div>` : ''}
+    <div class="pos-sum">
+      <span>Flotante <b class="${cls(d.flotante)}">${money(d.flotante)}</b></span>
+      <span>Equidad <b>${money(d.equidad, false)}</b></span>
+      <span>Balance <b>${money(d.balance, false)}</b></span>
+      <span>Hoy ${hoy[0] ? `${hoy[0]} cerrada${hoy[0] > 1 ? 's' : ''} <b class="${cls(hoy[2])}">${money(hoy[2])}</b>` : '<span class="muted">sin operaciones cerradas</span>'}</span>
+    </div>
+    ${rows || '<div class="pos-empty muted">No tienes ninguna operación abierta.</div>'}
+    <div class="pos-foot"><span class="muted">Cifradas: solo se ven con tu contraseña · se actualizan cada 5 min, y al abrir o cerrar una</span>
+      <button id="posForget" title="Borra la contraseña de este navegador">🔒 Bloquear</button></div>`;
+  $('posForget').addEventListener('click', () => { store.del('pos_key'); posAsk(''); });
+}
+async function loadPositions() {
+  if (!(window.crypto && crypto.subtle)) return;   // sin cifrado del navegador (página sin https): no se enseña
+  let pub;
+  try {
+    const r = await fetch(`${MT5_URL}posiciones.json?m=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' });
+    if (r.status === 404) { $('posCard').hidden = true; return; }   // aún no has puesto contraseña en el ordenador
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    pub = await r.json();
+  } catch (e) {
+    if (posData) posPaint(posData);   // sin conexión: se queda lo último, con su aviso de antigüedad
+    return;
+  }
+  posPub = pub;
+  $('posCard').hidden = false;
+  let saved = null;
+  try { saved = JSON.parse(store.get('pos_key') || 'null'); } catch (e) { /* nada guardado */ }
+  if (!saved || saved.sal !== pub.sal) { posAsk(saved ? 'Has cambiado la contraseña en tu ordenador: escribe la nueva.' : ''); return; }
+  try { posPaint(await posDecrypt(pub, saved.k)); }
+  catch (e) { store.del('pos_key'); posAsk('La contraseña guardada ya no vale: escríbela otra vez.'); }
+}
+
 renderCards();
 renderMatrix();
 updateSessions();
 refreshAll().then(initMatrix);   // el semáforo, después de saber si cada mercado está abierto
 initEvents();
 initNews();
+loadPositions();
+setInterval(() => { if (!document.hidden) loadPositions(); }, 60 * 1000);
 // Actualizaciones automáticas (en pausa mientras la pestaña está oculta, para no gastar consultas)
 setInterval(() => { if (!document.hidden) refreshAll(); }, AUTO_REFRESH_MIN * 60 * 1000);
 setInterval(() => { if (!document.hidden) ASSETS.filter(a => a.source === 'binance').forEach(loadQuote); }, 10000);   // bitcoin casi en vivo
@@ -2880,6 +3011,7 @@ setInterval(updateSessions, 30 * 1000);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   if (Date.now() - lastRefresh > AUTO_REFRESH_MIN * 60 * 1000) refreshAll();
+  loadPositions();
   refreshMatrix();
   updateSessions();
 });
