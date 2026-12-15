@@ -7,8 +7,9 @@ y las publica en la rama "datos-mt5" del repositorio, de donde las lee el panel.
 SOLO LEE: no envía órdenes, no cierra ni cambia nada y no toca tus robots.
 Lo que se publica a la vista son las velas de estos símbolos.
 
-Tus posiciones (opcional, ver posiciones.py): cada 30 s mira si se abre o se
-cierra alguna operación y te avisa por Telegram. Si pones una contraseña con
+Tus posiciones (opcional, ver posiciones.py): cada 30 s mira, en tus dos cuentas
+(CUENTAS: la de los robots y la manual), si se abre o se cierra alguna operación
+y te avisa por Telegram. Si pones una contraseña con
 configurar_posiciones.bat, también las publica CIFRADAS para el panel web
 (sin la contraseña nadie puede leerlas, aunque el repositorio sea público).
 
@@ -70,6 +71,12 @@ import posiciones as pos  # noqa: E402
 # Tu MT5 principal (el de los robots). Si ya está abierto, el puente se
 # engancha a él; no abre otra sesión ni cambia de cuenta.
 TERMINAL = r"C:\Program Files\MetaTrader 5\terminal64.exe"
+# Tus cuentas: de todas se leen las posiciones (las velas, solo de la principal). Si una está cerrada,
+# se espera sin abrirla. Para añadir otra, copia una línea con su id, nombre, icono y terminal64.exe.
+CUENTAS = [
+    {"id": "robots", "nombre": "Robots", "icono": "🤖", "terminal": TERMINAL},
+    {"id": "manual", "nombre": "Manual", "icono": "✋", "terminal": r"C:\Program Files\MetaTrader 5 iTradingLab\terminal64.exe"},
+]
 # Símbolo de MT5 -> archivo que lee el panel
 SIMBOLOS = {
     "US100.cash": "us100.json",
@@ -181,14 +188,14 @@ def desfase_servidor_horas():
     return 3 if verano_eeuu(dt.datetime.now(dt.timezone.utc)) else 2
 
 
-def mt5_abierto():
-    """¿Está abierto ya tu MT5? (sin abrirlo: si lo cerraste a propósito, se queda cerrado)."""
+def mt5_abierto(ruta=None):
+    """¿Está abierto ya tu MT5 (el principal, o el de esa ruta)? Sin abrirlo: si lo cerraste a propósito, se queda cerrado."""
     k32 = ctypes.windll.kernel32
     psapi = ctypes.windll.psapi
     ids = (ctypes.c_ulong * 4096)()
     usados = ctypes.c_ulong()
     psapi.EnumProcesses(ctypes.byref(ids), ctypes.sizeof(ids), ctypes.byref(usados))
-    buscado = TERMINAL.lower()
+    buscado = (ruta or TERMINAL).lower()
     for pid in ids[: usados.value // ctypes.sizeof(ctypes.c_ulong)]:
         h = k32.OpenProcess(0x1000, False, pid)  # solo consultar el nombre
         if not h:
@@ -663,32 +670,83 @@ def vigilar(problema, detalle=""):
 
 # ---- tus posiciones (avisos al abrir y cerrar, y publicación cifrada para el panel)
 
-def leer_posiciones(conocidas=()):
-    """Foto de tus posiciones y de la cuenta, cómo acabaron las de «conocidas» que ya no están,
-    y lo cerrado hoy. None si MT5 está cerrado o no responde (entonces no se compara nada)."""
+def conectar_cuenta(ruta):
+    """Se engancha a uno de tus MT5 solo para leer posiciones. Nunca lo abre si está cerrado."""
+    if not mt5_abierto(ruta):
+        raise RuntimeError("cerrado")
+    if not mt5.initialize(path=ruta, timeout=30000):
+        raise RuntimeError(f"no conecta: {mt5.last_error()}")
+
+
+def leer_posiciones(conocidas=None):
+    """{id de cuenta: foto} de cada una de tus cuentas: posiciones, cuenta, cómo acabaron las de «conocidas»
+    ({id: tickets}) que ya no están, y lo cerrado hoy. La que no se pueda leer (MT5 cerrado...) va como None."""
+    conocidas = conocidas or {}
     if not MT5_LOCK.acquire(timeout=60):
         return None
     try:
-        conectar()
-        try:
-            desfase = desfase_servidor_horas() * 3600
-            f = pos.foto(mt5, desfase)
-            if f is None:
-                return None
-            abiertas = {str(p["ticket"]) for p in f["posiciones"]}
-            f["cierres"] = {t: pos.cierre(mt5, int(t), desfase) for t in conocidas if t not in abiertas}
-            f["hoy"] = list(pos.cerradas_hoy(mt5, desfase))
-            return f
-        finally:
-            mt5.shutdown()
-    except Exception:
-        return None
+        fotos = {}
+        for c in CUENTAS:
+            fotos[c["id"]] = None
+            try:
+                conectar_cuenta(c["terminal"])
+            except Exception:
+                continue
+            try:
+                desfase = desfase_servidor_horas() * 3600
+                f = pos.foto(mt5, desfase)
+                if f is not None:
+                    abiertas = {str(p["ticket"]) for p in f["posiciones"]}
+                    f["cierres"] = {t: pos.cierre(mt5, int(t), desfase) for t in conocidas.get(c["id"], ()) if t not in abiertas}
+                    f["hoy"] = list(pos.cerradas_hoy(mt5, desfase))
+                    f.update(id=c["id"], nombre=c["nombre"], icono=c["icono"])
+                fotos[c["id"]] = f
+            except Exception:
+                pass
+            finally:
+                mt5.shutdown()
+        return fotos
     finally:
         MT5_LOCK.release()
 
 
-def huella_posiciones(f):
-    return sorted((p["ticket"], p["lotes"], p["sl"], p["tp"]) for p in f["posiciones"])
+def lista_cuentas(fotos):
+    """Las cuentas en orden, para enseñarlas: la que no se pudo leer va con «sin_datos»."""
+    return [fotos.get(c["id"]) or {"id": c["id"], "nombre": c["nombre"], "icono": c["icono"], "sin_datos": True}
+            for c in CUENTAS]
+
+
+def huella_posiciones(fotos):
+    return [(cid, None if f is None else sorted((p["ticket"], p["lotes"], p["sl"], p["tp"]) for p in f["posiciones"]))
+            for cid, f in sorted(fotos.items())]
+
+
+def cambios_cuenta(f, vistas, ahora):
+    """Avisos de una cuenta comparando con lo que vio la última vez, y lo que hay que recordar ahora."""
+    div, etiqueta = f["divisa"], f"{f['icono']} {f['nombre']}"
+    actuales = {str(p["ticket"]): p for p in f["posiciones"]}
+    avisos, recordar = [], dict(actuales)
+    if vistas is None:                                       # primera vez con esta cuenta: se apunta, sin avisar
+        return avisos, recordar
+    for t, p in actuales.items():
+        if t not in vistas:
+            if ahora - p["abierta"] < POS_VIEJA_H * 3600:
+                avisos.append(pos.texto_abierta(p, etiqueta))
+        elif p["lotes"] < vistas[t]["lotes"] - 1e-9:
+            avisos.append(pos.texto_parcial(p, vistas[t]["lotes"], div, etiqueta))
+    for t, p in vistas.items():
+        if t in actuales:
+            continue
+        c = f["cierres"].get(t)
+        if c is None:                                       # el historial aún no lo tiene: se vuelve a mirar
+            p["_intentos"] = p.get("_intentos", 0) + 1
+            if p["_intentos"] < 20:
+                recordar[t] = p
+            else:
+                log(f"Posición {t} ({f['nombre']}) cerrada, pero no encuentro su resultado en el historial.")
+        elif ahora - c["hora"] < POS_VIEJA_H * 3600:
+            avisos.append(pos.texto_cerrada(p, c, div, etiqueta))
+    return avisos, recordar
 
 
 def revisar_posiciones(estado):
@@ -699,35 +757,21 @@ def revisar_posiciones(estado):
         return
     try:
         vistas = json.loads(POS_VISTAS.read_text(encoding="utf-8"))
+        if vistas and not any(k in vistas for k in (c["id"] for c in CUENTAS)):
+            vistas = {CUENTAS[0]["id"]: vistas}            # archivo de antes, con solo la cuenta principal
     except Exception:
         vistas = None                                       # primera vez: se apunta lo que hay, sin avisar
-    f = leer_posiciones(set(vistas or {}))
-    if f is None:
+    fotos = leer_posiciones({cid: set(v) for cid, v in (vistas or {}).items()})
+    if not fotos or all(f is None for f in fotos.values()):
         return
-    ESTADO["posiciones"] = f
-    ahora, div = time.time(), f["divisa"]
-    actuales = {str(p["ticket"]): p for p in f["posiciones"]}
-    avisos, nuevas_vistas = [], dict(actuales)
-    if vistas is not None:
-        for t, p in actuales.items():
-            if t not in vistas:
-                if ahora - p["abierta"] < POS_VIEJA_H * 3600:
-                    avisos.append(pos.texto_abierta(p))
-            elif p["lotes"] < vistas[t]["lotes"] - 1e-9:
-                avisos.append(pos.texto_parcial(p, vistas[t]["lotes"], div))
-        for t, p in vistas.items():
-            if t in actuales:
-                continue
-            c = f["cierres"].get(t)
-            if c is None:                                   # el historial aún no lo tiene: se vuelve a mirar
-                p["_intentos"] = p.get("_intentos", 0) + 1
-                if p["_intentos"] < 20:
-                    nuevas_vistas[t] = p
-                else:
-                    log(f"Posición {t} cerrada, pero no encuentro su resultado en el historial.")
-            elif ahora - c["hora"] < POS_VIEJA_H * 3600:
-                avisos.append(pos.texto_cerrada(p, c, div))
-    POS_VISTAS.write_text(json.dumps(nuevas_vistas), encoding="utf-8")
+    ESTADO["posiciones"] = fotos
+    ahora, avisos, nuevas = time.time(), [], dict(vistas or {})
+    for cid, f in fotos.items():
+        if f is None:                                       # ese MT5 está cerrado: se recuerda lo de antes
+            continue
+        a, nuevas[cid] = cambios_cuenta(f, (vistas or {}).get(cid), ahora)
+        avisos += a
+    POS_VISTAS.write_text(json.dumps(nuevas), encoding="utf-8")
     if avisos and cfg:
         if not cfg.get("posiciones", True):
             pass
@@ -741,12 +785,12 @@ def revisar_posiciones(estado):
                 except Exception as e:
                     log(f"Telegram (operaciones): {e}")
     if clave:
-        h = huella_posiciones(f)
-        espera = POS_PUB_CADA if f["posiciones"] else LATIDO
-        if h != estado.get("huella") or ahora - estado.get("pub", 0) >= espera:
+        h = huella_posiciones(fotos)
+        hay = any(f and f["posiciones"] for f in fotos.values())
+        if h != estado.get("huella") or ahora - estado.get("pub", 0) >= (POS_PUB_CADA if hay else LATIDO):
             try:
-                publico = {k: v for k, v in f.items() if k != "cierres"}
-                publicar({pos.ARCHIVO: pos.cifrar(publico, clave)})
+                cuentas = [{k: v for k, v in f.items() if k != "cierres"} for f in lista_cuentas(fotos)]
+                publicar({pos.ARCHIVO: pos.cifrar({"hora": int(ahora), "cuentas": cuentas}, clave)})
                 estado.update(huella=h, pub=ahora)
             except ImportError:
                 if not estado.get("sin_cifrado"):
@@ -768,10 +812,10 @@ def vigilar_posiciones():
 
 
 def ver_posiciones():
-    f = leer_posiciones()
-    if f is None:
-        raise SystemExit("No puedo leer MT5 ahora mismo (¿está abierto?).")
-    print(re.sub(r"<[^>]+>", "", pos.texto_lista(f, f["hoy"])))
+    fotos = leer_posiciones()
+    if not fotos or all(f is None for f in fotos.values()):
+        raise SystemExit("No puedo leer ningún MT5 ahora mismo (¿están abiertos?).")
+    print(re.sub(r"<[^>]+>", "", pos.texto_lista(lista_cuentas(fotos))))
     print()
     print("Contraseña para el panel:", "puesta ✔" if pos.leer_clave() else "sin poner (configurar_posiciones.bat)")
 

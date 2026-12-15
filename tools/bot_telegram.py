@@ -34,7 +34,7 @@ COMANDOS = [
     ("menu", "Botones con todas las órdenes"),
     ("estado", "¿Funcionan el puente y MT5?"),
     ("precio", "Precios del US100, el oro y el bitcoin"),
-    ("posiciones", "Tus operaciones abiertas en FTMO"),
+    ("posiciones", "Tus operaciones abiertas (robots y manual)"),
     ("senales", "Cómo están ahora tus indicadores"),
     ("eventos", "Eventos de alto impacto de hoy y mañana"),
     ("ajustes", "Qué avisos tienes activados"),
@@ -198,11 +198,16 @@ def o_estado(cfg, arg):
                texto_estado_tarea("Resumen semanal", cfg.get("semanal"), P.SEMANAL, "los sábados")]
     lineas.append("Clave de Gemini en el ordenador: " + ("✅" if ad.GEMINI.exists() else "❌ falta (configurar_gemini.bat)"))
     lineas.append("Aviso si el puente falla: " + ("✅ (GitHub te avisa si el ordenador se apaga)" if cfg.get("vigilar", True) else "❌"))
-    f = E.get("posiciones")
-    if f:
-        n = len(f["posiciones"])
-        abiertas = (f"{n} abierta{'s' if n != 1 else ''} ({pos.dinero(f['flotante'], f['divisa'])})" if n else "ninguna abierta")
-        lineas.append(f"Tus operaciones: {abiertas} · avisos {'✅' if cfg.get('posiciones', True) else '❌'}")
+    fotos = E.get("posiciones")
+    if fotos:
+        lineas.append(f"<b>Tus operaciones</b> (avisos {'✅' if cfg.get('posiciones', True) else '❌'})")
+        for f in P.lista_cuentas(fotos):
+            if f.get("sin_datos"):
+                lineas.append(f"• {f['icono']} {f['nombre']}: su MetaTrader está cerrado o no responde")
+                continue
+            n = len(f["posiciones"])
+            abiertas = f"{n} abierta{'s' if n != 1 else ''} ({pos.dinero(f['flotante'], f['divisa'])})" if n else "ninguna abierta"
+            lineas.append(f"• {f['icono']} {f['nombre']}: {abiertas}")
     lineas.append("Posiciones en el panel: " + ("✅ (cifradas)" if pos.leer_clave() else "❌ sin contraseña (configurar_posiciones.bat)"))
     return "\n".join(lineas), [[("🔄 Actualizar", "!estado"), ("☰ Menú", "menu")]]
 
@@ -259,14 +264,14 @@ def o_precio(cfg, arg):
 
 
 def o_posiciones(cfg, arg):
-    f = P.leer_posiciones()
-    viejo = ""
-    if f is None:
-        f = P.ESTADO.get("posiciones")
-        if not f:
-            return "⚠️ No puedo leer tu MT5 ahora mismo (¿está abierto?).", [[("🔄 Reintentar", "!posiciones"), ("☰ Menú", "menu")]]
-        viejo = f"\n<i>MT5 no responde: es lo último que leí, a las {cuando(f['hora'])}.</i>"
-    return pos.texto_lista(f, f.get("hoy")) + viejo, [[("🔄 Actualizar", "!posiciones"), ("☰ Menú", "menu")]]
+    fotos, viejo = P.leer_posiciones(), ""
+    if not fotos or all(f is None for f in fotos.values()):
+        fotos = P.ESTADO.get("posiciones")
+        if not fotos:
+            return "⚠️ No puedo leer tus MetaTrader ahora mismo (¿están abiertos?).", [[("🔄 Reintentar", "!posiciones"), ("☰ Menú", "menu")]]
+        hora = max(f["hora"] for f in fotos.values() if f)
+        viejo = f"\n\n<i>MT5 no responde: es lo último que leí, a las {cuando(hora)}.</i>"
+    return pos.texto_lista(P.lista_cuentas(fotos)) + viejo, [[("🔄 Actualizar", "!posiciones"), ("☰ Menú", "menu")]]
 
 
 def estado_indicadores(d, tf):

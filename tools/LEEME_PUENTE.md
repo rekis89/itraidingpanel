@@ -146,7 +146,7 @@ Con el puente encendido, le escribes al bot y te contesta tu ordenador en 1 o 2 
 
 | Orden | Qué hace |
 |---|---|
-| `/posiciones` | Tus operaciones abiertas en FTMO: compra o venta, lotes, entrada, precio actual, stop, objetivo, qué robot la abrió y lo que vas ganando o perdiendo. Además el flotante, la equidad, el balance y lo cerrado hoy. |
+| `/posiciones` | Tus operaciones abiertas en las dos cuentas (🤖 Robots y ✋ Manual), cada una por separado: compra o venta, lotes, entrada, precio actual, stop, objetivo, qué robot la abrió y lo que vas ganando o perdiendo. Además el flotante, la equidad, el balance y lo cerrado hoy. |
 | `/estado` | Si funcionan el puente y MT5, la última vela, si el mercado está abierto y qué envíos tienes programados (y si ya se mandaron hoy). |
 | `/precio` | US100 y oro de tu MT5 en ese momento, y el bitcoin de Binance. |
 | `/senales` | Cómo están ahora tus indicadores (última señal del UT Bot, dirección del Supertrend, Supertrend_XAU y su filtro H4). `/senales 1h` para otra temporalidad, o con los botones. |
@@ -191,15 +191,22 @@ Los secretos no los ve nadie (ni siquiera tú, una vez guardados). Para probarlo
 
 ## Tus posiciones de FTMO
 
-El puente mira tus posiciones abiertas cada 30 segundos (tarda 0,01 s: no molesta a los robots). **Solo lee**: no abre, no cierra ni cambia nada.
+El puente mira tus posiciones abiertas cada 30 segundos en **tus dos cuentas** (tarda centésimas de segundo: no molesta a los robots). **Solo lee**: no abre, no cierra ni cambia nada.
 
-**Avisos por Telegram.** Cuando se abre una operación te dice qué robot la abrió (por el comentario: `UTB4` = UT Bot, `ST1` = Supertrend, `STX` = Supertrend_XAU; si es otro, sale tal cual; sin robot = «a mano»), compra o venta, lotes, precio, stop y objetivo. Al cerrarla, el resultado total (con comisiones y swap), el precio de salida, por qué se cerró (stop loss, take profit, el robot, a mano...) y cuánto duró. También avisa de los cierres parciales. Se activa o desactiva en ☰ Ajustes → *Tus operaciones en FTMO* (si no lo has guardado nunca, está activado) y respeta la pausa y el horario. Al encender el ordenador no avisa de lo que se abrió o cerró hace más de 12 horas. Lo que vio la última vez se apunta en `salida\posiciones_vistas.json`. Con `/posiciones` las ves cuando quieras.
+| Cuenta | MetaTrader | Para qué |
+|---|---|---|
+| 🤖 Robots | `C:\Program Files\MetaTrader 5` (el principal, del que salen también las velas) | La operan tus robots |
+| ✋ Manual | `C:\Program Files\MetaTrader 5 iTradingLab` | La operas tú a mano |
+
+Están en la lista `CUENTAS` de `mt5_puente.py` (para añadir otra, copia una línea con su nombre, icono y ruta del `terminal64.exe`). Igual que con el principal, **nunca abre un MetaTrader que esté cerrado**: esa cuenta sale como «cerrado o no responde» y, al volver a abrirlo, te avisa de lo que se cerró mientras tanto.
+
+**Avisos por Telegram.** Cada aviso dice de qué cuenta es (🤖 Robots o ✋ Manual). Cuando se abre una operación te dice qué robot la abrió (por el comentario: `UTB4` = UT Bot, `ST1` = Supertrend, `STX` = Supertrend_XAU; si es otro, sale tal cual; sin robot = «a mano»), compra o venta, lotes, precio, stop y objetivo. Al cerrarla, el resultado total (con comisiones y swap), el precio de salida, por qué se cerró (stop loss, take profit, el robot, a mano...) y cuánto duró. También avisa de los cierres parciales. Se activa o desactiva en ☰ Ajustes → *Tus operaciones en FTMO* (si no lo has guardado nunca, está activado) y respeta la pausa y el horario. Al encender el ordenador no avisa de lo que se abrió o cerró hace más de 12 horas. Lo que vio la última vez se apunta en `salida\posiciones_vistas.json`, por cuenta. Con `/posiciones` las ves cuando quieras.
 
 **En el panel, cifradas.** El repositorio es público, así que las posiciones nunca se publican tal cual:
 
 1. Doble clic en `configurar_posiciones.bat` y elige una contraseña (mínimo 10 caracteres, que no uses en otras webs). No se guarda en ningún sitio: en el ordenador queda solo la clave sacada de ella (`tools\posiciones.json`).
 2. El puente publica `posiciones.json` en la rama `datos-mt5` cifrado con **AES-256-GCM** (clave PBKDF2-SHA256 de tu contraseña, 600.000 vueltas). Quien lo abra solo ve letras sin sentido; el texto se rellena para que ni el tamaño diga cuántas hay. Se publica al abrir o cerrar una operación, cada 5 min mientras haya alguna abierta, y cada 30 min si no hay ninguna.
-3. En el panel sale la tarjeta **💼 Mis posiciones**. La primera vez, en cada navegador (ordenador, móvil...), te pide la contraseña; se descifra en el propio navegador y guarda la clave (nunca la contraseña). **🔒 Bloquear** la borra de ese navegador.
+3. En el panel sale la tarjeta **💼 Mis posiciones**, con un bloque por cuenta (flotante, equidad, balance, cerradas hoy y cada operación). La primera vez, en cada navegador (ordenador, móvil...), te pide la contraseña; se descifra en el propio navegador y guarda la clave (nunca la contraseña). **🔒 Bloquear** la borra de ese navegador.
 
 Si olvidas la contraseña, vuelve a ejecutar `configurar_posiciones.bat` con otra: el panel te pedirá la nueva. Para verlas en la consola: `python tools\mt5_puente.py --ver-posiciones`.
 

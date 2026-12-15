@@ -146,6 +146,8 @@
   .pos-pl { font-weight: 700; font-size: 15px; text-align: right; font-variant-numeric: tabular-nums; }
   .pos-sub { grid-column: 1 / -1; font-size: 12px; font-variant-numeric: tabular-nums; }
   .pos-empty { padding: 6px 0 2px; font-size: 13px; }
+  .pos-block + .pos-block { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+  .pos-acc { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
   .pos-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; }
   .pos-foot button { font-size: 12px; padding: 4px 10px; }
   .pos-warn { color: #fcd34d; font-size: 12px; margin-bottom: 6px; }
@@ -2944,32 +2946,40 @@ function posAsk(msg) {
 }
 function posPaint(d) {
   posData = d;
-  const cur = POS_CUR[d.divisa] || d.divisa;
-  const money = (x, sign = true) => `${sign && x > 0 ? '+' : x < 0 ? '−' : ''}${fmt(Math.abs(x))} ${cur}`;
-  const cls = (x) => x > 0 ? 'up' : x < 0 ? 'down' : '';
+  // Desde que hay dos cuentas llega {hora, cuentas: [...]}; el formato de antes era una sola cuenta suelta
+  const cuentas = d.cuentas || [{ id: 'robots', nombre: '', icono: '', ...d }];
   const now = Date.now() / 1000, age = now - d.hora;
-  const n = d.posiciones.length;
+  const n = cuentas.reduce((t, c) => t + (c.posiciones ? c.posiciones.length : 0), 0);
   const ago = age < 90 ? 'hace un momento' : 'hace ' + fmtDur(age * 1000);
   $('posMeta').textContent = `${n ? `${n} abierta${n > 1 ? 's' : ''} · ` : ''}actualizado ${ago}`;
   const stale = age > (n ? 12 : 40) * 60;
-  const rows = d.posiciones.map(p => `
-    <div class="pos-row">
-      <div class="pos-main"><span class="pos-side ${p.tipo === 'compra' ? 'buy' : 'sell'}">${p.tipo.toUpperCase()}</span>
-        <b>${posEsc(POS_NAME[p.simbolo] || p.simbolo)}</b><span class="muted">${fmt(p.lotes)} lotes · ${posEsc(p.robot)}</span></div>
-      <div class="pos-pl ${cls(p.beneficio)}">${money(p.beneficio)}</div>
-      <div class="pos-sub muted">${fmt(p.entrada)} → ${fmt(p.actual)} · ${p.sl ? 'SL ' + fmt(p.sl) : 'sin SL'} · ${p.tp ? 'TP ' + fmt(p.tp) : 'sin TP'}
-        · abierta hace ${fmtDur((d.hora - p.abierta) * 1000)}</div>
-    </div>`).join('');
-  const hoy = d.hoy || [0, 0, 0];
+  const cls = (x) => x > 0 ? 'up' : x < 0 ? 'down' : '';
+  const block = (c) => {
+    const head = c.nombre ? `<div class="pos-acc">${posEsc(c.icono || '')} Cuenta ${posEsc(c.nombre)}</div>` : '';
+    if (c.sin_datos) return `<div class="pos-block">${head}<div class="pos-empty muted">Su MetaTrader está cerrado o no responde: no se puede leer.</div></div>`;
+    const cur = POS_CUR[c.divisa] || c.divisa;
+    const money = (x, sign = true) => `${sign && x > 0 ? '+' : x < 0 ? '−' : ''}${fmt(Math.abs(x))} ${cur}`;
+    const rows = c.posiciones.map(p => `
+      <div class="pos-row">
+        <div class="pos-main"><span class="pos-side ${p.tipo === 'compra' ? 'buy' : 'sell'}">${p.tipo.toUpperCase()}</span>
+          <b>${posEsc(POS_NAME[p.simbolo] || p.simbolo)}</b><span class="muted">${fmt(p.lotes)} lotes${p.robot === 'a mano' ? '' : ' · ' + posEsc(p.robot)}</span></div>
+        <div class="pos-pl ${cls(p.beneficio)}">${money(p.beneficio)}</div>
+        <div class="pos-sub muted">${fmt(p.entrada)} → ${fmt(p.actual)} · ${p.sl ? 'SL ' + fmt(p.sl) : 'sin SL'} · ${p.tp ? 'TP ' + fmt(p.tp) : 'sin TP'}
+          · abierta hace ${fmtDur((c.hora - p.abierta) * 1000)}</div>
+      </div>`).join('');
+    const hoy = c.hoy || [0, 0, 0];
+    return `<div class="pos-block">${head}
+      <div class="pos-sum">
+        <span>Flotante <b class="${cls(c.flotante)}">${money(c.flotante)}</b></span>
+        <span>Equidad <b>${money(c.equidad, false)}</b></span>
+        <span>Balance <b>${money(c.balance, false)}</b></span>
+        <span>Hoy ${hoy[0] ? `${hoy[0]} cerrada${hoy[0] > 1 ? 's' : ''} <b class="${cls(hoy[2])}">${money(hoy[2])}</b>` : '<span class="muted">sin operaciones cerradas</span>'}</span>
+      </div>
+      ${rows || '<div class="pos-empty muted">Ninguna operación abierta.</div>'}</div>`;
+  };
   $('posBody').innerHTML = `
     ${stale ? `<div class="pos-warn">⚠️ Sin datos nuevos desde hace ${fmtDur(age * 1000)}: ¿está encendido el ordenador con MT5? Se muestra lo último que llegó.</div>` : ''}
-    <div class="pos-sum">
-      <span>Flotante <b class="${cls(d.flotante)}">${money(d.flotante)}</b></span>
-      <span>Equidad <b>${money(d.equidad, false)}</b></span>
-      <span>Balance <b>${money(d.balance, false)}</b></span>
-      <span>Hoy ${hoy[0] ? `${hoy[0]} cerrada${hoy[0] > 1 ? 's' : ''} <b class="${cls(hoy[2])}">${money(hoy[2])}</b>` : '<span class="muted">sin operaciones cerradas</span>'}</span>
-    </div>
-    ${rows || '<div class="pos-empty muted">No tienes ninguna operación abierta.</div>'}
+    ${cuentas.map(block).join('')}
     <div class="pos-foot"><span class="muted">Cifradas: solo se ven con tu contraseña · se actualizan cada 5 min, y al abrir o cerrar una</span>
       <button id="posForget" title="Borra la contraseña de este navegador">🔒 Bloquear</button></div>`;
   $('posForget').addEventListener('click', () => { store.del('pos_key'); posAsk(''); });

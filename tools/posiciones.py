@@ -138,7 +138,7 @@ def cierre(mt5, ticket, desfase):
     ultima = max(salidas, key=lambda d: d.time_msc)
     total = sum(float(d.profit) + float(d.swap) + float(d.commission) + float(getattr(d, "fee", 0)) for d in deals)
     return {"resultado": round(total, 2), "salida": float(ultima.price), "hora": int(ultima.time) - desfase,
-            "motivo": MOTIVO.get(int(ultima.reason), "otro")}
+            "motivo": MOTIVO.get(int(ultima.reason), "otro motivo")}
 
 
 def cerradas_hoy(mt5, desfase):
@@ -194,43 +194,60 @@ def hora(ts):
     return f"{d:%H:%M}" if d.date() == dt.date.today() else f"{d:%d/%m %H:%M}"
 
 
-def texto_abierta(p):
+def quien(p, sep=" · "):
+    """«robot: UT Bot» (nada si la abriste tú a mano: eso ya lo dice la cuenta)."""
+    return "" if p["robot"] == "a mano" else f"{sep}robot: {p['robot']}"
+
+
+def cabecera(icono, texto, etiqueta):
+    return f"{icono} <b>{texto}</b>" + (f" · {etiqueta}" if etiqueta else "")
+
+
+def texto_abierta(p, etiqueta=None):
     flecha = "🟢" if p["tipo"] == "compra" else "🔴"
     extra = [f"SL {num(p['sl'])}" if p["sl"] else "sin SL", f"TP {num(p['tp'])}" if p["tp"] else "sin TP"]
-    return (f"{flecha} <b>Operación abierta · {nombre(p['simbolo'])} {p['tipo'].upper()}</b>\n"
+    como = "A mano" if p["robot"] == "a mano" else f"Robot: {p['robot']}"
+    return (cabecera(flecha, f"Operación abierta · {nombre(p['simbolo'])} {p['tipo'].upper()}", etiqueta) + "\n"
             f"{num(p['lotes'])} lotes a {num(p['entrada'])} · {' · '.join(extra)}\n"
-            f"Robot: {p['robot']} · {hora(p['abierta'])}")
+            f"{como} · {hora(p['abierta'])}")
 
 
-def texto_cerrada(p, c, divisa):
+def texto_cerrada(p, c, divisa, etiqueta=None):
     icono = "✅" if c["resultado"] > 0 else "❌" if c["resultado"] < 0 else "➖"
-    return (f"{icono} <b>Operación cerrada · {nombre(p['simbolo'])} {p['tipo'].upper()} · {dinero(c['resultado'], divisa)}</b>\n"
+    return (cabecera(icono, f"Operación cerrada · {nombre(p['simbolo'])} {p['tipo'].upper()} · {dinero(c['resultado'], divisa)}", etiqueta) + "\n"
             f"{num(p['lotes'])} lotes · entrada {num(p['entrada'])} → salida {num(c['salida'])}\n"
-            f"Cerrada por {c['motivo']} a las {hora(c['hora'])} · duró {duracion(c['hora'] - p['abierta'])} · robot: {p['robot']}")
+            f"Cerrada {'' if c['motivo'].startswith('a mano') else 'por '}{c['motivo']} a las {hora(c['hora'])} · duró {duracion(c['hora'] - p['abierta'])}{quien(p)}")
 
 
-def texto_parcial(p, antes, divisa):
-    return (f"✂️ <b>Cierre parcial · {nombre(p['simbolo'])} {p['tipo'].upper()}</b>\n"
-            f"De {num(antes)} a {num(p['lotes'])} lotes · ahora va {dinero(p['beneficio'], divisa)} · robot: {p['robot']}")
+def texto_parcial(p, antes, divisa, etiqueta=None):
+    return (cabecera("✂️", f"Cierre parcial · {nombre(p['simbolo'])} {p['tipo'].upper()}", etiqueta) + "\n"
+            f"De {num(antes)} a {num(p['lotes'])} lotes · ahora va {dinero(p['beneficio'], divisa)}{quien(p)}")
 
 
-def texto_lista(f, hoy=None):
-    """Mensaje de /posiciones."""
-    div = f["divisa"]
-    lineas = [f"💼 <b>Tus posiciones</b> · {dt.datetime.fromtimestamp(f['hora']):%H:%M}"]
-    if not f["posiciones"]:
-        lineas.append("No tienes ninguna operación abierta.")
-    for p in f["posiciones"]:
-        flecha = "🟢" if p["tipo"] == "compra" else "🔴"
-        sl = f"SL {num(p['sl'])}" if p["sl"] else "sin SL"
-        tp = f"TP {num(p['tp'])}" if p["tp"] else "sin TP"
-        lineas += ["", f"{flecha} <b>{nombre(p['simbolo'])} {p['tipo'].upper()} {num(p['lotes'])}</b> · <b>{dinero(p['beneficio'], div)}</b>",
-                   f"   {num(p['entrada'])} → {num(p['actual'])} · {sl} · {tp}",
-                   f"   {p['robot']} · abierta hace {duracion(f['hora'] - p['abierta'])}"]
-    lineas += ["", f"Flotante: <b>{dinero(f['flotante'], div)}</b>",
-               f"Balance {dinero(f['balance'], div, False)} · Equidad {dinero(f['equidad'], div, False)}"]
-    if hoy and hoy[0]:
-        lineas.append(f"Cerradas hoy: {hoy[0]} ({hoy[1]} ganadas) · {dinero(hoy[2], div)}")
-    elif hoy:
-        lineas.append("Hoy no se ha cerrado ninguna.")
+def texto_lista(cuentas):
+    """Mensaje de /posiciones. cuentas: fotos de cada cuenta (o {"nombre", "icono", "sin_datos"} si no se pudo leer)."""
+    horas = [f["hora"] for f in cuentas if not f.get("sin_datos")]
+    lineas = [f"💼 <b>Tus posiciones</b> · {dt.datetime.fromtimestamp(max(horas) if horas else time.time()):%H:%M}"]
+    for f in cuentas:
+        lineas += ["", f"{f['icono']} <b>Cuenta {f['nombre']}</b>"]
+        if f.get("sin_datos"):
+            lineas.append("Su MetaTrader está cerrado o no responde: no puedo leerla.")
+            continue
+        div = f["divisa"]
+        if not f["posiciones"]:
+            lineas.append("Ninguna operación abierta.")
+        for p in f["posiciones"]:
+            flecha = "🟢" if p["tipo"] == "compra" else "🔴"
+            sl = f"SL {num(p['sl'])}" if p["sl"] else "sin SL"
+            tp = f"TP {num(p['tp'])}" if p["tp"] else "sin TP"
+            lineas += [f"{flecha} <b>{nombre(p['simbolo'])} {p['tipo'].upper()} {num(p['lotes'])}</b> · <b>{dinero(p['beneficio'], div)}</b>",
+                       f"   {num(p['entrada'])} → {num(p['actual'])} · {sl} · {tp}",
+                       f"   {quien(p, '')}{' · ' if quien(p, '') else ''}abierta hace {duracion(f['hora'] - p['abierta'])}"]
+        lineas.append(f"Flotante <b>{dinero(f['flotante'], div)}</b> · Equidad {dinero(f['equidad'], div, False)}"
+                      f" · Balance {dinero(f['balance'], div, False)}")
+        hoy = f.get("hoy")
+        if hoy and hoy[0]:
+            lineas.append(f"Cerradas hoy: {hoy[0]} ({hoy[1]} ganadas) · {dinero(hoy[2], div)}")
+        elif hoy:
+            lineas.append("Hoy no se ha cerrado ninguna.")
     return "\n".join(lineas)
