@@ -823,12 +823,12 @@ const XAU_SYSTEM = { atr: 16, mult: 3.0, htfAtr: 10, htfMult: 3.0, warmup: 50, e
 
 const ASSETS = [
   { id: 'us100',  name: 'US100',      detail: 'CFD del Nasdaq 100 · tu MT5 (FTMO)', source: 'mt5', symbol: 'US100.cash',
-    file: 'us100.json' },           // velas que publica tools/mt5_puente.py desde tu MetaTrader 5
+    file: 'us100.json', sqz: true },   // velas que publica tools/mt5_puente.py desde tu MetaTrader 5
   { id: 'gold',   name: 'Oro',        detail: 'XAU/USD · tu MT5 (FTMO)',         source: 'mt5',     symbol: 'XAUUSD',
     file: 'xauusd.json', xau: XAU_SYSTEM },
   { id: 'btc',    name: 'Bitcoin',    detail: 'BTC/USDT · Binance',              source: 'binance', symbol: 'BTCUSDT' },
   { id: 'nasdaq', name: 'Nasdaq 100', detail: 'ETF QQQ (replica el Nasdaq 100)', source: 'twelve',  symbol: 'QQQ',
-    sparkSession: true },           // minigráfico: solo la última sesión (cotiza en horario de Wall Street)
+    sparkSession: true, sqz: true },   // minigráfico: solo la última sesión (cotiza en horario de Wall Street)
   { id: 'goldtd', name: 'Oro (Twelve Data)', detail: 'XAU/USD · Twelve Data',   source: 'twelve',  symbol: 'XAU/USD',
     xau: XAU_SYSTEM },              // el mismo oro con otra fuente, con los mismos indicadores
   { id: 'btceur', name: 'Bitcoin (EUR)', detail: 'BTC/EUR · Binance · en euros', source: 'binance', symbol: 'BTCEUR' },
@@ -1116,6 +1116,7 @@ function superTrend(cd, n, mult) {
 }
 
 // ===================== SQUEEZE + ADX (tu indicador SQZ_ADX_TTM_Avisos de MT5) =====================
+// Solo en los activos con «sqz: true» (el Nasdaq: US100 de FTMO y QQQ) y en 15M, que es donde lo usas en MT5.
 // Mismo cálculo: Squeeze Momentum de LazyBear (20, 2, 20, 20), ADX 14/14 con nivel clave 20 y la compresión
 // (Bollinger dentro de Keltner). Colores: 0 verde claro, 1 verde oscuro, 2 rojo claro, 3 rojo oscuro.
 const SQZ = { bb: 20, mult: 2, kc: 20, mom: 20, adx: 14, di: 14, key: 20 };   // nivel clave 20, como en tu gráfico de MT5
@@ -1277,9 +1278,12 @@ function analyze(cd, a, htfCd) {
           + (st.barsSince !== null ? ` · cambió ${agoText(st.barsSince)}` : '') });
   }
 
-  // --- Tu Squeeze + ADX: informativo, no suma a la puntuación ---
-  const sq = squeezeCheck(cd);
-  if (sq) checks.push(sq);
+  // --- Tu Squeeze + ADX: solo en el Nasdaq (US100 y QQQ) y en 15M, donde lo tienes en MT5. Informativo: no suma ---
+  if (a.sqz) {
+    const sq = barSeconds(cd.t) === TF_SEC['15m'] ? squeezeCheck(cd) : null;
+    checks.push(sq || { name: `Squeeze + ADX (${SQZ.mom}, ${SQZ.adx})`, own: true, info: true, value: '—', score: 0,
+                        text: 'Solo en 15M, como tu indicador de MT5: elige 15M arriba para verlo' });
+  }
 
   // --- Indicadores clásicos ---
   s = r < 30 ? 1 : r > 70 ? -1 : 0;
