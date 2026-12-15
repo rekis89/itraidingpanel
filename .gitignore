@@ -4,3 +4,7 @@ __pycache__/
 tools/telegram.json
 tools/gemini.json
 tools/posiciones.json
+
+# Widgets: solo se publica el script de Scriptable (lo demás son pruebas)
+widgets/claude/
+widgets/scriptable/_prueba.html
