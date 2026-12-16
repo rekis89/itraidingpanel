@@ -1346,7 +1346,9 @@ function sqzFromMt5(a, cd) {
   const none = text => ({ name, own: true, info: true, value: '—', score: 0, text });
   if (!q) return none(d ? 'No llega de tu MT5: pon el indicador SQZ_ADX_TTM_Avisos (1.07 o más) en el gráfico de 15M de este activo'
                         : 'Esperando los datos de tu MT5…');
-  const lastT = cd.t[cd.t.length - 1], bars = t => Math.round((lastT - t) / 900);
+  // las velas de la web van en hora local (para el gráfico); las del indicador, en hora universal
+  const local = t => t - new Date(t * 1000).getTimezoneOffset() * 60;
+  const lastT = cd.t[cd.t.length - 1], bars = t => Math.round((lastT - local(t)) / 900);
   if (bars(q.vela) > 2)   // el indicador lleva más de 2 velas sin escribir (¿quitado del gráfico o MT5 cerrado?)
     return none(`Tu indicador lleva ${bars(q.vela)} velas sin actualizarlo: ¿sigue puesto en el gráfico de 15M?`);
   const c = q.color, a1 = q.adx_prev, ax = q.adx, p = q.params || {}, key = p.nivel != null ? p.nivel : SQZ.key;
