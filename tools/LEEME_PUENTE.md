@@ -210,6 +210,8 @@ Están en la lista `CUENTAS` de `mt5_puente.py` (para añadir otra, copia una l�
 2. El puente publica `posiciones.json` en la rama `datos-mt5` cifrado con **AES-256-GCM** (clave PBKDF2-SHA256 de tu contraseña, 600.000 vueltas). Quien lo abra solo ve letras sin sentido; el texto se rellena para que ni el tamaño diga cuántas hay. Se publica al abrir o cerrar una operación, cada 5 min mientras haya alguna abierta, y cada 30 min si no hay ninguna.
 3. En el panel sale la tarjeta **💼 Mis posiciones**, con un bloque por cuenta (flotante, equidad, balance, cerradas hoy y cada operación). La primera vez, en cada navegador (ordenador, móvil...), te pide la contraseña; se descifra en el propio navegador y guarda la clave (nunca la contraseña). **🔒 Bloquear** la borra de ese navegador.
 
+**📊 Estadísticas de tus operaciones.** Con la misma contraseña, debajo de *Mis posiciones* sale una tarjeta con lo que han dado de verdad tus operaciones cerradas, por cuenta (🤖 Robots / ✋ Manual) y para los últimos 7 días, 30 días o todo: resultado neto (y % sobre lo depositado), acierto, profit factor, mayor caída, peor racha, la curva del resultado acumulado, una tabla por robot (quién la abrió, por el comentario; con el resultado medio en R cuando la operación se abrió con stop) y el resultado por día de la semana. El puente lee el historial de MT5 cada 5 minutos y al cerrarse una operación, y lo publica **cifrado** igual que las posiciones (`historial.json` en la rama `datos-mt5`), solo cuando cambia.
+
 Si olvidas la contraseña, vuelve a ejecutar `configurar_posiciones.bat` con otra: el panel te pedirá la nueva. Para verlas en la consola: `python tools\mt5_puente.py --ver-posiciones`.
 
 ## Los avisos de tus MetaTrader, también por Telegram

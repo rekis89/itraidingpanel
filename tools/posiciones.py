@@ -15,6 +15,7 @@ import datetime as dt
 import getpass
 import hashlib
 import json
+import re
 import os
 import time
 from pathlib import Path
@@ -25,7 +26,8 @@ VUELTAS = 600_000
 BLOQUE = 1024           # el texto se rellena hasta un múltiplo de esto: el tamaño no deja adivinar cuántas hay
 
 # Nombre de cada robot según cómo empieza el comentario de sus operaciones
-ROBOTS = {"UTB4": "UT Bot", "ST1": "Supertrend", "STX": "Supertrend_XAU"}
+ROBOTS = {"UTB4": "UT Bot", "ST1": "Supertrend", "STX": "Supertrend_XAU", "PV5": "Primera vela NY"}
+HISTORIAL = "historial.json"                                   # operaciones cerradas, cifradas, para las estadísticas del panel
 # Por qué se cerró (DEAL_REASON de MT5)
 MOTIVO = {0: "a mano", 1: "a mano (móvil)", 2: "a mano (web)", 3: "el robot", 4: "stop loss",
           5: "take profit", 6: "stop out", 7: "fin de sesión"}
@@ -139,6 +141,62 @@ def cierre(mt5, ticket, desfase):
     total = sum(float(d.profit) + float(d.swap) + float(d.commission) + float(getattr(d, "fee", 0)) for d in deals)
     return {"resultado": round(total, 2), "salida": float(ultima.price), "hora": int(ultima.time) - desfase,
             "motivo": MOTIVO.get(int(ultima.reason), "otro motivo")}
+
+
+def historial(mt5, desfase):
+    """Todas las operaciones cerradas de la cuenta, para las estadísticas del panel.
+
+    Cada una: [abierta, cerrada (UTC), robot, símbolo, 1 compra / -1 venta, lotes, entrada, salida,
+               resultado (con comisiones y swap), riesgo inicial en dinero (None si abrió sin stop), motivo del cierre]
+    El riesgo sale del stop que llevaba la orden de apertura (o del «R=» del comentario del robot).
+    Devuelve (operaciones, depósitos)."""
+    desde, hasta = dt.datetime(2000, 1, 1), dt.datetime.now() + dt.timedelta(days=2)
+    deals = mt5.history_deals_get(desde, hasta) or []
+    stops = {}
+    for o in mt5.history_orders_get(desde, hasta) or []:
+        if o.sl and o.position_id not in stops:
+            stops[o.position_id] = (o.time_setup_msc, float(o.sl))
+        elif o.sl and o.time_setup_msc < stops[o.position_id][0]:
+            stops[o.position_id] = (o.time_setup_msc, float(o.sl))
+    por_pos, depositos = {}, 0.0
+    for d in deals:
+        if d.type == 2:                                       # balance: depósitos y retiradas
+            depositos += float(d.profit)
+        elif d.type in (0, 1):
+            por_pos.setdefault(d.position_id, []).append(d)
+    ops = []
+    for pid, lista in por_pos.items():
+        entradas = [d for d in lista if d.entry == 0]
+        salidas = [d for d in lista if d.entry in (1, 3)]
+        if not entradas or not salidas:
+            continue                                          # aún abierta
+        lotes = sum(float(d.volume) for d in entradas)
+        if any(d.entry == 0 for d in lista if d.time_msc > max(x.time_msc for x in salidas)):
+            continue                                          # reabierta tras cerrar: aún abierta
+        e0 = min(entradas, key=lambda d: d.time_msc)
+        ultima = max(salidas, key=lambda d: d.time_msc)
+        lado = 1 if e0.type == 0 else -1
+        entrada = sum(float(d.price) * float(d.volume) for d in entradas) / lotes
+        vs = sum(float(d.volume) for d in salidas) or 1
+        salida = sum(float(d.price) * float(d.volume) for d in salidas) / vs
+        total = sum(float(d.profit) + float(d.swap) + float(d.commission) + float(getattr(d, "fee", 0)) for d in lista)
+        riesgo = None
+        stop = stops.get(pid, (0, 0.0))[1]
+        if not stop:
+            m = re.search(r"\b[Rr]=([\d.]+)", e0.comment or "")
+            if m:
+                stop = entrada - lado * float(m.group(1))
+        if stop and (stop - entrada) * lado < 0:
+            try:
+                v = mt5.order_calc_profit(0 if lado > 0 else 1, e0.symbol, lotes, entrada, stop)
+                riesgo = round(abs(v), 2) if v else None
+            except Exception:
+                riesgo = None
+        ops.append([int(e0.time) - desfase, int(ultima.time) - desfase, robot(e0.comment, e0.magic), e0.symbol, lado,
+                    round(lotes, 2), round(entrada, 5), round(salida, 5), round(total, 2), riesgo,
+                    MOTIVO.get(int(ultima.reason), "otro motivo")])
+    ops.sort(key=lambda x: x[1])
+    return ops, round(depositos, 2)
 
 
 def cerradas_hoy(mt5, desfase):

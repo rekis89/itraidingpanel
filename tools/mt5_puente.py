@@ -125,6 +125,7 @@ PUB_LOCK = threading.Lock()                 # el bucle y el hilo de las posicion
 POS_VISTAS = SALIDA / "posiciones_vistas.json"   # las posiciones que vio la última vez (para saber cuáles se abren o cierran)
 PV_AVISADA = SALIDA / "primera_vela.json"   # día (t0) cuya decisión de la primera vela NY ya se miró
 PV_MARGEN_H = 3                    # con el ordenador apagado a esa hora, la manda al encenderlo (hasta 3 h después)
+HIST_CADA = 5 * 60                 # cada cuánto lee el historial de operaciones cerradas (y al cerrarse una)
 POS_CADA = 30                      # segundos entre cada mirada a tus posiciones
 POS_PUB_CADA = 5 * 60              # con posiciones abiertas, las publica (cifradas) cada 5 min; al abrir o cerrar, en el momento
 POS_VIEJA_H = 12                   # al encender el ordenador, no avisa de lo que se abrió o cerró hace más de 12 h
@@ -720,6 +721,53 @@ def leer_posiciones(conocidas=None):
         MT5_LOCK.release()
 
 
+def leer_historial():
+    """{id de cuenta: {divisa, depositos, ops}} con las operaciones cerradas de cada cuenta (None si no se puede leer)."""
+    if not MT5_LOCK.acquire(timeout=60):
+        return None
+    try:
+        res = {}
+        for c in CUENTAS:
+            res[c["id"]] = None
+            try:
+                conectar_cuenta(c["terminal"])
+            except Exception:
+                continue
+            try:
+                cuenta = mt5.account_info()
+                ops, depositos = pos.historial(mt5, desfase_servidor_horas() * 3600)
+                res[c["id"]] = {"id": c["id"], "nombre": c["nombre"], "icono": c["icono"],
+                                "divisa": cuenta.currency if cuenta else "EUR", "depositos": depositos, "ops": ops}
+            except Exception as e:
+                log(f"Historial ({c['nombre']}): {e}")
+            finally:
+                mt5.shutdown()
+        return res
+    finally:
+        MT5_LOCK.release()
+
+
+def revisar_historial(estado, clave, ahora):
+    """Publica (cifrado) el historial para las estadísticas del panel si ha cambiado. Lo que no se pudo leer guarda lo de antes."""
+    hist = leer_historial()
+    if not hist:
+        return
+    previo = estado.get("hist_datos") or {}
+    for cid, h in hist.items():
+        if h is None and cid in previo:
+            hist[cid] = previo[cid]
+    cuentas = [hist.get(c["id"]) or {"id": c["id"], "nombre": c["nombre"], "icono": c["icono"], "sin_datos": True} for c in CUENTAS]
+    h = hashlib.sha1(json.dumps(cuentas, sort_keys=True).encode()).hexdigest()
+    if h != estado.get("hist_huella") or ahora - estado.get("hist_pub", 0) >= 6 * 3600:
+        publicar({pos.HISTORIAL: pos.cifrar({"hora": int(ahora), "cuentas": cuentas}, clave)})
+        estado.update(hist_huella=h, hist_pub=ahora)
+        n = sum(len(c.get("ops", [])) for c in cuentas)
+        if h != estado.get("hist_log"):
+            log(f"Historial publicado (cifrado): {n} operaciones cerradas.")
+            estado["hist_log"] = h
+    estado["hist_datos"] = {c["id"]: c for c in cuentas if not c.get("sin_datos")}
+
+
 def lista_cuentas(fotos):
     """Las cuentas en orden, para enseñarlas: la que no se pudo leer va con «sin_datos»."""
     return [fotos.get(c["id"]) or {"id": c["id"], "nombre": c["nombre"], "icono": c["icono"], "sin_datos": True}
@@ -808,6 +856,15 @@ def revisar_posiciones(estado):
                     estado["sin_cifrado"] = True
             except Exception as e:
                 log(f"Posiciones (publicar): {e}")
+        cerro = any(c for f in fotos.values() if f for c in f.get("cierres", {}).values())
+        if cerro or ahora - estado.get("hist", 0) >= HIST_CADA:
+            estado["hist"] = ahora
+            try:
+                revisar_historial(estado, clave, ahora)
+            except ImportError:
+                pass
+            except Exception as e:
+                log(f"Historial: {e}")
 
 
 # ---- avisos que tus MT5 mandan al móvil (Squeeze, lector de velas, robots...), también a Telegram

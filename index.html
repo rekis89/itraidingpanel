@@ -153,6 +153,38 @@
   .pos-warn { color: #fcd34d; font-size: 12px; margin-bottom: 6px; }
   .pos-lock .settings { margin-top: 6px; }
   .pos-lock p { margin: 0; font-size: 13px; }
+  /* Estadísticas de tus operaciones (historial cifrado, como las posiciones) */
+  .st-ctrl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .st-seg { display: inline-flex; padding: 3px; border-radius: 10px; background: rgb(255 255 255 / .05); gap: 2px; }
+  .st-seg button { border: 0; background: none; color: var(--muted); font-size: 12px; padding: 5px 10px; border-radius: 8px; cursor: pointer; }
+  .st-seg button[aria-pressed="true"] { background: rgb(255 255 255 / .1); color: var(--text); font-weight: 600; }
+  .st-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .st-tile { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+  .st-tile span { display: block; font-size: 11px; color: var(--muted); }
+  .st-tile b { display: block; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .st-tile small { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .st-tile b.up, .st-cell.up { color: var(--up); } .st-tile b.down, .st-cell.down { color: var(--down); }
+  .st-curve { position: relative; height: 130px; margin: 4px 0 2px; }
+  .st-curve svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .st-tip { position: absolute; top: 0; transform: translateX(-50%); pointer-events: none; font-size: 11px; white-space: nowrap;
+            background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; box-shadow: 0 4px 14px rgb(0 0 0 / .3); }
+  .st-cap { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 14px; }
+  .st-h { font-size: 12px; color: var(--muted); margin: 6px 0 6px; font-weight: 600; letter-spacing: .2px; }
+  .st-table { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, .5fr) minmax(0, .8fr) minmax(0, .9fr) minmax(0, 1.3fr); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .st-table > div { padding: 7px 4px; border-top: 1px solid var(--line); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .st-table > .st-name { text-align: left; font-weight: 600; white-space: normal; overflow-wrap: break-word; line-height: 1.25; }
+  .st-table > .st-th { border-top: 0; font-size: 11px; color: var(--muted); font-weight: 400; padding-top: 0; }
+  .st-name i { display: block; height: 3px; border-radius: 3px; margin-top: 5px; background: var(--up); max-width: 100%; }
+  .st-name i.down { background: var(--down); }
+  .st-week { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 4px; }
+  .st-day { text-align: center; font-size: 11px; color: var(--muted); }
+  .st-plot { position: relative; height: 92px; }
+  .st-plot::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--line); }
+  .st-bar { position: absolute; left: 50%; width: 60%; max-width: 34px; transform: translateX(-50%); background: var(--up); bottom: 50%; border-radius: 4px 4px 0 0; }
+  .st-bar.down { background: var(--down); top: 50%; bottom: auto; border-radius: 0 0 4px 4px; }
+  .st-plot b { position: absolute; left: 0; right: 0; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .st-empty { padding: 14px 0; font-size: 13px; }
+  .st-note { margin-top: 12px; font-size: 11px; }
   /* Primera vela NY (solo US100 y Nasdaq): cuenta atrás y decisión del día de tu robot PrimeraVelaNY */
   .pv { margin: 12px 0 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; position: relative; overflow: hidden;
         background: linear-gradient(135deg, rgb(59 130 246 / .08), transparent 55%); transition: border-color .4s, background .4s; }
@@ -597,6 +629,14 @@
       <span class="muted" id="posMeta"></span>
     </div>
     <div id="posBody"></div>
+  </section>
+
+  <section class="panel" id="statCard" aria-labelledby="statTitle" hidden>
+    <div class="panel-head">
+      <h2 id="statTitle">📊 Estadísticas de tus operaciones</h2>
+      <span class="muted" id="statMeta"></span>
+    </div>
+    <div id="statBody"></div>
   </section>
 
   <section class="events" aria-labelledby="eventsTitle">
@@ -3223,7 +3263,7 @@ async function posDecrypt(pub, k) {
   return JSON.parse(new TextDecoder().decode(plain));
 }
 function posAsk(msg) {
-  posData = null;
+  posData = null; statData = null; $('statCard').hidden = true;
   $('posMeta').textContent = '🔒 cifradas';
   if ($('posForm')) { $('posStatus').textContent = msg || ''; return; }   // ya está el formulario: no borra lo que escribes
   $('posBody').innerHTML = `<form class="pos-lock" id="posForm">
@@ -3241,6 +3281,7 @@ function posAsk(msg) {
       const d = await posDecrypt(posPub, k);
       store.set('pos_key', JSON.stringify({ sal: posPub.sal, k }));
       posPaint(d);
+      loadStats(k);
     } catch (err) {
       $('posStatus').textContent = 'Contraseña incorrecta.';
       $('posGo').disabled = false;
@@ -3285,8 +3326,130 @@ function posPaint(d) {
     ${cuentas.map(block).join('')}
     <div class="pos-foot"><span class="muted">Cifradas: solo se ven con tu contraseña · se actualizan cada 5 min, y al abrir o cerrar una</span>
       <button id="posForget" title="Borra la contraseña de este navegador">🔒 Bloquear</button></div>`;
-  $('posForget').addEventListener('click', () => { store.del('pos_key'); posAsk(''); });
+  $('posForget').addEventListener('click', () => { store.del('pos_key'); statData = null; $('statCard').hidden = true; posAsk(''); });
 }
+// ---- Estadísticas de tus operaciones (historial.json, cifrado con la misma contraseña que las posiciones) ----
+// Cada operación cerrada: [abierta, cerrada, robot, símbolo, 1 compra/-1 venta, lotes, entrada, salida, resultado, riesgo, motivo]
+// (tools/posiciones.py → historial). Resultado con comisiones y swap; riesgo = lo que se perdía en el stop inicial (null sin stop).
+let statData = null;
+const statSel = { acc: store.get('st_acc') || 'robots', per: store.get('st_per') || 'all' };
+const ST_PER = [['7', '7 días'], ['30', '30 días'], ['all', 'Todo']];
+const ST_DAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie'];
+function statCalc(ops) {
+  const n = ops.length, wins = ops.filter(o => o[8] > 0), losses = ops.filter(o => o[8] < 0);
+  const gw = wins.reduce((t, o) => t + o[8], 0), gl = -losses.reduce((t, o) => t + o[8], 0), net = gw - gl;
+  const withR = ops.filter(o => o[9] > 0), rs = withR.map(o => o[8] / o[9]);
+  let cum = 0, peak = 0, dd = 0, run = 0, worst = 0;
+  const curve = [0];
+  for (const o of ops) {
+    cum += o[8]; curve.push(cum); peak = Math.max(peak, cum); dd = Math.max(dd, peak - cum);
+    run = o[8] < 0 ? run + 1 : 0; worst = Math.max(worst, run);
+  }
+  return { n, wins: wins.length, losses: losses.length, net, pf: gl > 0 ? gw / gl : null, avgW: wins.length ? gw / wins.length : 0,
+           avgL: losses.length ? gl / losses.length : 0, exp: n ? net / n : 0, dd, worst, curve,
+           rAvg: rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : null, rN: rs.length };
+}
+function statCurve(ops, curve, money) {
+  const W = 600, H = 130, pad = 6, lo = Math.min(0, ...curve), hi = Math.max(0, ...curve), span = hi - lo || 1;
+  const x = (i) => curve.length > 1 ? i / (curve.length - 1) * W : W / 2, y = (v) => pad + (hi - v) / span * (H - 2 * pad);
+  const pts = curve.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const last = curve[curve.length - 1], col = last >= 0 ? 'var(--up)' : 'var(--down)';
+  return `<div class="st-curve" id="stCurve">
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Resultado acumulado: ${money(last)} en ${ops.length} operaciones">
+      <defs><linearGradient id="stFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".22"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+      <line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
+      <polygon points="0,${y(0)} ${pts} ${W},${y(0)}" fill="url(#stFill)"/>
+      <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <line id="stCross" x1="0" x2="0" y1="0" y2="${H}" stroke="currentColor" stroke-opacity=".35" vector-effect="non-scaling-stroke" visibility="hidden"/>
+    </svg><div class="st-tip" id="stTip" hidden></div></div>`;
+}
+function statHover(ops, curve, money) {
+  const box = $('stCurve'); if (!box) return;
+  const tip = $('stTip'), cross = $('stCross');
+  const show = (clientX) => {
+    const r = box.getBoundingClientRect(), f = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+    const i = Math.round(f * (curve.length - 1)), o = ops[i - 1];
+    const px = curve.length > 1 ? i / (curve.length - 1) : .5;
+    cross.setAttribute('x1', px * 600); cross.setAttribute('x2', px * 600); cross.setAttribute('visibility', 'visible');
+    tip.hidden = false; tip.style.left = Math.min(Math.max(px * r.width, 70), r.width - 70) + 'px';
+    tip.innerHTML = o ? `<b>${money(curve[i])}</b> · ${new Date(o[1] * 1000).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
+      · ${posEsc(o[2] === 'a mano' ? 'a mano' : o[2])} <span class="${o[8] >= 0 ? 'up' : 'down'}">${money(o[8])}</span>` : 'Inicio';
+  };
+  const hide = () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); };
+  box.addEventListener('pointermove', (e) => show(e.clientX));
+  box.addEventListener('pointerdown', (e) => show(e.clientX));
+  box.addEventListener('pointerleave', hide);
+}
+function statPaint() {
+  const d = statData; if (!d) return;
+  const cuentas = (d.cuentas || []).filter(c => !c.sin_datos);
+  if (!cuentas.length) { $('statBody').innerHTML = '<div class="st-empty muted">Aún no ha llegado el historial de tus cuentas.</div>'; return; }
+  if (!cuentas.some(c => c.id === statSel.acc)) statSel.acc = cuentas[0].id;
+  const c = cuentas.find(x => x.id === statSel.acc), cur = POS_CUR[c.divisa] || c.divisa;
+  const money = (x, sign = true) => `${sign && x > 0 ? '+' : x < 0 ? '−' : ''}${fmt(Math.abs(x))} ${cur}`;
+  const cls = (x) => x > 0 ? 'up' : x < 0 ? 'down' : '';
+  const since = statSel.per === 'all' ? 0 : Date.now() / 1000 - (+statSel.per) * 86400;
+  const ops = c.ops.filter(o => o[1] >= since), s = statCalc(ops);
+  const age = Date.now() / 1000 - d.hora;
+  $('statMeta').textContent = `${c.ops.length} cerradas en total · actualizado ${age < 90 ? 'hace un momento' : 'hace ' + fmtDur(age * 1000)}`;
+  const seg = (name, items, val) => `<div class="st-seg" role="group" aria-label="${name}">${items.map(([k, t]) =>
+    `<button data-st="${name}" data-v="${posEsc(k)}" aria-pressed="${k === val}">${t}</button>`).join('')}</div>`;
+  const ctrl = `<div class="st-ctrl">${seg('acc', cuentas.map(x => [x.id, `${posEsc(x.icono || '')} ${posEsc(x.nombre)}`]), statSel.acc)}${seg('per', ST_PER, statSel.per)}</div>`;
+  let body;
+  if (!s.n) body = `<div class="st-empty muted">No hay operaciones cerradas ${statSel.per === 'all' ? 'todavía' : `en los últimos ${statSel.per} días`} en esta cuenta.</div>`;
+  else {
+    const pct = c.depositos > 0 ? ` · ${s.net >= 0 ? '+' : '−'}${fmt(Math.abs(s.net / c.depositos * 100))} %` : '';
+    const tiles = `<div class="st-tiles">
+      <div class="st-tile"><span>Resultado neto</span><b class="${cls(s.net)}">${money(s.net)}</b><small>${money(s.exp)} por operación${pct}</small></div>
+      <div class="st-tile"><span>Acierto</span><b>${fmt(s.wins / s.n * 100, 0)} %</b><small>${s.wins} ganadas · ${s.losses} perdidas de ${s.n}</small></div>
+      <div class="st-tile"><span>Profit factor</span><b class="${s.pf == null ? 'up' : cls(s.pf - 1)}">${s.pf == null ? '∞' : fmt(s.pf)}</b><small>ganada media ${fmt(s.avgW)} · perdida ${fmt(s.avgL)}</small></div>
+      <div class="st-tile"><span>Mayor caída</span><b>${s.dd ? '−' + fmt(s.dd) + ' ' + cur : '—'}</b><small>peor racha: ${s.worst} perdida${s.worst === 1 ? '' : 's'} seguidas</small></div>
+    </div>`;
+    // Por robot (o a mano)
+    const groups = {};
+    for (const o of ops) (groups[o[2]] = groups[o[2]] || []).push(o);
+    const rows = Object.entries(groups).map(([k, g]) => [k, statCalc(g)]).sort((a, b) => b[1].net - a[1].net);
+    const maxAbs = Math.max(...rows.map(([, g]) => Math.abs(g.net)), 1);
+    const table = `<div class="st-h">Por robot</div><div class="st-table" role="table">
+      <div class="st-name st-th">${rows.length > 1 ? 'Quién la abrió' : ''}</div><div class="st-th">Ops.</div><div class="st-th">Acierto</div><div class="st-th">R medio</div><div class="st-th">Neto</div>
+      ${rows.map(([k, g]) => `<div class="st-name" title="${posEsc(k)}">${k === 'a mano' ? '✋ A mano' : posEsc(k).replace(/_/g, '_<wbr>')}<i class="${g.net < 0 ? 'down' : ''}" style="width:${(Math.abs(g.net) / maxAbs * 100).toFixed(0)}%"></i></div>
+        <div>${g.n}</div><div>${fmt(g.wins / g.n * 100, 0)} %</div>
+        <div class="st-cell ${g.rAvg == null ? '' : cls(g.rAvg)}" title="${g.rN ? `con ${g.rN} operaciones con stop inicial` : 'abiertas sin stop: sin R'}">${g.rAvg == null ? '—' : (g.rAvg > 0 ? '+' : g.rAvg < 0 ? '−' : '') + fmt(Math.abs(g.rAvg)) + ' R'}</div>
+        <div class="st-cell ${cls(g.net)}">${money(g.net)}</div>`).join('')}</div>`;
+    // Por día de la semana (hora de España al abrir)
+    const byDay = [0, 0, 0, 0, 0], nDay = [0, 0, 0, 0, 0];
+    for (const o of ops) { const wd = (new Date(o[0] * 1000).getDay() + 6) % 7; if (wd < 5) { byDay[wd] += o[8]; nDay[wd]++; } }
+    const mx = Math.max(...byDay.map(Math.abs), 1);
+    const week = `<div class="st-h" style="margin-top:16px">Por día de la semana (al abrir)</div><div class="st-week">${byDay.map((v, i) => {
+      const h = nDay[i] ? Math.max(2, Math.abs(v) / mx * 30) : 0, lbl = `${v >= 0 ? '+' : '−'}${fmt(Math.abs(v), Math.abs(v) < 10 ? 1 : 0)}`;
+      return `<div class="st-day" title="${ST_DAYS[i]}: ${nDay[i]} operaciones, ${money(v)}"><div class="st-plot">
+        ${nDay[i] ? `<div class="st-bar ${v < 0 ? 'down' : ''}" style="height:${h}px"></div>
+        <b class="${cls(v)}" style="${v < 0 ? `top:calc(50% + ${h + 3}px)` : `bottom:calc(50% + ${h + 3}px)`}">${lbl}</b>` : ''}</div>${ST_DAYS[i]}</div>`;
+    }).join('')}</div>`;
+    const first = ops[0][1], lastT = ops[ops.length - 1][1], dfmt = (t) => new Date(t * 1000).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+    body = tiles + `<div class="st-h">Resultado acumulado, operación a operación</div>` + statCurve(ops, s.curve, money)
+      + `<div class="st-cap"><span>${dfmt(first)}</span><span>${s.n} operaciones</span><span>${dfmt(lastT)}</span></div>` + table + week
+      + `<p class="muted st-note">Solo operaciones cerradas, con comisiones y swap. R = resultado entre lo que se arriesgaba en el stop inicial
+        (las que se abren sin stop no tienen R). ${s.n < 30 ? 'Con menos de 30 operaciones las cifras aún cambian mucho de una a otra.' : ''}</p>`;
+  }
+  $('statBody').innerHTML = ctrl + body;
+  $('statBody').querySelectorAll('[data-st]').forEach(b => b.addEventListener('click', () => {
+    statSel[b.dataset.st] = b.dataset.v; store.set('st_' + b.dataset.st, b.dataset.v); statPaint();
+  }));
+  if (s.n) statHover(ops, s.curve, money);
+}
+async function loadStats(k) {
+  try {
+    const r = await fetch(`${MT5_URL}historial.json?m=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' });
+    if (r.status === 404) { $('statCard').hidden = true; return; }   // el puente aún no lo ha publicado
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const pub = await r.json();
+    statData = await posDecrypt(pub, k);
+    $('statCard').hidden = false;
+    statPaint();
+  } catch (e) { if (statData) statPaint(); }
+}
+
 async function loadPositions() {
   if (!(window.crypto && crypto.subtle)) return;   // sin cifrado del navegador (página sin https): no se enseña
   let pub;
@@ -3304,7 +3467,7 @@ async function loadPositions() {
   let saved = null;
   try { saved = JSON.parse(store.get('pos_key') || 'null'); } catch (e) { /* nada guardado */ }
   if (!saved || saved.sal !== pub.sal) { posAsk(saved ? 'Has cambiado la contraseña en tu ordenador: escribe la nueva.' : ''); return; }
-  try { posPaint(await posDecrypt(pub, saved.k)); }
+  try { posPaint(await posDecrypt(pub, saved.k)); loadStats(saved.k); }
   catch (e) { store.del('pos_key'); posAsk('La contraseña guardada ya no vale: escríbela otra vez.'); }
 }
 
