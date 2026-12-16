@@ -146,13 +146,16 @@
   .pos-pl { font-weight: 700; font-size: 15px; text-align: right; font-variant-numeric: tabular-nums; }
   .pos-sub { grid-column: 1 / -1; font-size: 12px; font-variant-numeric: tabular-nums; }
   .pos-empty { padding: 6px 0 2px; font-size: 13px; }
-  .pos-block + .pos-block { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); }
-  /* Título de cada cuenta: grande y con su color, para distinguir Robots de Manual de un vistazo */
-  .pos-block { --acc: var(--accent); }
-  .pos-block[data-acc="manual"] { --acc: #a855f7; }
+  /* Cada cuenta en su tarjeta con un degradado de su color (como el resto de la web), para distinguir Robots de Manual */
+  .pos-block { --acc: var(--accent); --acc2: #38bdf8; padding: 10px 12px 4px; border-radius: 14px;
+               border: 1px solid color-mix(in srgb, var(--acc) 22%, var(--line));
+               background: linear-gradient(160deg, color-mix(in srgb, var(--acc) 9%, transparent), transparent 45%); }
+  .pos-block[data-acc="manual"] { --acc: #a855f7; --acc2: #6366f1; }
+  .pos-block + .pos-block { margin-top: 16px; }
   .pos-acc { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; margin: 0 0 10px;
              padding: 8px 12px; border-radius: 10px; border-left: 4px solid var(--acc);
-             background: color-mix(in srgb, var(--acc) 14%, transparent); }
+             background: linear-gradient(135deg, color-mix(in srgb, var(--acc) 32%, transparent),
+                                                 color-mix(in srgb, var(--acc2) 12%, transparent) 60%, transparent); }
   .pos-acc-ico { font-size: 20px; line-height: 1; }
   .pos-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; }
   .pos-foot button { font-size: 12px; padding: 4px 10px; }
