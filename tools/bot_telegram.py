@@ -6,7 +6,7 @@ sin parar (espera larga de 25 s: contesta en 1-2 segundos y apenas gasta). Solo 
 chat (el de telegram.json): si otra persona encuentra el bot, no le responde nada.
 
 Órdenes: /menu /estado /precio /posiciones /senales /eventos /ajustes /pausa /reanudar /analisis /resumen
-/semanal /panel /chat /ayuda. También valen sin barra y con tildes (p. ej. «señales 1h»).
+/semanal /cierre /panel /chat /ayuda. También valen sin barra y con tildes (p. ej. «señales 1h»).
 """
 import datetime as dt
 import html
@@ -43,6 +43,7 @@ COMANDOS = [
     ("analisis", "Análisis del día con Gemini, ahora"),
     ("resumen", "Resumen rápido con Gemini, ahora"),
     ("semanal", "Resumen semanal de las señales, ahora"),
+    ("cierre", "Cierre del día (cuentas, señales y mañana), ahora"),
     ("panel", "Enlace a tu panel"),
     ("chat", "Tu número de chat"),
     ("ayuda", "Qué puedo hacer"),
@@ -52,11 +53,12 @@ ALIAS = {"start": "menu", "inicio": "menu", "botones": "menu", "precios": "preci
          "configuracion": "ajustes", "avisos": "ajustes", "silencio": "pausa", "pausar": "pausa",
          "activar": "reanudar", "seguir": "reanudar", "help": "ayuda", "web": "panel",
          "posicion": "posiciones", "operaciones": "posiciones", "operacion": "posiciones", "abiertas": "posiciones",
-         "trades": "posiciones", "cuenta": "posiciones"}
+         "trades": "posiciones", "cuenta": "posiciones", "cierre_dia": "cierre", "dia": "cierre", "balance": "cierre"}
 MENU = [
     [("📊 Estado", "estado"), ("💰 Precios", "precio")],
     [("💼 Posiciones", "posiciones"), ("📈 Señales", "senales")],
     [("📅 Eventos", "eventos"), ("🗓 Semanal", "semanal")],
+    [("🌙 Cierre del día", "cierre")],
     [("📰 Análisis", "analisis"), ("⚡ Resumen", "resumen")],
     [("⏸ Pausa", "pausa"), ("▶️ Reanudar", "reanudar")],
     [("⚙️ Ajustes", "ajustes")],
@@ -195,7 +197,8 @@ def o_estado(cfg, arg):
     lineas += ["", f"Avisos: {avisos}", "<b>Envíos programados</b>",
                texto_estado_tarea("Análisis del día", cfg.get("analisis"), P.TAREAS["analisis"]["estado"], "de lunes a viernes"),
                texto_estado_tarea("Resumen rápido", cfg.get("resumen"), P.TAREAS["resumen"]["estado"], "de lunes a viernes"),
-               texto_estado_tarea("Resumen semanal", cfg.get("semanal"), P.SEMANAL, "los sábados")]
+               texto_estado_tarea("Resumen semanal", cfg.get("semanal"), P.SEMANAL, "los sábados"),
+               texto_estado_tarea("Cierre del día", cfg.get("cierre", P.CIERRE_POR_DEFECTO), P.CIERRE, "todos los días")]
     lineas.append("Clave de Gemini en el ordenador: " + ("✅" if ad.GEMINI.exists() else "❌ falta (configurar_gemini.bat)"))
     lineas.append("Aviso si el puente falla: " + ("✅ (GitHub te avisa si el ordenador se apaga)" if cfg.get("vigilar", True) else "❌"))
     fotos = E.get("posiciones")
@@ -407,6 +410,8 @@ def o_ajustes(cfg, arg):
     for clave, nombre, dias in (("analisis", "Análisis del día", "de lunes a viernes"), ("resumen", "Resumen rápido", "de lunes a viernes"),
                                 ("semanal", "Resumen semanal", "los sábados")):
         lineas.append(f"• {nombre}: " + (f"{dias} a las {cfg[clave]}:00" if cfg.get(clave) is not None else "no"))
+    cie = cfg.get("cierre", P.CIERRE_POR_DEFECTO)
+    lineas.append("• Cierre del día: " + (f"todos los días a las {cie}:00" if cie is not None else "no"))
     lineas += ["", f"Se cambian en ☰ Ajustes del panel: {P.PANEL}"]
     return "\n".join(lineas), [[("☰ Menú", "menu")]]
 
@@ -495,6 +500,12 @@ def o_resumen(cfg, arg):
 def o_semanal(cfg, arg):
     responder(cfg, "⏳ Preparando el resumen semanal de las señales…")
     P.resumen_semanal(prueba=True)
+    return None, None
+
+
+def o_cierre(cfg, arg):
+    responder(cfg, "⏳ Preparando el cierre del día…")
+    P.cierre_del_dia(prueba=True)
     return None, None
 
 

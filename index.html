@@ -766,7 +766,7 @@
         <li><b>/senales</b>: cómo están ahora tus indicadores (<b>/senales 1h</b> para otra temporalidad)</li>
         <li><b>/eventos</b>: eventos de alto impacto de hoy y mañana (<b>/eventos semana</b>)</li>
         <li><b>/pausa</b>: silencia los avisos un rato (<b>/pausa 2h</b>, <b>/pausa hasta 18:30</b>, <b>/pausa mañana</b>); <b>/reanudar</b> los vuelve a activar</li>
-        <li><b>/analisis</b> y <b>/resumen</b>: los pide ya a Gemini · <b>/semanal</b>: el resumen semanal de las señales</li>
+        <li><b>/analisis</b> y <b>/resumen</b>: los pide ya a Gemini · <b>/semanal</b>: el resumen semanal de las señales · <b>/cierre</b>: el cierre del día</li>
         <li><b>/ajustes</b>, <b>/panel</b>, <b>/chat</b> y <b>/ayuda</b></li>
       </ul>
       <p class="muted alert-note">Solo contesta a tu chat: si otra persona encuentra el bot, no le responde.</p>
@@ -790,6 +790,14 @@
         </div>
         <p class="muted alert-note">Todas las señales de la semana en tus temporalidades y cómo habrían salido, entrando en cada una
           y saliendo en la siguiente contraria. No gasta consultas de Gemini. Si el ordenador está apagado el sábado, llega al encenderlo (hasta el domingo).</p>
+        <div class="alert-label">Cierre del día</div>
+        <div class="alert-assets">
+          <label><input type="checkbox" id="tgaCieOn">Mandármelo todos los días a las <select id="tgaCieH" aria-label="Hora del cierre del día"></select></label>
+        </div>
+        <p class="muted alert-note">Un resumen de cómo ha ido el día: el resultado de cada cuenta (cerradas y flotante) con cada operación y su robot,
+          lo que queda abierto, cómo vas con los límites de FTMO y el objetivo, las señales y alineaciones de hoy, la primera vela NY
+          y los eventos de alto impacto de mañana. Con <b>/cierre</b> te lo manda al momento. Si el ordenador está apagado a esa hora,
+          llega al encenderlo (hasta 3 horas después).</p>
         <div class="alert-label">Funcionamiento del puente</div>
         <div class="alert-assets">
           <label><input type="checkbox" id="tgaVig">Avisarme si deja de funcionar y cuando vuelva</label>
@@ -3136,7 +3144,7 @@ $('tgTest').addEventListener('click', async () => {
 
 // ---- Avisos de Telegram del puente MT5 ----
 // La web los guarda en un mensaje fijado del chat con el bot; el puente (tools/mt5_puente.py) lo lee cada 5 min.
-// La última línea es el código que entienden los dos: cfg:1|us=ut,st|xau=ok|tf=15m|not=30|hor=8-22|ana=7|res=15|vig=1|sem=7|pos=1|pv=1|ftm=1|ali=15m,1h,4h,1d|alc=us100,gold,btc,btceur|mt5=sqz,vel,...
+// La última línea es el código que entienden los dos: cfg:1|us=ut,st|xau=ok|tf=15m|not=30|hor=8-22|ana=7|res=15|vig=1|sem=7|pos=1|pv=1|ftm=1|cie=21|ali=15m,1h,4h,1d|alc=us100,gold,btc,btceur|mt5=sqz,vel,...
 const TGA_TF = { '5m': '5M', '15m': '15M', '1h': '1H', '4h': '4H', '1d': 'D' };
 const TGA_US = { ut: 'UT Bot', st: 'Supertrend' }, TGA_XAU = { ok: 'Las que opera', no: 'Las que descarta' };
 const TGA_MT5 = { sqz: 'Squeeze', vel: 'Lector de velas', sen: 'Señales de los robots', ges: 'Gestión (break even, trailing, stops)',
@@ -3144,7 +3152,7 @@ const TGA_MT5 = { sqz: 'Squeeze', vel: 'Lector de velas', sen: 'Señales de los 
 const TGA_ALI_TF = { '15m': '15M', '1h': '1H', '4h': '4H', '1d': 'D' };   // las del semáforo
 const TGA_ALI_AS = { us100: 'US100', gold: 'Oro', btc: 'Bitcoin', btceur: 'Bitcoin (EUR)' };   // como ACTIVOS en tools/semaforo.py
 const TGA_DEF = { on: true, us: ['ut', 'st'], xau: ['ok'], tf: ['15m'], news: 30, hor: null, ana: 7, res: 15, vig: true, sem: 7, pos: true, pv: true,
-                  ftm: true, ali: false, aliTf: Object.keys(TGA_ALI_TF), aliAs: Object.keys(TGA_ALI_AS),
+                  ftm: true, cie: 21, ali: false, aliTf: Object.keys(TGA_ALI_TF), aliAs: Object.keys(TGA_ALI_AS),
                   mt5: ['sqz', 'vel', 'sen', 'ges', 'vig', 'otr'] };   // lo mismo que el puente por defecto
 function tgaParse(text) {
   const m = /cfg:(\S+)/.exec(text || '');
@@ -3154,19 +3162,20 @@ function tgaParse(text) {
   const h = /^(\d+)-(\d+)$/.exec(kv.hor || '');
   return { on: on === '1', us: list(kv.us), xau: list(kv.xau), tf: list(kv.tf), news: +kv.not || 0, hor: h ? [+h[1], +h[2]] : null,
            ana: /^\d+$/.test(kv.ana || '') ? +kv.ana : null, res: /^\d+$/.test(kv.res || '') ? +kv.res : null, vig: kv.vig !== '0', sem: /^\d+$/.test(kv.sem || '') ? +kv.sem : null, pos: kv.pos !== '0', pv: kv.pv !== '0', ftm: kv.ftm !== '0',
+           cie: kv.cie === undefined ? 21 : /^\d+$/.test(kv.cie) && +kv.cie < 24 ? +kv.cie : null,
            mt5: kv.mt5 === undefined ? TGA_DEF.mt5.slice() : list(kv.mt5).filter(g => g in TGA_MT5),
            ali: list(kv.ali).length > 0,
            aliTf: list(kv.ali).filter(t => t in TGA_ALI_TF).length ? list(kv.ali).filter(t => t in TGA_ALI_TF) : TGA_DEF.aliTf.slice(),
            aliAs: kv.alc === undefined ? TGA_DEF.aliAs.slice() : list(kv.alc).filter(x => x in TGA_ALI_AS) };
 }
-const tgaCode = (c) => `cfg:${c.on ? 1 : 0}|us=${c.us.join(',')}|xau=${c.xau.join(',')}|tf=${c.tf.join(',')}|not=${c.news}|hor=${c.hor ? c.hor.join('-') : ''}|ana=${c.ana == null ? '' : c.ana}|res=${c.res == null ? '' : c.res}|vig=${c.vig ? 1 : 0}|sem=${c.sem == null ? '' : c.sem}|pos=${c.pos ? 1 : 0}|pv=${c.pv ? 1 : 0}|ftm=${c.ftm ? 1 : 0}|ali=${c.ali ? c.aliTf.join(',') : ''}|alc=${c.aliAs.join(',')}|mt5=${c.mt5.join(',')}`;
+const tgaCode = (c) => `cfg:${c.on ? 1 : 0}|us=${c.us.join(',')}|xau=${c.xau.join(',')}|tf=${c.tf.join(',')}|not=${c.news}|hor=${c.hor ? c.hor.join('-') : ''}|ana=${c.ana == null ? '' : c.ana}|res=${c.res == null ? '' : c.res}|vig=${c.vig ? 1 : 0}|sem=${c.sem == null ? '' : c.sem}|pos=${c.pos ? 1 : 0}|pv=${c.pv ? 1 : 0}|ftm=${c.ftm ? 1 : 0}|cie=${c.cie == null ? '' : c.cie}|ali=${c.ali ? c.aliTf.join(',') : ''}|alc=${c.aliAs.join(',')}|mt5=${c.mt5.join(',')}`;
 function tgaRead() {
   const pick = (id) => [...$(id).querySelectorAll('input:checked')].map(i => i.value);
   return { on: $('tgaOn').checked, us: pick('tgaUs'), xau: pick('tgaXau'), tf: pick('tgaTfs'),
            news: +($('tgaNews').querySelector('input:checked') || {}).value || 0,
            hor: $('tgaHorOn').checked ? [+$('tgaFrom').value, +$('tgaTo').value] : null,
            ana: $('tgaAnaOn').checked ? +$('tgaAnaH').value : null, res: $('tgaResOn').checked ? +$('tgaResH').value : null, vig: $('tgaVig').checked,
-           sem: $('tgaSemOn').checked ? +$('tgaSemH').value : null, pos: $('tgaPos').checked, pv: $('tgaPv').checked, ftm: $('tgaFtm').checked, mt5: pick('tgaMt5'),
+           sem: $('tgaSemOn').checked ? +$('tgaSemH').value : null, pos: $('tgaPos').checked, pv: $('tgaPv').checked, ftm: $('tgaFtm').checked, cie: $('tgaCieOn').checked ? +$('tgaCieH').value : null, mt5: pick('tgaMt5'),
            ali: $('tgaAliOn').checked, aliTf: pick('tgaAliTfs'), aliAs: pick('tgaAliAs') };
 }
 function tgaPaint(c) {
@@ -3187,7 +3196,8 @@ function tgaPaint(c) {
   $('tgaHorOn').checked = !!c.hor;
   $('tgaFrom').value = c.hor ? c.hor[0] : 8; $('tgaTo').value = c.hor ? c.hor[1] : 22;
   const hh = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${h}:00</option>`).join('');
-  $('tgaAnaH').innerHTML = hh; $('tgaResH').innerHTML = hh; $('tgaSemH').innerHTML = hh;
+  $('tgaAnaH').innerHTML = hh; $('tgaResH').innerHTML = hh; $('tgaSemH').innerHTML = hh; $('tgaCieH').innerHTML = hh;
+  $('tgaCieOn').checked = c.cie != null; $('tgaCieH').value = c.cie != null ? c.cie : 21;
   $('tgaSemOn').checked = c.sem != null; $('tgaSemH').value = c.sem != null ? c.sem : 7;
   $('tgaAnaOn').checked = c.ana != null; $('tgaAnaH').value = c.ana != null ? c.ana : 7;
   $('tgaResOn').checked = c.res != null; $('tgaResH').value = c.res != null ? c.res : 15;
@@ -3199,6 +3209,7 @@ function tgaMessage(c) {
     `Temporalidades: ${c.tf.map(t => TGA_TF[t]).join(', ') || '—'}`,
     `Eventos económicos: ${c.news ? (c.news === 60 ? '1 hora antes' : c.news + ' min antes') : 'sin aviso'}`,
     `Resumen semanal de señales: ${c.sem != null ? `los sábados a las ${c.sem}:00` : 'no'}`,
+    `Cierre del día: ${c.cie != null ? `todos los días a las ${c.cie}:00` : 'no'}`,
     `Si el puente deja de funcionar: ${c.vig ? 'avisar ✅' : 'no avisar ❌'}`,
     `Al abrir y cerrar tus operaciones: ${c.pos ? 'avisar ✅' : 'no avisar ❌'}`,
     `Límites de FTMO (70 % y 90 %) y objetivo: ${c.ftm ? 'avisar ✅' : 'no avisar ❌'}`,
@@ -3231,7 +3242,7 @@ $('tgaOn').addEventListener('change', (e) => $('tgaSet').classList.toggle('on', 
 $('tgaSave').addEventListener('click', async () => {
   const { token, chat } = tgCfg(), c = tgaRead(), btn = $('tgaSave');
   if (!token || !chat) { $('tgaStatus').textContent = 'Primero guarda arriba el token de tu bot y tu número de chat.'; return; }
-  if (c.on && !c.us.length && !c.xau.length && !c.news && c.ana == null && c.res == null && !c.vig && c.sem == null && !c.pos && !c.pv && !c.ftm && !c.ali && !c.mt5.length) { $('tgaStatus').textContent = 'No has elegido ningún aviso: marca alguno o apaga el interruptor.'; return; }
+  if (c.on && !c.us.length && !c.xau.length && !c.news && c.ana == null && c.res == null && !c.vig && c.sem == null && !c.pos && !c.pv && !c.ftm && c.cie == null && !c.ali && !c.mt5.length) { $('tgaStatus').textContent = 'No has elegido ningún aviso: marca alguno o apaga el interruptor.'; return; }
   if ((c.us.length || c.xau.length) && !c.tf.length) { $('tgaStatus').textContent = 'Elige al menos una temporalidad para las señales.'; return; }
   if (c.ali && (!c.aliTf.length || !c.aliAs.length)) { $('tgaStatus').textContent = 'Para la alineación, elige al menos una temporalidad y un activo.'; return; }
   if (c.hor && c.hor[0] === c.hor[1]) { $('tgaStatus').textContent = 'El horario empieza y acaba a la misma hora.'; return; }

@@ -40,6 +40,8 @@ Uso:
     python tools/mt5_puente.py --probar-resumen        pide ya el resumen rápido y te lo manda (gasta 1 consulta)
     python tools/mt5_puente.py --ver-semanal           muestra el resumen semanal de señales (sin mandarlo)
     python tools/mt5_puente.py --probar-semanal        te manda ya el resumen semanal de señales
+    python tools/mt5_puente.py --ver-cierre            muestra el cierre del día (sin mandarlo)
+    python tools/mt5_puente.py --probar-cierre         te manda ya el cierre del día
     python tools/mt5_puente.py --configurar-posiciones elige la contraseña para ver tus posiciones en el panel
     python tools/mt5_puente.py --ver-posiciones        muestra tus posiciones abiertas (no manda ni publica nada)
 """
@@ -70,6 +72,7 @@ import posiciones as pos  # noqa: E402
 import avisos_mt5  # noqa: E402
 import primera_vela  # noqa: E402
 import semaforo  # noqa: E402
+import cierre_dia  # noqa: E402
 
 # Tu MT5 principal (el de los robots). Si ya está abierto, el puente se
 # engancha a él; no abre otra sesión ni cambia de cuenta.
@@ -129,6 +132,10 @@ ESTADO = {"inicio": time.time(), "datos": None, "error": None, "error_desde": No
 PUB_LOCK = threading.Lock()                 # el bucle y el hilo de las posiciones no publican a la vez
 POS_VISTAS = SALIDA / "posiciones_vistas.json"   # las posiciones que vio la última vez (para saber cuáles se abren o cierran)
 PV_AVISADA = SALIDA / "primera_vela.json"   # día (t0) cuya decisión de la primera vela NY ya se miró
+CIERRE = SALIDA / "cierre.json"             # si el cierre del día de hoy ya se mandó
+CIERRE_POR_DEFECTO = 21                      # hora del cierre del día si no se ha elegido otra en el panel
+CIERRE_MARGEN_H = 3                          # con el ordenador apagado a esa hora, lo manda al encenderlo (hasta 3 h después, el mismo día)
+ALI_DIA = SALIDA / "alineaciones_dia.json"  # alineaciones vistas cada día (para el cierre del día)
 FTMO_AVISOS = SALIDA / "ftmo_avisos.json"   # qué avisos de los límites de FTMO ya se mandaron (por cuenta y día)
 FTMO_NIVELES = (0.7, 0.9)          # avisa al gastar el 70 % y el 90 % de lo que se puede perder
 ALINEACION = SALIDA / "alineacion.json"   # cómo estaba cada activo en el semáforo la última vez (para avisar solo al alinearse)
@@ -376,6 +383,7 @@ def config_telegram():
 #   ...|pv=1  (mandar la decisión del día de la primera vela NY de tu robot PrimeraVelaNY; si no está, sí)
 #   ...|ali=15m,1h,4h,1d|alc=us100,gold,btc,btceur  (avisos de alineación del semáforo: temporalidades que deben
 #        coincidir y activos; ali vacío o si no está = no; alc si no está = todos)
+#   ...|cie=21  (hora del cierre del día por Telegram, todos los días; vacío = no; si no está, a las 21)
 #   ...|ftm=1  (avisar al acercarte a los límites de pérdida de FTMO y al llegar al objetivo; si no está, sí)
 #   ...|mt5=sqz,vel,sen,ges,vig,otr  (qué avisos de tus MT5 al móvil reenviar, ver avisos_mt5.py; si no está, los de por defecto)
 # (1/0 = activados o en pausa · señales del US100 y del oro · temporalidades · minutos antes de las noticias (0 = no) · horario)
@@ -404,6 +412,7 @@ def leer_ajustes_web(texto, cfg):
             "analisis": hora("ana"), "resumen": hora("res"), "vigilar": kv.get("vig") != "0",
             "semanal": hora("sem"), "posiciones": kv.get("pos") != "0", "primera_vela": kv.get("pv") != "0",
             "ftmo": kv.get("ftm") != "0",
+            "cierre": hora("cie") if "cie" in kv else CIERRE_POR_DEFECTO,
             "avisos_mt5": [g for g in lista("mt5") if g in avisos_mt5.GRUPOS] if "mt5" in kv else None,
             "alineacion": {"temporalidades": [t for t in semaforo.TFS if t in lista("ali")],
                            "activos": [x for x in semaforo.ACTIVOS if x in lista("alc")] if "alc" in kv else list(semaforo.ACTIVOS)}
@@ -439,6 +448,8 @@ def describir(a):
     partes.append(f"resumen semanal el sábado a las {a['semanal']}:00" if a.get("semanal") is not None else "sin resumen semanal")
     partes.append("con avisos de tus operaciones" if a.get("posiciones", True) else "sin avisos de tus operaciones")
     partes.append("con la primera vela NY" if a.get("primera_vela", True) else "sin la primera vela NY")
+    cie = a.get("cierre", CIERRE_POR_DEFECTO)
+    partes.append(f"cierre del día a las {cie}:00" if cie is not None else "sin cierre del día")
     partes.append("con avisos de los límites de FTMO" if a.get("ftmo", True) else "sin avisos de los límites de FTMO")
     al = a.get("alineacion")
     partes.append(f"alineación de {'+'.join(al['activos']) or 'ningún activo'} en {'+'.join(al['temporalidades'])}"
@@ -976,6 +987,25 @@ def avisar_primera_vela(datos, ahora=None):
 _ali_fallos = {}
 
 
+def apuntar_alineacion(ts, nombre, v):
+    """Guarda la alineación en la lista del día (la usa el cierre del día). Solo se quedan los últimos 3 días."""
+    try:
+        dias = json.loads(ALI_DIA.read_text(encoding="utf-8"))
+    except Exception:
+        dias = {}
+    dia = dt.date.fromtimestamp(ts).isoformat()
+    dias.setdefault(dia, []).append([int(ts), nombre, v])
+    ALI_DIA.write_text(json.dumps({k: dias[k] for k in sorted(dias)[-3:]}), encoding="utf-8")
+
+
+def alineaciones_de_hoy(ahora=None):
+    try:
+        dia = dt.date.fromtimestamp(ahora or time.time()).isoformat()
+        return [tuple(x) for x in json.loads(ALI_DIA.read_text(encoding="utf-8")).get(dia, [])]
+    except Exception:
+        return []
+
+
 def avisar_alineacion(datos, ahora=None):
     """Avisa por Telegram cuando un activo se alinea en el semáforo (todas las temporalidades elegidas en COMPRA o en VENTA).
     Mismas reglas que los avisos de la web: una vez al alinearse; otra vez si se rompe y vuelve, o si no lo veía desde hace 12 h."""
@@ -1014,6 +1044,7 @@ def avisar_alineacion(datos, ahora=None):
         memoria[clave] = {"v": e["v"], "t": ahora, "cfg": firma}
         if not nuevo:
             continue
+        apuntar_alineacion(ahora, a["nombre"], e["v"])
         ultima = velas[tfs[0]][-1]
         txt = semaforo.texto(clave, e, tfs, precio(ultima[4]), PANEL)
         primera_linea = txt.splitlines()[0]
@@ -1159,6 +1190,66 @@ def quizas_semanal():
     resumen_semanal()
     estado["enviado"] = True
     SEMANAL.write_text(json.dumps(estado), encoding="utf-8")
+
+
+# ---- cierre del día
+
+def cierre_del_dia(prueba=False, ver=False):
+    """Arma y manda el cierre del día: tus cuentas, las señales y alineaciones de hoy y los eventos de mañana."""
+    cfg = config_telegram() or {}
+    fotos = leer_posiciones() or {}
+    historial = leer_historial()
+    datos = ESTADO.get("datos")
+    if not datos:                                    # p. ej. desde /cierre justo al arrancar: lo último publicado
+        try:
+            datos = {a: json.loads((PUB / a).read_text(encoding="utf-8")) for a in SIMBOLOS.values()}
+        except Exception:
+            datos = None
+    avisos = cfg.get("avisos")
+    if avisos is None:
+        avisos = AVISOS_POR_DEFECTO
+    try:
+        pv = primera_vela.estado(datos["us100.json"], time.time()) if datos and dt.date.today().weekday() < 5 else None
+    except Exception:
+        pv = None
+    try:
+        eventos = calendario()
+    except Exception:
+        eventos = _calendario.get("eventos") or []
+    texto = cierre_dia.informe(lista_cuentas(fotos), historial, datos, avisos, alineaciones_de_hoy(), pv,
+                               eventos, PAIS, en_espanol, PANEL)
+    if ver:
+        print(ad.sin_formato(texto))
+        return texto
+    if not cfg:
+        raise SystemExit("Telegram aún no está configurado: ejecuta configurar_telegram.bat.")
+    enviar(cfg, texto, html=True)
+    log("Cierre del día enviado por Telegram" + (" (prueba)" if prueba else "") + ".")
+    return texto
+
+
+def quizas_cierre():
+    """Todos los días a la hora elegida (21:00 si no has elegido otra), una vez al día."""
+    cfg = config_telegram()
+    if not cfg or cfg.get("activo") is False:
+        return
+    hora = cfg.get("cierre", CIERRE_POR_DEFECTO)
+    ahora = dt.datetime.now()
+    if hora is None or not (hora <= ahora.hour < hora + CIERRE_MARGEN_H):
+        return
+    try:
+        estado = json.loads(CIERRE.read_text(encoding="utf-8"))
+    except Exception:
+        estado = {}
+    if estado.get("dia") != f"{ahora:%Y-%m-%d}":
+        estado = {"dia": f"{ahora:%Y-%m-%d}", "intentos": 0, "ultimo": 0, "enviado": False}
+    if estado["enviado"] or estado["intentos"] >= ANALISIS_INTENTOS or time.time() - estado["ultimo"] < 15 * 60:
+        return
+    estado.update(intentos=estado["intentos"] + 1, ultimo=time.time())
+    CIERRE.write_text(json.dumps(estado), encoding="utf-8")
+    cierre_del_dia()
+    estado["enviado"] = True
+    CIERRE.write_text(json.dumps(estado), encoding="utf-8")
 
 
 # ---- análisis del día con Gemini
@@ -1428,6 +1519,10 @@ def bucle():
                 avisar_primera_vela(datos)   # después de publicar: la web ya tiene la vela cuando llega el aviso
             except Exception as e:
                 log(f"Telegram (primera vela NY): {e}")
+            try:
+                quizas_cierre()              # el cierre del día, a su hora (con las velas recién leídas)
+            except Exception as e:
+                log(f"Cierre del día: {e}")
             if fallos:
                 log("Vuelve a funcionar.")
             fallos = 0
@@ -1480,6 +1575,9 @@ def main():
                 if cfg and str(e):
                     enviar(cfg, f"⚠️ {TAREAS[tarea]['nombre'].capitalize()}: {e}")
             return
+    if "--ver-cierre" in sys.argv or "--probar-cierre" in sys.argv:
+        cierre_del_dia(prueba=True, ver="--ver-cierre" in sys.argv)
+        return
     if "--ver-semanal" in sys.argv or "--probar-semanal" in sys.argv:
         resumen_semanal(prueba=True, ver="--ver-semanal" in sys.argv)
         if "--probar-semanal" in sys.argv:

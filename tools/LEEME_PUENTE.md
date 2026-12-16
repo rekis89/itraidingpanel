@@ -25,6 +25,7 @@ El puente es un pequeño programa que lee las velas del **US100.cash** y del **X
 | `configurar_posiciones.bat` | Doble clic: elige la contraseña para ver tus posiciones en el panel (cifradas). Instala el paquete de cifrado si falta. Repítelo para cambiarla. |
 | `avisos_mt5.py` | Lee los avisos que tus MT5 mandan al móvil (Squeeze, lector de velas, robots...) para reenviarlos a Telegram. |
 | `primera_vela.py` | Calcula la decisión del día de tu robot PrimeraVelaNY (primera vela de Nueva York en el US100), igual que el robot y el panel. |
+| `cierre_dia.py` | Da forma al cierre del día por Telegram (cuentas, operaciones de hoy, límites de FTMO, señales, alineaciones, primera vela NY y eventos de mañana). |
 | `semaforo.py` | Calcula el semáforo del panel (la puntuación de −6 a +6 de cada temporalidad) para los avisos de alineación por Telegram. |
 | `posiciones.py` | Lee tus posiciones de MT5, prepara los avisos al abrir y cerrar, y las cifra para el panel. |
 | `probar_resumen.bat` | Doble clic: pide ya el resumen rápido a Gemini y te lo manda por Telegram (gasta 1 consulta). |
@@ -175,6 +176,16 @@ Los sábados, a la hora que elijas (por defecto a las 7:00), el puente te manda 
 - En el oro separa las que opera el robot de las que descarta, y te dice cuánto te ahorró (o te hizo perder) el filtro.
 - No gasta consultas de Gemini. Si el ordenador está apagado el sábado, llega al encenderlo (hasta el domingo). Se apunta en `salida\resumen_semanal.json`.
 - Para verlo sin mandarlo: `python tools\mt5_puente.py --ver-semanal`.
+
+## Cierre del día
+
+Todos los días a las **21:00** (o a la hora que elijas en ☰ Ajustes → *Cierre del día*; en el mensaje fijado es `cie=21`, vacío = no, y si no está, a las 21) el puente te manda un resumen del día:
+
+- **Cada cuenta:** resultado del día como lo cuenta FTMO (equidad de ahora contra el balance a las 0:00, o sea cerradas + flotante), cada operación cerrada hoy con su robot, el resultado en € y en R y por qué se cerró, lo que queda abierto, y cómo vas con los límites de FTMO y la barra del objetivo.
+- **El mercado:** las señales de hoy de tus avisos (las mismas que te habrán llegado), las alineaciones del semáforo y la decisión de la primera vela NY.
+- **Mañana:** los eventos de alto impacto, en horas de España.
+
+Se manda una vez al día; con el ordenador apagado a esa hora, llega al encenderlo si no han pasado 3 horas. Respeta el interruptor general, no el horario de los avisos (es un envío programado, como el análisis del día). Con **/cierre** te lo manda al momento; `python tools/mt5_puente.py --ver-cierre` lo enseña sin mandarlo. Qué día se mandó queda en `salida\cierre.json` y las alineaciones de cada día en `salida\alineaciones_dia.json`.
 
 ## Aviso si el puente deja de funcionar
 
