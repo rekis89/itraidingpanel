@@ -250,7 +250,7 @@ Tus indicadores y robots (el **Squeeze SQZ+ADX**, los lectores de velas, los rob
 
 | Tipo | Ejemplos | Por defecto |
 |---|---|---|
-| Squeeze | «SQZ+ADX US100.cash M15 · Squeeze cruza a POSITIVO» | ✅ |
+| Squeeze | «SQ US100.cash M15 · Squeeze cruza a POSITIVO» (el nombre del principio se elige en el parámetro *Nombre al principio de cada aviso* del indicador; el puente lo reconoce lo llames como lo llames) | ✅ |
 | Lector de velas | «🕯 Oro Lector · Peonza (bajista)» | ✅ |
 | Señales de los robots | «🟢 SEÑAL DE COMPRA», «Supertrend BUY», «⏸ SEÑAL NO OPERADA» | ✅ |
 | Gestión | «🛡 BREAK EVEN», «🚀 TRAILING activado», «🛡 STOP COLOCADO», «🛡 GUARDIÁN FTMO» | ✅ |

@@ -29,7 +29,9 @@ _LINEA = re.compile(r"^\S+\t\S+\t(\d\d):(\d\d):(\d\d)\.\d+\tNotifications\tnotif
 
 def grupo(texto):
     t = texto.strip()
-    if t.startswith("SQZ+ADX"):
+    # Tu indicador del Squeeze: «<nombre que elijas> US100.cash M15 | Squeeze gira… | vela 14:00, cierre …»
+    # (se reconoce por lo de dentro, no por el nombre, que puedes cambiar en sus parámetros)
+    if t.startswith("SQZ+ADX") or re.search(r" \| [^|]*Squeeze[^|]* \| vela \d\d:\d\d, cierre ", t) or re.search(r": push de prueba, los avisos llegan bien$", t):
         return "sqz"
     if re.match(r"Primera vela NY · .*\b(FUERTE|floja)\b", t):
         return "pvn"   # la señal del día del indicador o del robot: ya la manda el puente (pv= en Ajustes), no se reenvía
