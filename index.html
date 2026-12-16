@@ -152,7 +152,16 @@
   .pos-foot button { font-size: 12px; padding: 4px 10px; }
   /* Medidor de límites de FTMO (dentro de cada cuenta de Mis posiciones) */
   .ftmo { display: grid; gap: 8px; margin: 2px 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 12px; }
-  .ftmo-head { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted); }
+  .ftmo-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
+  .ftmo-body { display: grid; gap: 8px; }
+  .ftmo-fold { display: none; }
+  .ftmo.min { gap: 0; }
+  .ftmo.min .ftmo-head { cursor: pointer; }
+  .ftmo.min .ftmo-body { display: none; }
+  .ftmo.min .ftmo-fold { display: inline; }
+  .ftmo.min .ftmo-open { display: none; }
+  .ftmo.min .qs-toggle svg { transform: rotate(180deg); }
+  .ftmo-fold b.warn { color: var(--neutral); } .ftmo-fold b.bad { color: var(--down); }
   .ftmo-head b { color: var(--text); font-weight: 600; }
   .ftmo-row { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; align-items: baseline; font-variant-numeric: tabular-nums; }
   .ftmo-row > span:last-of-type { text-align: right; white-space: nowrap; }
@@ -3379,9 +3388,10 @@ function ftmoHtml(c, money) {
       <div class="ftmo-bar ${lvl(u)}" role="meter" aria-label="${name}: usado ${fmt(w, 0)} %" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(w)}"><i style="width:${w}%"></i></div></div>`;
   };
   const dayCap = 0.05 * ini, maxCap = 0.10 * ini, dayFloor = f.balance_dia - dayCap, maxFloor = ini - maxCap;
-  let html = loss('Pérdida diaria', (f.balance_dia - eq) / dayCap, eq - dayFloor, dayFloor, dayCap,
+  const dayUsed = (f.balance_dia - eq) / dayCap, maxUsed = (ini - eq) / maxCap;
+  let html = loss('Pérdida diaria', dayUsed, eq - dayFloor, dayFloor, dayCap,
                   `La equidad no puede bajar hoy de ${fmt(dayFloor)} (balance a las 0:00 ${fmt(f.balance_dia)} − ${fmt(dayCap)}). Se reinicia a las 0:00.`)
-           + loss('Pérdida máxima', (ini - eq) / maxCap, eq - maxFloor, maxFloor, maxCap,
+           + loss('Pérdida máxima', maxUsed, eq - maxFloor, maxFloor, maxCap,
                   `La equidad nunca puede bajar de ${fmt(maxFloor)} (10 % del balance inicial de ${fmt(ini)}).`);
   if (pct) {
     const goal = ini * pct, won = eq - ini, w = Math.max(0, Math.min(100, won / goal * 100));
@@ -3389,8 +3399,32 @@ function ftmoHtml(c, money) {
       <span><b class="${won > 0 ? 'up' : won < 0 ? 'down' : ''}">${money(won)}</b></span>
       <div class="ftmo-bar goal" role="meter" aria-label="Objetivo: ${fmt(w, 0)} %" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(w)}"><i style="width:${w}%"></i></div></div>`;
   }
-  return `<div class="ftmo"><div class="ftmo-head"><span><b>FTMO ${fase}</b> · ${money(ini, false)}</span><span>con la equidad de ahora</span></div>${html}</div>`;
+  const min = store.get('ftmo_min') === '1';
+  // Plegado: en la cabecera, lo que queda hoy y en total (en ámbar o rojo si se acerca al límite)
+  const fold = ` · hoy quedan <b class="${lvl(dayUsed)}">${money(Math.max(eq - dayFloor, 0), false)}</b> · total <b class="${lvl(maxUsed)}">${money(Math.max(eq - maxFloor, 0), false)}</b>`;
+  return `<div class="ftmo${min ? ' min' : ''}"><div class="ftmo-head" title="Con la equidad de ahora">
+      <span><b>FTMO</b><span class="ftmo-open"> <b>${fase}</b> · ${money(ini, false)}</span><span class="ftmo-fold">${fold}</span></span>
+      <button class="qs-toggle ftmo-toggle" aria-expanded="${!min}" title="${min ? 'Ver' : 'Ocultar'} los límites de FTMO">
+        <span class="qs-toggle-txt">${min ? 'Ver' : 'Ocultar'}</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button></div>
+    <div class="ftmo-body">${html}</div></div>`;
 }
+
+// Plegar / desplegar los recuadros de FTMO (los de las dos cuentas a la vez; se recuerda en este navegador)
+function setFtmoMin(min) {
+  if (min) store.set('ftmo_min', '1'); else store.del('ftmo_min');
+  document.querySelectorAll('#posBody .ftmo').forEach(box => {
+    box.classList.toggle('min', min);
+    const t = box.querySelector('.ftmo-toggle');
+    t.setAttribute('aria-expanded', String(!min));
+    t.title = `${min ? 'Ver' : 'Ocultar'} los límites de FTMO`;
+    t.querySelector('.qs-toggle-txt').textContent = min ? 'Ver' : 'Ocultar';
+  });
+}
+$('posBody').addEventListener('click', (e) => {
+  if (e.target.closest('.ftmo-toggle')) setFtmoMin(store.get('ftmo_min') !== '1');
+  else if (e.target.closest('.ftmo.min .ftmo-head')) setFtmoMin(false);   // plegado: tocar la cabecera lo abre
+});
 
 function posPaint(d) {
   posData = d;

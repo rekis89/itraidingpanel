@@ -223,7 +223,7 @@ Tus dos cuentas son FTMO Swing de 10.000 € en fase **Verification**. Las regla
 - **Pérdida máxima: 10 % fija (1.000 €).** La equidad nunca puede bajar de 9.000 €.
 - **Objetivo:** +10 % en el Challenge, **+5 % (500 €) en la Verification**, ninguno en la cuenta FTMO. Además FTMO pide un mínimo de días de trading: míralo en tu panel de FTMO.
 
-El puente calcula el balance a las 0:00 de Praga con las operaciones de MT5 y lo publica (cifrado) con tus posiciones. En el panel, cada cuenta de *Mis posiciones* tiene tres barras: lo que queda de la pérdida diaria, de la pérdida máxima y lo que llevas del objetivo (en ámbar desde el 70 % gastado y en rojo desde el 90 %). `/posiciones` también lo dice.
+El puente calcula el balance a las 0:00 de Praga con las operaciones de MT5 y lo publica (cifrado) con tus posiciones. En el panel, cada cuenta de *Mis posiciones* tiene tres barras: lo que queda de la pérdida diaria, de la pérdida máxima y lo que llevas del objetivo (en ámbar desde el 70 % gastado y en rojo desde el 90 %). Con su botón *Ocultar* se pliega en una línea con lo que te queda hoy y en total (se recuerda en cada navegador). `/posiciones` también lo dice.
 
 Por Telegram te avisa al gastar el **70 % y el 90 %** de cada límite (la diaria, una vez por día; la máxima, otra vez si te recuperas y vuelves a caer) y una vez al llegar al objetivo. Estos avisos **no respetan el horario ni /pausa**, porque son para proteger la cuenta: se apagan en ☰ Ajustes → *Límites de FTMO* (en el mensaje fijado, `ftm=0`) o con el interruptor general. Lo ya avisado queda en `salida\ftmo_avisos.json`.
 
