@@ -1281,6 +1281,8 @@ function superTrend(cd, n, mult) {
 
 // ===================== SQUEEZE + ADX (tu indicador SQZ_ADX_TTM_Avisos de MT5) =====================
 // Solo en los activos con «sqz: true» (el Nasdaq: US100 de FTMO y QQQ; y el oro de FTMO) y en 15M, que es donde lo usas en MT5.
+// En el US100 y el oro de FTMO NO se calcula aquí: se enseña lo que tu indicador escribe en MT5 (lo publica el puente,
+// ver sqzFromMt5). Este cálculo queda solo para el QQQ, que no está en tu MT5.
 // Mismo cálculo: Squeeze Momentum de LazyBear (20, 2, 20, 20), ADX 14/14 con nivel clave 20 y la compresión
 // (Bollinger dentro de Keltner). Colores: 0 verde claro, 1 verde oscuro, 2 rojo claro, 3 rojo oscuro.
 const SQZ = { bb: 20, mult: 2, kc: 20, mom: 20, adx: 14, di: 14, key: 20 };   // nivel clave 20, como en tu gráfico de MT5
@@ -1334,6 +1336,30 @@ function squeeze(cd) {
     if (val[i] <= 0 && val[i - 1] > 0) events.push({ i, kind: 'neg' });
   }
   return { val, clr, adx, comp, events };
+}
+// El Squeeze tal como lo da tu indicador de MT5 (el puente publica sus valores de la última vela cerrada)
+const SQZ_LAST = ['giró al ALZA', 'giró a la BAJA', 'cruzó a POSITIVO', 'cruzó a NEGATIVO',
+                  'el ADX empezó tendencia ALCISTA', 'el ADX empezó tendencia BAJISTA'];
+function sqzFromMt5(a, cd) {
+  const d = (mt5Mem[a.id] || {}).data, q = d && d.squeeze && d.squeeze['15m'];
+  const name = q && q.params ? `Squeeze + ADX (${q.params.mom}, ${q.params.adx})` : 'Squeeze + ADX';
+  const none = text => ({ name, own: true, info: true, value: '—', score: 0, text });
+  if (!q) return none(d ? 'No llega de tu MT5: pon el indicador SQZ_ADX_TTM_Avisos (1.07 o más) en el gráfico de 15M de este activo'
+                        : 'Esperando los datos de tu MT5…');
+  const lastT = cd.t[cd.t.length - 1], bars = t => Math.round((lastT - t) / 900);
+  if (bars(q.vela) > 2)   // el indicador lleva más de 2 velas sin escribir (¿quitado del gráfico o MT5 cerrado?)
+    return none(`Tu indicador lleva ${bars(q.vela)} velas sin actualizarlo: ¿sigue puesto en el gráfico de 15M?`);
+  const c = q.color, a1 = q.adx_prev, ax = q.adx, p = q.params || {}, key = p.nivel != null ? p.nivel : SQZ.key;
+  if (q.squeeze == null || ax == null || SQZ_COLOR[c] == null) return none('Tu indicador aún no tiene datos suficientes');
+  const adxUp = ax > a1, above = ax > key, dir = c === 0 ? 1 : c === 2 ? -1 : 0;
+  const parts = [`${SQZ_COLOR[c][0].toUpperCase() + SQZ_COLOR[c].slice(1)}: ${SQZ_TEXT[c]}`];
+  if (q.compresion) parts.push('en compresión (puede venir un movimiento fuerte)');
+  parts.push(`ADX ${fmt(ax, 1)} ${adxUp ? 'subiendo' : 'bajando'}${above ? '' : ` (bajo ${fmt(key, 0)})`}`
+    + (adxUp && (above || p.sobre_nivel === false) && dir ? `: tendencia ${dir > 0 ? 'ALCISTA' : 'BAJISTA'} alineada con el Squeeze` : ''));
+  if (q.ultima && SQZ_LAST[q.ultima.tipo]) parts.push(`${SQZ_LAST[q.ultima.tipo]} ${agoText(Math.max(0, bars(q.ultima.vela)))}`);
+  parts.push('de tu indicador en MT5');
+  return { name, own: true, info: true, value: fmt(q.squeeze), score: 0,
+           color: SQZ_HEX[c], colorName: SQZ_COLOR[c], text: parts.join(' · ') };
 }
 function squeezeCheck(cd) {
   const q = squeeze(cd), i = cd.c.length - 1, c = q.clr[i], a = q.adx[i], a1 = q.adx[i - 1];
@@ -1496,7 +1522,7 @@ function analyze(cd, a, htfCd) {
 
   // --- Tu Squeeze + ADX: en el Nasdaq (US100 y QQQ) y en el oro de FTMO, solo en 15M, donde lo tienes en MT5. Informativo: no suma ---
   if (a.sqz) {
-    const sq = barSeconds(cd.t) === TF_SEC['15m'] ? squeezeCheck(cd) : null;
+    const sq = barSeconds(cd.t) !== TF_SEC['15m'] ? null : a.source === 'mt5' ? sqzFromMt5(a, cd) : squeezeCheck(cd);
     checks.push(sq || { name: `Squeeze + ADX (${SQZ.mom}, ${SQZ.adx})`, own: true, info: true, value: '—', score: 0,
                         text: 'Solo en 15M, como tu indicador de MT5: elige 15M arriba para verlo' });
   }

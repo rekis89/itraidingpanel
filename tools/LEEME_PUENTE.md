@@ -177,6 +177,10 @@ Los sábados, a la hora que elijas (por defecto a las 7:00), el puente te manda 
 - No gasta consultas de Gemini. Si el ordenador está apagado el sábado, llega al encenderlo (hasta el domingo). Se apunta en `salida\resumen_semanal.json`.
 - Para verlo sin mandarlo: `python tools\mt5_puente.py --ver-semanal`.
 
+## Squeeze de tu indicador en la web
+
+En la web, el Squeeze + ADX del **US100 y del oro de FTMO a 15M** sale de tu indicador `SQZ_ADX_TTM_Avisos` (versión 1.07 o más), no de un cálculo aparte. Con su opción *Guardar los valores de la última vela cerrada para el puente* (activada de serie), el indicador escribe en `%APPDATA%\MetaQuotes\Terminal\Common\Files\itraidingpanel\sqz_<símbolo>_M15.json` el valor, el color, el ADX, la compresión, la última señal y sus parámetros. El puente lo lee y lo publica con las velas (`squeeze` en `us100.json` y `xauusd.json`). Si quitas el indicador del gráfico, la web lo dice en esa fila. El QQQ, que no está en tu MT5, lo sigue calculando la web.
+
 ## Cierre del día
 
 Todos los días a las **21:00** (o a la hora que elijas en ☰ Ajustes → *Cierre del día*; en el mensaje fijado es `cie=21`, vacío = no, y si no está, a las 21) el puente te manda un resumen del día:

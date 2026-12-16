@@ -271,6 +271,31 @@ def leer_velas(simbolo, desfase, cuantas=None):
     return datos
 
 
+SQZ_CARPETA = Path(os.environ.get("APPDATA", "")) / "MetaQuotes" / "Terminal" / "Common" / "Files" / "itraidingpanel"
+SQZ_TF = {"15m": "M15"}      # temporalidades en las que tienes el indicador del Squeeze
+
+
+def leer_squeeze(simbolo, desfase_h):
+    """{tf: valores} que tu indicador SQZ_ADX_TTM_Avisos (1.07 o más) deja para la última vela cerrada.
+    Solo lee el archivo que escribe el indicador; las horas se pasan de la hora del servidor a la universal."""
+    out = {}
+    for tf, nombre_tf in SQZ_TF.items():
+        ruta = SQZ_CARPETA / f"sqz_{simbolo}_{nombre_tf}.json"
+        try:
+            d = json.loads(ruta.read_text(encoding="utf-8-sig"))
+        except Exception:
+            continue
+        off = int(desfase_h) * 3600
+        for k in ("escrito", "vela"):
+            if d.get(k):
+                d[k] = int(d[k]) - off
+        if d.get("ultima") and d["ultima"].get("vela"):
+            d["ultima"]["vela"] = int(d["ultima"]["vela"]) - off
+        d["leido"] = int(ruta.stat().st_mtime)
+        out[tf] = d
+    return out
+
+
 def generar():
     """Devuelve {archivo: datos} con todos los símbolos."""
     with MT5_LOCK:
@@ -288,6 +313,7 @@ def generar():
             "actualizado": ahora,
             "desfase_servidor_h": horas,
             "velas": velas[simbolo],
+            "squeeze": leer_squeeze(simbolo, horas),     # de tu indicador en MT5 (vacío si no lo tienes puesto)
         }
         for simbolo, archivo in SIMBOLOS.items()
     }
@@ -338,7 +364,7 @@ def _publicar(todos, publicaciones=[0]):
 
 
 def huella(todos):
-    return hashlib.sha1(json.dumps([d["velas"] for d in todos.values()]).encode()).hexdigest()
+    return hashlib.sha1(json.dumps([[d["velas"], d.get("squeeze")] for d in todos.values()]).encode()).hexdigest()
 
 
 # ---------------------------------------------------------------- avisos por Telegram
