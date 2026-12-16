@@ -14,6 +14,7 @@ from pathlib import Path
 # Tipos de aviso: código (el del mensaje fijado de Telegram) -> (nombre, ¿activado por defecto?)
 GRUPOS = {
     "sqz": ("Squeeze (SQZ+ADX)", True),
+    "pvn": ("Primera vela NY (tu indicador y tu robot)", True),
     "vel": ("Lector de velas", True),
     "sen": ("Señales de los robots", True),
     "ges": ("Gestión: break even, trailing, stops y guardián", True),
@@ -24,6 +25,11 @@ GRUPOS = {
 POR_DEFECTO = [g for g, (_, si) in GRUPOS.items() if si]
 VIEJO = 20 * 60          # lo apuntado hace más de 20 min no se manda (p. ej. si el puente estuvo apagado)
 
+# Decisión del día de tu indicador y tu robot PrimeraVelaNY, con el nombre que les pongas en sus parámetros:
+# «NY Ind · hoy compra floja en US100.cash (fuerza 0.54 < 1.36 ATR)…», «NY Bot · 2026.12.16: COMPRA floja (fuerza …»
+_PVN = re.compile(r" · (?:hoy )?(?:compra|venta|COMPRA|VENTA) (?:FUERTE|floja) en \S+ \(fuerza "
+                  r"| · \d{4}\.\d\d\.\d\d: (?:(?:compra|venta|COMPRA|VENTA) floja \(fuerza |hora de entrada pasada sin poder decidir"
+                  r"|spread \d+ > \d+: no se opera|el precio ya está más allá del stop|ni el volumen mínimo cabe|margen insuficiente)")
 _LINEA = re.compile(r"^\S+\t\S+\t(\d\d):(\d\d):(\d\d)\.\d+\tNotifications\tnotification '(.*)' sent to '[^']*'\s*$")
 
 
@@ -33,8 +39,8 @@ def grupo(texto):
     # (se reconoce por lo de dentro, no por el nombre, que puedes cambiar en sus parámetros)
     if t.startswith("SQZ+ADX") or re.search(r" \| [^|]*Squeeze[^|]* \| vela \d\d:\d\d, cierre ", t) or re.search(r": push de prueba, los avisos llegan bien$", t):
         return "sqz"
-    if re.match(r"Primera vela NY · .*\b(FUERTE|floja)\b", t):
-        return "pvn"   # la señal del día del indicador o del robot: ya la manda el puente (pv= en Ajustes), no se reenvía
+    if _PVN.search(t):
+        return "pvn"   # se reconoce por lo de dentro, no por el nombre (NY Ind, NY Bot…), que puedes cambiar
     if t.startswith("🕯") or "PROMETEDOR" in t or re.search(r"histórico .*azar", t):
         return "vel"
     if t.startswith("VIGILANTE"):

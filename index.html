@@ -830,11 +830,11 @@
           porque es para proteger la cuenta; solo lo para esta casilla o el interruptor general.</p>
         <div class="alert-label">Primera vela NY (US100)</div>
         <div class="alert-assets">
-          <label><input type="checkbox" id="tgaPv">Mandarme la decisión del día de tu robot PrimeraVelaNY</label>
+          <label><input type="checkbox" id="tgaPv">Mandarme la decisión del día calculada por tu ordenador</label>
         </div>
         <p class="muted alert-note">En cuanto cierra la vela de las 9:30 de Nueva York (15:35 en España, 16:35 en el servidor): COMPRA o VENTA
-          fuerte con su stop, o floja (no se opera). La calcula tu ordenador igual que el robot. Respeta el horario de abajo.
-          El aviso del indicador en MetaTrader ya no se reenvía, para que no te llegue dos veces.</p>
+          fuerte con su stop, o floja (no se opera). La calcula tu ordenador igual que el robot y suele llegar unos segundos antes que
+          la de tu MT5. Los avisos de tu indicador y tu robot PrimeraVelaNY se eligen aparte, en «Avisos de tus MetaTrader al móvil». Respeta el horario de abajo.</p>
         <div class="alert-label">Alineación del semáforo</div>
         <div class="alert-assets">
           <label><input type="checkbox" id="tgaAliOn">Avisarme cuando un activo se alinee en estas temporalidades:</label>
@@ -848,7 +848,8 @@
         <div class="alert-label">Avisos de tus MetaTrader al móvil</div>
         <div class="alert-assets" id="tgaMt5"></div>
         <p class="muted alert-note">Los mismos que tus indicadores y robots te mandan al móvil, también por Telegram (de las dos cuentas).
-          Elige cuáles. «Entradas y resultados» viene apagado porque ya te llegan con «Tus operaciones». Respeta el horario de abajo.</p>
+          Elige cuáles. Cada aviso se reconoce por lo que dice, no por el nombre que le pongas en MT5 (SQ, NY Ind, NY Bot…).
+          «Entradas y resultados» viene apagado porque ya te llegan con «Tus operaciones». Respeta el horario de abajo.</p>
         <div class="alert-label">Horario</div>
         <div class="alert-assets">
           <label><input type="checkbox" id="tgaHorOn">Solo de <select id="tgaFrom" aria-label="Desde"></select> a
@@ -3185,13 +3186,13 @@ $('tgTest').addEventListener('click', async () => {
 // La última línea es el código que entienden los dos: cfg:1|us=ut,st|xau=ok|tf=15m|not=30|hor=8-22|ana=7|res=15|vig=1|sem=7|pos=1|pv=1|ftm=1|cie=21|ali=15m,1h,4h,1d|alc=us100,gold,btc,btceur|mt5=sqz,vel,...
 const TGA_TF = { '5m': '5M', '15m': '15M', '1h': '1H', '4h': '4H', '1d': 'D' };
 const TGA_US = { ut: 'UT Bot', st: 'Supertrend' }, TGA_XAU = { ok: 'Las que opera', no: 'Las que descarta' };
-const TGA_MT5 = { sqz: 'Squeeze', vel: 'Lector de velas', sen: 'Señales de los robots', ges: 'Gestión (break even, trailing, stops)',
+const TGA_MT5 = { sqz: 'Squeeze', pvn: 'Primera vela NY (indicador y robot)', vel: 'Lector de velas', sen: 'Señales de los robots', ges: 'Gestión (break even, trailing, stops)',
                   res: 'Entradas y resultados', vig: 'Vigilante', otr: 'Otros' };   // como GRUPOS en tools/avisos_mt5.py
 const TGA_ALI_TF = { '15m': '15M', '1h': '1H', '4h': '4H', '1d': 'D' };   // las del semáforo
 const TGA_ALI_AS = { us100: 'US100', gold: 'Oro', btc: 'Bitcoin', btceur: 'Bitcoin (EUR)' };   // como ACTIVOS en tools/semaforo.py
 const TGA_DEF = { on: true, us: ['ut', 'st'], xau: ['ok'], tf: ['15m'], news: 30, hor: null, ana: 7, res: 15, vig: true, sem: 7, pos: true, pv: true,
                   ftm: true, cie: 21, ali: false, aliTf: Object.keys(TGA_ALI_TF), aliAs: Object.keys(TGA_ALI_AS),
-                  mt5: ['sqz', 'vel', 'sen', 'ges', 'vig', 'otr'] };   // lo mismo que el puente por defecto
+                  mt5: ['sqz', 'pvn', 'vel', 'sen', 'ges', 'vig', 'otr'] };   // lo mismo que el puente por defecto
 function tgaParse(text) {
   const m = /cfg:(\S+)/.exec(text || '');
   if (!m) return null;
@@ -3201,12 +3202,13 @@ function tgaParse(text) {
   return { on: on === '1', us: list(kv.us), xau: list(kv.xau), tf: list(kv.tf), news: +kv.not || 0, hor: h ? [+h[1], +h[2]] : null,
            ana: /^\d+$/.test(kv.ana || '') ? +kv.ana : null, res: /^\d+$/.test(kv.res || '') ? +kv.res : null, vig: kv.vig !== '0', sem: /^\d+$/.test(kv.sem || '') ? +kv.sem : null, pos: kv.pos !== '0', pv: kv.pv !== '0', ftm: kv.ftm !== '0',
            cie: kv.cie === undefined ? 21 : /^\d+$/.test(kv.cie) && +kv.cie < 24 ? +kv.cie : null,
-           mt5: kv.mt5 === undefined ? TGA_DEF.mt5.slice() : list(kv.mt5).filter(g => g in TGA_MT5),
+           // mt5v=2: la lista ya trae «Primera vela NY»; en las guardadas antes iba dentro de Señales u Otros, así que sale marcada
+           mt5: kv.mt5 === undefined ? TGA_DEF.mt5.slice() : list(kv.mt5).filter(g => g in TGA_MT5).concat(kv.mt5v ? [] : ['pvn']),
            ali: list(kv.ali).length > 0,
            aliTf: list(kv.ali).filter(t => t in TGA_ALI_TF).length ? list(kv.ali).filter(t => t in TGA_ALI_TF) : TGA_DEF.aliTf.slice(),
            aliAs: kv.alc === undefined ? TGA_DEF.aliAs.slice() : list(kv.alc).filter(x => x in TGA_ALI_AS) };
 }
-const tgaCode = (c) => `cfg:${c.on ? 1 : 0}|us=${c.us.join(',')}|xau=${c.xau.join(',')}|tf=${c.tf.join(',')}|not=${c.news}|hor=${c.hor ? c.hor.join('-') : ''}|ana=${c.ana == null ? '' : c.ana}|res=${c.res == null ? '' : c.res}|vig=${c.vig ? 1 : 0}|sem=${c.sem == null ? '' : c.sem}|pos=${c.pos ? 1 : 0}|pv=${c.pv ? 1 : 0}|ftm=${c.ftm ? 1 : 0}|cie=${c.cie == null ? '' : c.cie}|ali=${c.ali ? c.aliTf.join(',') : ''}|alc=${c.aliAs.join(',')}|mt5=${c.mt5.join(',')}`;
+const tgaCode = (c) => `cfg:${c.on ? 1 : 0}|us=${c.us.join(',')}|xau=${c.xau.join(',')}|tf=${c.tf.join(',')}|not=${c.news}|hor=${c.hor ? c.hor.join('-') : ''}|ana=${c.ana == null ? '' : c.ana}|res=${c.res == null ? '' : c.res}|vig=${c.vig ? 1 : 0}|sem=${c.sem == null ? '' : c.sem}|pos=${c.pos ? 1 : 0}|pv=${c.pv ? 1 : 0}|ftm=${c.ftm ? 1 : 0}|cie=${c.cie == null ? '' : c.cie}|ali=${c.ali ? c.aliTf.join(',') : ''}|alc=${c.aliAs.join(',')}|mt5=${c.mt5.join(',')}|mt5v=2`;
 function tgaRead() {
   const pick = (id) => [...$(id).querySelectorAll('input:checked')].map(i => i.value);
   return { on: $('tgaOn').checked, us: pick('tgaUs'), xau: pick('tgaXau'), tf: pick('tgaTfs'),

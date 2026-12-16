@@ -439,7 +439,8 @@ def leer_ajustes_web(texto, cfg):
             "semanal": hora("sem"), "posiciones": kv.get("pos") != "0", "primera_vela": kv.get("pv") != "0",
             "ftmo": kv.get("ftm") != "0",
             "cierre": hora("cie") if "cie" in kv else CIERRE_POR_DEFECTO,
-            "avisos_mt5": [g for g in lista("mt5") if g in avisos_mt5.GRUPOS] if "mt5" in kv else None,
+            # mt5v=2: la lista ya trae «Primera vela NY»; en las guardadas antes, esos avisos se siguen mandando como hasta ahora
+            "avisos_mt5": ([g for g in lista("mt5") if g in avisos_mt5.GRUPOS] + ([] if "mt5v" in kv else ["pvn"])) if "mt5" in kv else None,
             "alineacion": {"temporalidades": [t for t in semaforo.TFS if t in lista("ali")],
                            "activos": [x for x in semaforo.ACTIVOS if x in lista("alc")] if "alc" in kv else list(semaforo.ACTIVOS)}
                           if lista("ali") else None}

@@ -275,7 +275,7 @@ En cuanto cierra la vela de 5 minutos de las **9:30 de Nueva York** (16:30 del s
 
 Y te lo manda por Telegram una vez al día. Se activa o desactiva en ☰ Ajustes → *Primera vela NY (US100)* (si no lo has guardado nunca, está activado; en el mensaje fijado es `pv=1`/`pv=0`) y respeta la pausa y el horario. Con el ordenador apagado a esa hora, lo manda al encenderlo si no han pasado 3 horas. Qué día se miró por última vez queda en `salida\primera_vela.json`. En los festivos de EE. UU. (sin vela de las 9:30) te avisa de que ese día no hay señal.
 
-El aviso que el indicador `PrimeraVelaNY_Indicator` (o el robot, con los días flojos) manda al móvil con esa misma señal **ya no se reenvía** por Telegram, para que no te llegue dos veces. Las entradas, cierres y problemas del robot se siguen reenviando como siempre (*Señales de los robots* / *Otros*).
+Los avisos que tu indicador `PrimeraVelaNY_Indicator` y tu robot mandan al móvil con la decisión del día (fuerte, floja, o por qué no se opera) tienen su propia casilla en *Avisos de tus MetaTrader al móvil*: **Primera vela NY (indicador y robot)**, activada por defecto. Se reconocen por lo que dicen, no por el nombre que les pongas (`NY Ind`, `NY Bot`…). Si solo quieres el aviso del puente, quítala. Las entradas, cierres y problemas del robot siguen en *Señales de los robots* / *Otros*.
 
 En el panel, las tarjetas del **US100** y del **Nasdaq 100** tienen un recuadro con la cuenta atrás hasta la decisión, la decisión (con la barra de fuerza contra el mínimo de 1,36), la entrada, el stop y cómo va la operación en R hasta las 22:59. La del Nasdaq 100 usa también el US100 de tu MT5 (es la señal real del robot, no la del QQQ). Con el panel abierto también te avisa (☰ Ajustes → *Primera vela NY (US100)*).
 
