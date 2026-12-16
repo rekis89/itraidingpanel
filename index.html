@@ -988,9 +988,23 @@ async function tdSlot() {
   }
 }
 
+// Descarga con tiempo máximo: si una web no contesta (p. ej. una red de empresa que bloquea Binance),
+// se corta a los pocos segundos en vez de dejar todo esperando.
+const FETCH_MAX_S = 12;
+async function fetchT(url, opts = {}) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), FETCH_MAX_S * 1000);
+  try { return await fetch(url, { ...opts, signal: ctl.signal }); }
+  catch (e) {
+    const host = new URL(url).hostname;
+    throw new Error(e.name === 'AbortError'
+      ? `${host} no responde (más de ${FETCH_MAX_S} s). Puede que esta red lo bloquee; se reintenta solo.`
+      : `No se ha podido conectar con ${host}. Puede que esta red lo bloquee.`);
+  } finally { clearTimeout(t); }
+}
+
 async function getJSON(url) {
   if (url.startsWith(TWELVE)) await tdSlot();
-  const r = await fetch(url);
+  const r = await fetchT(url);
   const d = await r.json().catch(() => null);
   if (d && d.status === 'error') {
     if (d.code === 401) throw new Error('La clave de Twelve Data no es válida. Revísala en el botón ⚙️ de abajo a la derecha.');
@@ -1017,7 +1031,7 @@ async function mt5Data(a) {
   const m = mt5Mem[a.id];
   if (m && Date.now() - m.at < 60000) return m.data;
   if (m && m.p) return m.p;
-  const p = fetch(`${MT5_URL}${a.file}?m=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' })
+  const p = fetchT(`${MT5_URL}${a.file}?m=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' })
     .then(r => { if (!r.ok) throw new Error('No se han podido leer los datos de tu MT5 (' + r.status + ').'); return r.json(); })
     .then(data => { mt5Mem[a.id] = { at: Date.now(), data }; return data; })
     .finally(() => { if (mt5Mem[a.id] && mt5Mem[a.id].p) delete mt5Mem[a.id].p; });
@@ -1608,7 +1622,13 @@ function renderCards() {
     b.addEventListener('click', () => runAnalysis(ASSETS.find(a => a.id === b.dataset.analyze), b)));
 }
 
-async function loadQuote(a) {
+// Una sola consulta de precio a la vez por activo (el semáforo espera a la de su activo, no a todas)
+const quoteBusy = {};
+function loadQuote(a) {
+  if (!quoteBusy[a.id]) quoteBusy[a.id] = loadQuoteNow(a).finally(() => { delete quoteBusy[a.id]; });
+  return quoteBusy[a.id];
+}
+async function loadQuoteNow(a) {
   const err = $('err-' + a.id);
   try {
     const q = await fetchQuote(a);
@@ -1974,19 +1994,23 @@ async function refreshMatrix() {
   if (mxBusy || (document.hidden && !alertsOn() && !anySigOn())) return;   // con avisos, también en segundo plano
   mxBusy = true;
   try {
-    const order = [...ASSETS].sort((x, y) => (x.source === 'binance' ? -1 : 0) - (y.source === 'binance' ? -1 : 0));   // bitcoin primero (sin límites)
-    for (const a of order) for (const tf of MX_TF) {
-      try {
-        const cd = await fetchCandles(a, tf), r = analyze(cd, a), stale = isStale(a);
-        mxSet(a, tf, r, stale);
-        checkSignals(a, tf, cd, r, stale);
-        if (tf === '15m') renderSpark(a);
-      } catch (e) {
-        const k = `${a.id}|${tf}`;
-        mxState[k] = { ...(mxState[k] || {}), error: e.message };
-        mxPaint(a, tf);
+    // Cada activo a la vez: una fuente lenta o bloqueada no retrasa a las demás.
+    // (Twelve Data sigue respetando su límite de consultas por minuto con tdSlot.)
+    await Promise.all(ASSETS.map(async (a) => {
+      await quoteBusy[a.id];   // saber antes si su mercado está abierto (loadQuote nunca falla)
+      for (const tf of MX_TF) {
+        try {
+          const cd = await fetchCandles(a, tf), r = analyze(cd, a), stale = isStale(a);
+          mxSet(a, tf, r, stale);
+          checkSignals(a, tf, cd, r, stale);
+          if (tf === '15m') renderSpark(a);
+        } catch (e) {
+          const k = `${a.id}|${tf}`;
+          mxState[k] = { ...(mxState[k] || {}), error: e.message };
+          mxPaint(a, tf);
+        }
       }
-    }
+    }));
   } finally { mxBusy = false; }
 }
 
@@ -3501,7 +3525,8 @@ async function loadPositions() {
 renderCards();
 renderMatrix();
 updateSessions();
-refreshAll().then(initMatrix);   // el semáforo, después de saber si cada mercado está abierto
+refreshAll();
+initMatrix();   // pinta lo guardado al momento; cada activo se actualiza en cuanto tiene su precio
 initEvents();
 initNews();
 loadPositions();
