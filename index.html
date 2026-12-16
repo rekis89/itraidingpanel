@@ -185,6 +185,13 @@
   .st-plot b { position: absolute; left: 0; right: 0; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .st-empty { padding: 14px 0; font-size: 13px; }
   .st-note { margin-top: 12px; font-size: 11px; }
+  #statCard .panel-head { align-items: center; flex-wrap: nowrap; }
+  #statCard .panel-head h2 { flex: none; }
+  #statMeta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #statCard.min .panel-head { margin-bottom: 0; cursor: pointer; }
+  #statCard.min #statBody { display: none; }
+  #statCard.min .qs-toggle svg { transform: rotate(180deg); }
+  @media (max-width: 520px) { #statCard .panel-head { flex-wrap: wrap; } #statCard .panel-head h2 { flex: 1; } #statMeta { order: 3; flex-basis: 100%; } }
   /* Primera vela NY (solo US100 y Nasdaq): cuenta atrás y decisión del día de tu robot PrimeraVelaNY */
   .pv { margin: 12px 0 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; position: relative; overflow: hidden;
         background: linear-gradient(135deg, rgb(59 130 246 / .08), transparent 55%); transition: border-color .4s, background .4s; }
@@ -635,6 +642,9 @@
     <div class="panel-head">
       <h2 id="statTitle">📊 Estadísticas de tus operaciones</h2>
       <span class="muted" id="statMeta"></span>
+      <button class="qs-toggle" id="statToggle" aria-expanded="true" aria-controls="statBody" title="Ocultar las estadísticas">
+        <span class="qs-toggle-txt">Ocultar</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
     </div>
     <div id="statBody"></div>
   </section>
@@ -3391,7 +3401,11 @@ function statPaint() {
   const since = statSel.per === 'all' ? 0 : Date.now() / 1000 - (+statSel.per) * 86400;
   const ops = c.ops.filter(o => o[1] >= since), s = statCalc(ops);
   const age = Date.now() / 1000 - d.hora;
-  $('statMeta').textContent = `${c.ops.length} cerradas en total · actualizado ${age < 90 ? 'hace un momento' : 'hace ' + fmtDur(age * 1000)}`;
+  const openMeta = `${c.ops.length} cerradas en total · actualizado ${age < 90 ? 'hace un momento' : 'hace ' + fmtDur(age * 1000)}`;
+  const foldMeta = cuentas.map(x => { const t = x.ops.reduce((a, o) => a + o[8], 0), xc = POS_CUR[x.divisa] || x.divisa;
+    return `${x.icono || ''} ${x.nombre} ${t > 0 ? '+' : t < 0 ? '−' : ''}${fmt(Math.abs(t), 0)} ${xc}`; }).join(' · ');
+  $('statMeta').dataset.open = openMeta; $('statMeta').dataset.fold = foldMeta;
+  $('statMeta').textContent = $('statCard').classList.contains('min') ? foldMeta : openMeta;
   const seg = (name, items, val) => `<div class="st-seg" role="group" aria-label="${name}">${items.map(([k, t]) =>
     `<button data-st="${name}" data-v="${posEsc(k)}" aria-pressed="${k === val}">${t}</button>`).join('')}</div>`;
   const ctrl = `<div class="st-ctrl">${seg('acc', cuentas.map(x => [x.id, `${posEsc(x.icono || '')} ${posEsc(x.nombre)}`]), statSel.acc)}${seg('per', ST_PER, statSel.per)}</div>`;
@@ -3438,6 +3452,19 @@ function statPaint() {
   }));
   if (s.n) statHover(ops, s.curve, money);
 }
+// Plegar / desplegar (se recuerda en este navegador); plegada, la cabecera dice el total de cada cuenta
+function setStatMin(min) {
+  const card = $('statCard'), t = $('statToggle'), m = $('statMeta');
+  card.classList.toggle('min', min);
+  t.setAttribute('aria-expanded', String(!min));
+  t.title = min ? 'Ver las estadísticas' : 'Ocultar las estadísticas';
+  t.querySelector('.qs-toggle-txt').textContent = min ? 'Ver' : 'Ocultar';
+  if (m.dataset.open) m.textContent = min ? m.dataset.fold : m.dataset.open;
+  if (min) store.set('st_min', '1'); else store.del('st_min');
+}
+$('statToggle').addEventListener('click', (e) => { e.stopPropagation(); setStatMin(!$('statCard').classList.contains('min')); });
+$('statCard').querySelector('.panel-head').addEventListener('click', () => { if ($('statCard').classList.contains('min')) setStatMin(false); });
+setStatMin(store.get('st_min') === '1');
 async function loadStats(k) {
   try {
     const r = await fetch(`${MT5_URL}historial.json?m=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' });
