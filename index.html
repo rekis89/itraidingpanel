@@ -975,7 +975,7 @@ const ASSETS = [
   { id: 'us100',  name: 'US100',      detail: 'CFD del Nasdaq 100 · tu MT5 (FTMO)', source: 'mt5', symbol: 'US100.cash',
     file: 'us100.json', sqz: true, pvny: true },   // velas que publica tools/mt5_puente.py desde tu MetaTrader 5
   { id: 'gold',   name: 'Oro',        detail: 'XAU/USD · tu MT5 (FTMO)',         source: 'mt5',     symbol: 'XAUUSD',
-    file: 'xauusd.json', xau: XAU_SYSTEM },
+    file: 'xauusd.json', xau: XAU_SYSTEM, sqz: true },   // también tienes el Squeeze en el oro a 15M
   { id: 'btc',    name: 'Bitcoin',    detail: 'BTC/USDT · Binance',              source: 'binance', symbol: 'BTCUSDT' },
   { id: 'nasdaq', name: 'Nasdaq 100', detail: 'ETF QQQ (replica el Nasdaq 100)', source: 'twelve',  symbol: 'QQQ',
     sparkSession: true, sqz: true, pvny: true },   // minigráfico: solo la última sesión (cotiza en horario de Wall Street)
@@ -1280,7 +1280,7 @@ function superTrend(cd, n, mult) {
 }
 
 // ===================== SQUEEZE + ADX (tu indicador SQZ_ADX_TTM_Avisos de MT5) =====================
-// Solo en los activos con «sqz: true» (el Nasdaq: US100 de FTMO y QQQ) y en 15M, que es donde lo usas en MT5.
+// Solo en los activos con «sqz: true» (el Nasdaq: US100 de FTMO y QQQ; y el oro de FTMO) y en 15M, que es donde lo usas en MT5.
 // Mismo cálculo: Squeeze Momentum de LazyBear (20, 2, 20, 20), ADX 14/14 con nivel clave 20 y la compresión
 // (Bollinger dentro de Keltner). Colores: 0 verde claro, 1 verde oscuro, 2 rojo claro, 3 rojo oscuro.
 const SQZ = { bb: 20, mult: 2, kc: 20, mom: 20, adx: 14, di: 14, key: 20 };   // nivel clave 20, como en tu gráfico de MT5
@@ -1494,7 +1494,7 @@ function analyze(cd, a, htfCd) {
           + (st.barsSince !== null ? ` · cambió ${agoText(st.barsSince)}` : '') });
   }
 
-  // --- Tu Squeeze + ADX: solo en el Nasdaq (US100 y QQQ) y en 15M, donde lo tienes en MT5. Informativo: no suma ---
+  // --- Tu Squeeze + ADX: en el Nasdaq (US100 y QQQ) y en el oro de FTMO, solo en 15M, donde lo tienes en MT5. Informativo: no suma ---
   if (a.sqz) {
     const sq = barSeconds(cd.t) === TF_SEC['15m'] ? squeezeCheck(cd) : null;
     checks.push(sq || { name: `Squeeze + ADX (${SQZ.mom}, ${SQZ.adx})`, own: true, info: true, value: '—', score: 0,
