@@ -215,6 +215,20 @@ Están en la lista `CUENTAS` de `mt5_puente.py` (para añadir otra, copia una l�
 
 Si olvidas la contraseña, vuelve a ejecutar `configurar_posiciones.bat` con otra: el panel te pedirá la nueva. Para verlas en la consola: `python tools\mt5_puente.py --ver-posiciones`.
 
+## Límites de FTMO
+
+Tus dos cuentas son FTMO Swing de 10.000 € en fase **Verification**. Las reglas (2-Step / Swing) son:
+
+- **Pérdida diaria máxima: 5 % (500 €).** Se cuenta desde el balance a las **0:00 de Praga** (la misma hora que en España) e incluye lo flotante: la equidad no puede bajar de *balance a las 0:00 − 500 €*.
+- **Pérdida máxima: 10 % fija (1.000 €).** La equidad nunca puede bajar de 9.000 €.
+- **Objetivo:** +10 % en el Challenge, **+5 % (500 €) en la Verification**, ninguno en la cuenta FTMO. Además FTMO pide un mínimo de días de trading: míralo en tu panel de FTMO.
+
+El puente calcula el balance a las 0:00 de Praga con las operaciones de MT5 y lo publica (cifrado) con tus posiciones. En el panel, cada cuenta de *Mis posiciones* tiene tres barras: lo que queda de la pérdida diaria, de la pérdida máxima y lo que llevas del objetivo (en ámbar desde el 70 % gastado y en rojo desde el 90 %). `/posiciones` también lo dice.
+
+Por Telegram te avisa al gastar el **70 % y el 90 %** de cada límite (la diaria, una vez por día; la máxima, otra vez si te recuperas y vuelves a caer) y una vez al llegar al objetivo. Estos avisos **no respetan el horario ni /pausa**, porque son para proteger la cuenta: se apagan en ☰ Ajustes → *Límites de FTMO* (en el mensaje fijado, `ftm=0`) o con el interruptor general. Lo ya avisado queda en `salida\ftmo_avisos.json`.
+
+Cuando pases de fase (o a una cuenta real), cambia `"fase"` (`challenge`, `verification` o `financiada`) y `"inicial"` de cada cuenta en `CUENTAS`, al principio de `mt5_puente.py`, y reinicia el puente. Si una cuenta deja de ser de FTMO, quítale el `"ftmo"`.
+
 ## Los avisos de tus MetaTrader, también por Telegram
 
 Tus indicadores y robots (el **Squeeze SQZ+ADX**, los lectores de velas, los robots, el Gestor, el Vigilante...) te mandan avisos al móvil con las notificaciones de MetaTrader. El puente te los reenvía también por Telegram, de las dos cuentas.

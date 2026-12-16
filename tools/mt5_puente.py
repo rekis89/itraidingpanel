@@ -76,9 +76,13 @@ import semaforo  # noqa: E402
 TERMINAL = r"C:\Program Files\MetaTrader 5\terminal64.exe"
 # Tus cuentas: de todas se leen las posiciones (las velas, solo de la principal). Si una está cerrada,
 # se espera sin abrirla. Para añadir otra, copia una línea con su id, nombre, icono y terminal64.exe.
+# «ftmo»: balance inicial y fase de la cuenta de FTMO (challenge, verification o financiada) para el medidor
+# de límites; quítalo si una cuenta no es de FTMO.
 CUENTAS = [
-    {"id": "robots", "nombre": "Robots", "icono": "🤖", "terminal": TERMINAL},
-    {"id": "manual", "nombre": "Manual", "icono": "✋", "terminal": r"C:\Program Files\MetaTrader 5 iTradingLab\terminal64.exe"},
+    {"id": "robots", "nombre": "Robots", "icono": "🤖", "terminal": TERMINAL,
+     "ftmo": {"inicial": 10000, "fase": "verification"}},
+    {"id": "manual", "nombre": "Manual", "icono": "✋", "terminal": r"C:\Program Files\MetaTrader 5 iTradingLab\terminal64.exe",
+     "ftmo": {"inicial": 10000, "fase": "verification"}},
 ]
 # Símbolo de MT5 -> archivo que lee el panel
 SIMBOLOS = {
@@ -125,6 +129,8 @@ ESTADO = {"inicio": time.time(), "datos": None, "error": None, "error_desde": No
 PUB_LOCK = threading.Lock()                 # el bucle y el hilo de las posiciones no publican a la vez
 POS_VISTAS = SALIDA / "posiciones_vistas.json"   # las posiciones que vio la última vez (para saber cuáles se abren o cierran)
 PV_AVISADA = SALIDA / "primera_vela.json"   # día (t0) cuya decisión de la primera vela NY ya se miró
+FTMO_AVISOS = SALIDA / "ftmo_avisos.json"   # qué avisos de los límites de FTMO ya se mandaron (por cuenta y día)
+FTMO_NIVELES = (0.7, 0.9)          # avisa al gastar el 70 % y el 90 % de lo que se puede perder
 ALINEACION = SALIDA / "alineacion.json"   # cómo estaba cada activo en el semáforo la última vez (para avisar solo al alinearse)
 ALI_REPETIR_H = 12                 # si sigue alineado, no lo repite salvo que no lo viera desde hace 12 h (como la web)
 PV_MARGEN_H = 3                    # con el ordenador apagado a esa hora, la manda al encenderlo (hasta 3 h después)
@@ -370,6 +376,7 @@ def config_telegram():
 #   ...|pv=1  (mandar la decisión del día de la primera vela NY de tu robot PrimeraVelaNY; si no está, sí)
 #   ...|ali=15m,1h,4h,1d|alc=us100,gold,btc,btceur  (avisos de alineación del semáforo: temporalidades que deben
 #        coincidir y activos; ali vacío o si no está = no; alc si no está = todos)
+#   ...|ftm=1  (avisar al acercarte a los límites de pérdida de FTMO y al llegar al objetivo; si no está, sí)
 #   ...|mt5=sqz,vel,sen,ges,vig,otr  (qué avisos de tus MT5 al móvil reenviar, ver avisos_mt5.py; si no está, los de por defecto)
 # (1/0 = activados o en pausa · señales del US100 y del oro · temporalidades · minutos antes de las noticias (0 = no) · horario)
 _web = {"en": 0, "ajustes": None}
@@ -396,6 +403,7 @@ def leer_ajustes_web(texto, cfg):
             "horario": [int(hor.group(1)), int(hor.group(2))] if hor else None,
             "analisis": hora("ana"), "resumen": hora("res"), "vigilar": kv.get("vig") != "0",
             "semanal": hora("sem"), "posiciones": kv.get("pos") != "0", "primera_vela": kv.get("pv") != "0",
+            "ftmo": kv.get("ftm") != "0",
             "avisos_mt5": [g for g in lista("mt5") if g in avisos_mt5.GRUPOS] if "mt5" in kv else None,
             "alineacion": {"temporalidades": [t for t in semaforo.TFS if t in lista("ali")],
                            "activos": [x for x in semaforo.ACTIVOS if x in lista("alc")] if "alc" in kv else list(semaforo.ACTIVOS)}
@@ -431,6 +439,7 @@ def describir(a):
     partes.append(f"resumen semanal el sábado a las {a['semanal']}:00" if a.get("semanal") is not None else "sin resumen semanal")
     partes.append("con avisos de tus operaciones" if a.get("posiciones", True) else "sin avisos de tus operaciones")
     partes.append("con la primera vela NY" if a.get("primera_vela", True) else "sin la primera vela NY")
+    partes.append("con avisos de los límites de FTMO" if a.get("ftmo", True) else "sin avisos de los límites de FTMO")
     al = a.get("alineacion")
     partes.append(f"alineación de {'+'.join(al['activos']) or 'ningún activo'} en {'+'.join(al['temporalidades'])}"
                   if al else "sin avisos de alineación")
@@ -721,6 +730,8 @@ def leer_posiciones(conocidas=None):
                     abiertas = {str(p["ticket"]) for p in f["posiciones"]}
                     f["cierres"] = {t: pos.cierre(mt5, int(t), desfase) for t in conocidas.get(c["id"], ()) if t not in abiertas}
                     f["hoy"] = list(pos.cerradas_hoy(mt5, desfase))
+                    if c.get("ftmo"):
+                        f["ftmo"] = {**c["ftmo"], "balance_dia": pos.balance_inicio_dia(mt5, desfase, f["balance"])}
                     f.update(id=c["id"], nombre=c["nombre"], icono=c["icono"])
                 fotos[c["id"]] = f
             except Exception:
@@ -818,6 +829,50 @@ def cambios_cuenta(f, vistas, ahora):
     return avisos, recordar
 
 
+def avisos_ftmo(fotos, cfg, ahora=None):
+    """Textos de aviso de los límites de FTMO que tocan ahora (cada nivel, una vez al día; el objetivo, una vez).
+    No respetan el horario ni /pausa: son para proteger la cuenta. Solo se apagan con su casilla o el interruptor general."""
+    if not cfg or cfg.get("activo") is False or not cfg.get("ftmo", True):
+        return []
+    ahora = ahora or time.time()
+    dia = pos.medianoche_praga(ahora)
+    try:
+        hechos = json.loads(FTMO_AVISOS.read_text(encoding="utf-8"))
+    except Exception:
+        hechos = {}
+    textos = []
+    for cid, f in fotos.items():
+        lim = f and pos.limites_ftmo(f)
+        if not lim:
+            continue
+        h = hechos.get(cid) or {}
+        if h.get("dia") != dia:                         # nuevo día de FTMO: la pérdida diaria empieza de cero
+            h = {"dia": dia, "nivel_dia": 0, "nivel_max": h.get("nivel_max", 0), "objetivo": h.get("objetivo", False)}
+        div = pos.MONEDA.get(f["divisa"], f["divisa"])
+        cab = f"{f.get('icono', '')} <b>Cuenta {f.get('nombre', cid)}</b> · FTMO {lim['fase']}"
+        for clave, usado, queda, suelo, tope, que in (
+                ("nivel_dia", lim["usado_dia"], lim["queda_dia"], lim["suelo_dia"], lim["tope_dia"], "pérdida diaria"),
+                ("nivel_max", lim["usado_max"], lim["queda_max"], lim["suelo_max"], lim["tope_max"], "pérdida máxima")):
+            nivel = max([n for n in FTMO_NIVELES if usado >= n], default=0)
+            if nivel > h.get(clave, 0):
+                icono = "🚨" if nivel >= 0.9 else "⚠️"
+                extra = "Se reinicia a las 0:00 (hora de España y de Praga)." if clave == "nivel_dia" else \
+                        "Es el límite total de la cuenta: si la equidad baja de ahí, FTMO cierra todo y la cuenta se pierde."
+                textos.append(f"{icono} {cab}\nHas gastado el <b>{usado * 100:.0f} %</b> de la {que} ({pos.num(tope)} {div}).\n"
+                              f"Te quedan <b>{pos.num(max(queda, 0))} {div}</b>: la equidad no puede bajar de {pos.num(suelo)} {div} "
+                              f"(ahora {pos.num(f['equidad'])} {div}).\n{extra}")
+            if nivel > h.get(clave, 0) or (clave == "nivel_max" and usado < FTMO_NIVELES[0]):
+                h[clave] = nivel                        # la máxima vuelve a avisar si se recupera y vuelve a caer
+        if lim["objetivo"] and lim["ganado"] >= lim["objetivo"] and not h.get("objetivo"):
+            textos.append(f"🎯 {cab}\n¡Objetivo de la {lim['fase']} alcanzado! Ganas {pos.num(lim['ganado'])} {div} "
+                          f"(+{pos.num(lim['ganado'] / lim['inicial'] * 100, 1)} %, el objetivo es {pos.num(lim['objetivo'])} {div}).\n"
+                          f"Revisa en tu panel de FTMO que también cumples los días mínimos de trading.")
+            h["objetivo"] = True
+        hechos[cid] = h
+    FTMO_AVISOS.write_text(json.dumps(hechos), encoding="utf-8")
+    return textos
+
+
 def revisar_posiciones(estado):
     """Una mirada: avisa de lo que se ha abierto, cerrado o cerrado en parte, y publica cifrado si toca."""
     cfg = config_telegram()
@@ -841,6 +896,12 @@ def revisar_posiciones(estado):
         a, nuevas[cid] = cambios_cuenta(f, (vistas or {}).get(cid), ahora)
         avisos += a
     POS_VISTAS.write_text(json.dumps(nuevas), encoding="utf-8")
+    try:
+        for texto in avisos_ftmo(fotos, cfg):          # van aparte: no respetan el horario ni /pausa
+            enviar(cfg, texto, html=True)
+            log("Aviso de FTMO enviado: " + re.sub(r"<[^>]+>", "", " ".join(texto.splitlines()[:2])))
+    except Exception as e:
+        log(f"Límites de FTMO: {e}")
     if avisos and cfg:
         if not cfg.get("posiciones", True):
             pass

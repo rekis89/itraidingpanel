@@ -222,6 +222,63 @@ def cerradas_hoy(mt5, desfase):
     return n, ganadas, round(total, 2)
 
 
+# ---------------------------------------------------------------- límites de FTMO
+# Reglas de FTMO (2-Step y Swing): pérdida diaria máxima 5 % del balance inicial, contada desde el balance
+# a las 0:00 de Praga (CE(S)T) e incluyendo lo flotante; pérdida máxima 10 % fija del balance inicial.
+# Objetivo de beneficio: 10 % en el Challenge, 5 % en la Verification, ninguno en la cuenta FTMO.
+FTMO_DIARIA = 0.05
+FTMO_MAXIMA = 0.10
+FTMO_FASES = {"challenge": ("Challenge", 0.10), "verification": ("Verification", 0.05), "financiada": ("Cuenta FTMO", None)}
+
+
+def _ultimo_domingo(anio, mes):
+    d = dt.date(anio, mes + 1, 1) - dt.timedelta(days=1) if mes < 12 else dt.date(anio, 12, 31)
+    return d - dt.timedelta(days=(d.weekday() + 1) % 7)
+
+
+def hora_praga(ts):
+    """Horas de diferencia de Praga con UTC en ese instante: 2 en verano (del último domingo de marzo al de octubre, a la 1:00 UTC), 1 en invierno."""
+    u = dt.datetime.fromtimestamp(ts, dt.timezone.utc)
+    ini = dt.datetime.combine(_ultimo_domingo(u.year, 3), dt.time(1), dt.timezone.utc)
+    fin = dt.datetime.combine(_ultimo_domingo(u.year, 10), dt.time(1), dt.timezone.utc)
+    return 2 if ini <= u < fin else 1
+
+
+def medianoche_praga(ts):
+    """Instante (UTC, en segundos) de las últimas 0:00 de Praga: cuando FTMO reinicia la pérdida diaria."""
+    off = hora_praga(ts) * 3600
+    m = (int(ts) + off) // 86400 * 86400 - off
+    return m if hora_praga(m) * 3600 == off else m + (off - hora_praga(m) * 3600)   # el día del cambio de hora
+
+
+def balance_inicio_dia(mt5, desfase, balance, ahora=None):
+    """Balance a las 0:00 de Praga: el de ahora menos todo lo que ha entrado o salido desde entonces."""
+    desde = medianoche_praga(ahora or time.time())
+    hoy = dt.datetime.now()
+    deals = mt5.history_deals_get(hoy - dt.timedelta(days=2), hoy + dt.timedelta(days=1)) or []
+    cambio = sum(float(d.profit) + float(d.swap) + float(d.commission) + float(getattr(d, "fee", 0))
+                 for d in deals if int(d.time) - desfase >= desde)
+    return round(balance - cambio, 2)
+
+
+def limites_ftmo(f):
+    """Lo que queda hasta cada límite de FTMO con la equidad de ahora, o None si la cuenta no es de FTMO."""
+    c = f.get("ftmo")
+    if not c:
+        return None
+    ini, eq = float(c["inicial"]), float(f["equidad"])
+    dia_tope, max_tope = FTMO_DIARIA * ini, FTMO_MAXIMA * ini
+    suelo_dia = c["balance_dia"] - dia_tope
+    suelo_max = ini - max_tope
+    nombre, pct = FTMO_FASES.get(c.get("fase"), ("FTMO", None))
+    return {"fase": nombre, "inicial": ini,
+            "suelo_dia": round(suelo_dia, 2), "queda_dia": round(eq - suelo_dia, 2), "tope_dia": dia_tope,
+            "usado_dia": max(0.0, (c["balance_dia"] - eq) / dia_tope),
+            "suelo_max": round(suelo_max, 2), "queda_max": round(eq - suelo_max, 2), "tope_max": max_tope,
+            "usado_max": max(0.0, (ini - eq) / max_tope),
+            "objetivo": round(ini * pct, 2) if pct else None, "ganado": round(eq - ini, 2)}
+
+
 # ---------------------------------------------------------------- textos
 
 def num(x, dec=2):
@@ -308,4 +365,9 @@ def texto_lista(cuentas):
             lineas.append(f"Cerradas hoy: {hoy[0]} ({hoy[1]} ganadas) · {dinero(hoy[2], div)}")
         elif hoy:
             lineas.append("Hoy no se ha cerrado ninguna.")
+        lim = limites_ftmo(f)
+        if lim:
+            obj = (f" · objetivo {dinero(lim['ganado'], div)} de {dinero(lim['objetivo'], div, False)}" if lim["objetivo"] else "")
+            lineas.append(f"FTMO {lim['fase']}: hoy puedes perder aún <b>{dinero(max(lim['queda_dia'], 0), div, False)}</b>"
+                          f" · en total {dinero(max(lim['queda_max'], 0), div, False)}{obj}")
     return "\n".join(lineas)
