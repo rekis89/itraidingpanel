@@ -69,6 +69,7 @@ import bot_telegram as bot  # noqa: E402
 import posiciones as pos  # noqa: E402
 import avisos_mt5  # noqa: E402
 import primera_vela  # noqa: E402
+import semaforo  # noqa: E402
 
 # Tu MT5 principal (el de los robots). Si ya está abierto, el puente se
 # engancha a él; no abre otra sesión ni cambia de cuenta.
@@ -124,6 +125,8 @@ ESTADO = {"inicio": time.time(), "datos": None, "error": None, "error_desde": No
 PUB_LOCK = threading.Lock()                 # el bucle y el hilo de las posiciones no publican a la vez
 POS_VISTAS = SALIDA / "posiciones_vistas.json"   # las posiciones que vio la última vez (para saber cuáles se abren o cierran)
 PV_AVISADA = SALIDA / "primera_vela.json"   # día (t0) cuya decisión de la primera vela NY ya se miró
+ALINEACION = SALIDA / "alineacion.json"   # cómo estaba cada activo en el semáforo la última vez (para avisar solo al alinearse)
+ALI_REPETIR_H = 12                 # si sigue alineado, no lo repite salvo que no lo viera desde hace 12 h (como la web)
 PV_MARGEN_H = 3                    # con el ordenador apagado a esa hora, la manda al encenderlo (hasta 3 h después)
 HIST_CADA = 5 * 60                 # cada cuánto lee el historial de operaciones cerradas (y al cerrarse una)
 POS_CADA = 30                      # segundos entre cada mirada a tus posiciones
@@ -365,6 +368,8 @@ def config_telegram():
 #   ...|sem=7  (hora del resumen semanal de señales del sábado; vacío o si no está = no)
 #   ...|pos=1  (avisar cuando se abre o se cierra una operación de tu cuenta; si no está, sí)
 #   ...|pv=1  (mandar la decisión del día de la primera vela NY de tu robot PrimeraVelaNY; si no está, sí)
+#   ...|ali=15m,1h,4h,1d|alc=us100,gold,btc,btceur  (avisos de alineación del semáforo: temporalidades que deben
+#        coincidir y activos; ali vacío o si no está = no; alc si no está = todos)
 #   ...|mt5=sqz,vel,sen,ges,vig,otr  (qué avisos de tus MT5 al móvil reenviar, ver avisos_mt5.py; si no está, los de por defecto)
 # (1/0 = activados o en pausa · señales del US100 y del oro · temporalidades · minutos antes de las noticias (0 = no) · horario)
 _web = {"en": 0, "ajustes": None}
@@ -391,7 +396,10 @@ def leer_ajustes_web(texto, cfg):
             "horario": [int(hor.group(1)), int(hor.group(2))] if hor else None,
             "analisis": hora("ana"), "resumen": hora("res"), "vigilar": kv.get("vig") != "0",
             "semanal": hora("sem"), "posiciones": kv.get("pos") != "0", "primera_vela": kv.get("pv") != "0",
-            "avisos_mt5": [g for g in lista("mt5") if g in avisos_mt5.GRUPOS] if "mt5" in kv else None}
+            "avisos_mt5": [g for g in lista("mt5") if g in avisos_mt5.GRUPOS] if "mt5" in kv else None,
+            "alineacion": {"temporalidades": [t for t in semaforo.TFS if t in lista("ali")],
+                           "activos": [x for x in semaforo.ACTIVOS if x in lista("alc")] if "alc" in kv else list(semaforo.ACTIVOS)}
+                          if lista("ali") else None}
 
 
 def ajustes_web(cfg):
@@ -423,6 +431,9 @@ def describir(a):
     partes.append(f"resumen semanal el sábado a las {a['semanal']}:00" if a.get("semanal") is not None else "sin resumen semanal")
     partes.append("con avisos de tus operaciones" if a.get("posiciones", True) else "sin avisos de tus operaciones")
     partes.append("con la primera vela NY" if a.get("primera_vela", True) else "sin la primera vela NY")
+    al = a.get("alineacion")
+    partes.append(f"alineación de {'+'.join(al['activos']) or 'ningún activo'} en {'+'.join(al['temporalidades'])}"
+                  if al else "sin avisos de alineación")
     g = grupos_mt5(a)
     partes.append(f"avisos de tus MT5: {'+'.join(g)}" if g else "sin avisos de tus MT5")
     return ", ".join(partes)
@@ -901,6 +912,62 @@ def avisar_primera_vela(datos, ahora=None):
     log(f"Primera vela NY enviada: {resumen_pv}.")
 
 
+_ali_fallos = {}
+
+
+def avisar_alineacion(datos, ahora=None):
+    """Avisa por Telegram cuando un activo se alinea en el semáforo (todas las temporalidades elegidas en COMPRA o en VENTA).
+    Mismas reglas que los avisos de la web: una vez al alinearse; otra vez si se rompe y vuelve, o si no lo veía desde hace 12 h."""
+    cfg = config_telegram()
+    al = (cfg or {}).get("alineacion")
+    if not al or not al["temporalidades"] or not al["activos"]:
+        return
+    ahora = ahora or time.time()
+    tfs, firma = al["temporalidades"], ",".join(al["temporalidades"])
+    try:
+        memoria = json.loads(ALINEACION.read_text(encoding="utf-8"))
+    except Exception:
+        memoria = {}
+    abierto = mercado_abierto(dt.datetime.fromtimestamp(ahora, dt.timezone.utc))
+    for clave in al["activos"]:
+        a = semaforo.ACTIVOS[clave]
+        if a["fuente"] == "mt5" and not abierto:   # con el mercado cerrado las velas no cambian (y no avisa con datos viejos)
+            if clave in memoria:
+                memoria[clave]["t"] = ahora     # sigue igual: el lunes no lo repite por haber pasado el fin de semana
+            continue
+        try:
+            velas = semaforo.velas_activo(clave, datos, tfs, ahora)
+        except Exception as e:                  # p. ej. Binance no contesta: lo dice como mucho una vez cada hora
+            if ahora - _ali_fallos.get(clave, 0) > 3600:
+                _ali_fallos[clave] = ahora
+                log(f"Alineación ({a['nombre']}): no se han podido leer las velas: {e}")
+            continue
+        e = semaforo.estado(clave, velas, tfs) if velas else None
+        if not e:
+            continue
+        previo = memoria.get(clave)
+        if not e["v"]:
+            memoria.pop(clave, None)
+            continue
+        nuevo = not previo or previo.get("v") != e["v"] or previo.get("cfg") != firma or ahora - previo.get("t", 0) > ALI_REPETIR_H * 3600
+        memoria[clave] = {"v": e["v"], "t": ahora, "cfg": firma}
+        if not nuevo:
+            continue
+        ultima = velas[tfs[0]][-1]
+        txt = semaforo.texto(clave, e, tfs, precio(ultima[4]), PANEL)
+        primera_linea = txt.splitlines()[0]
+        if en_silencio(cfg):
+            log(f"Alineación sin mandar (en pausa o fuera de horario): {primera_linea}")
+            continue
+        try:
+            enviar(cfg, txt)
+            log(f"Alineación enviada por Telegram: {primera_linea}")
+        except Exception as ex:                 # se intentará en la próxima vuelta
+            memoria.pop(clave, None)
+            log(f"Telegram (alineación): {ex}")
+    ALINEACION.write_text(json.dumps(memoria), encoding="utf-8")
+
+
 def grupos_mt5(cfg):
     g = cfg.get("avisos_mt5")
     return avisos_mt5.POR_DEFECTO if g is None else g
@@ -1280,6 +1347,10 @@ def bucle():
                 avisar(datos)          # Telegram va aparte: si falla, el panel se sigue actualizando
             except Exception as e:
                 log(f"Telegram: {e}")
+            try:
+                avisar_alineacion(datos)   # el semáforo calculado aquí: avisa al alinearse un activo
+            except Exception as e:
+                log(f"Telegram (alineación): {e}")
             try:
                 vigilar("velas" if sin_velas_nuevas(datos) else None)
             except Exception as e:

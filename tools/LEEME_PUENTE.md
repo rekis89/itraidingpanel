@@ -25,6 +25,7 @@ El puente es un pequeño programa que lee las velas del **US100.cash** y del **X
 | `configurar_posiciones.bat` | Doble clic: elige la contraseña para ver tus posiciones en el panel (cifradas). Instala el paquete de cifrado si falta. Repítelo para cambiarla. |
 | `avisos_mt5.py` | Lee los avisos que tus MT5 mandan al móvil (Squeeze, lector de velas, robots...) para reenviarlos a Telegram. |
 | `primera_vela.py` | Calcula la decisión del día de tu robot PrimeraVelaNY (primera vela de Nueva York en el US100), igual que el robot y el panel. |
+| `semaforo.py` | Calcula el semáforo del panel (la puntuación de −6 a +6 de cada temporalidad) para los avisos de alineación por Telegram. |
 | `posiciones.py` | Lee tus posiciones de MT5, prepara los avisos al abrir y cerrar, y las cifra para el panel. |
 | `probar_resumen.bat` | Doble clic: pide ya el resumen rápido a Gemini y te lo manda por Telegram (gasta 1 consulta). |
 | `mt5_puente.py` | El programa en sí. |
@@ -248,6 +249,15 @@ Y te lo manda por Telegram una vez al día. Se activa o desactiva en ☰ Ajustes
 El aviso que el indicador `PrimeraVelaNY_Indicator` (o el robot, con los días flojos) manda al móvil con esa misma señal **ya no se reenvía** por Telegram, para que no te llegue dos veces. Las entradas, cierres y problemas del robot se siguen reenviando como siempre (*Señales de los robots* / *Otros*).
 
 En el panel, las tarjetas del **US100** y del **Nasdaq 100** tienen un recuadro con la cuenta atrás hasta la decisión, la decisión (con la barra de fuerza contra el mínimo de 1,36), la entrada, el stop y cómo va la operación en R hasta las 22:59. La del Nasdaq 100 usa también el US100 de tu MT5 (es la señal real del robot, no la del QQQ). Con el panel abierto también te avisa (☰ Ajustes → *Primera vela NY (US100)*).
+
+## Alineación del semáforo por Telegram
+
+Los avisos de alineación de la web (cuando un activo se pone del mismo color en las temporalidades que elijas) solo funcionan con el panel abierto. Con este aviso **los calcula el puente**, así que te llegan aunque el panel esté cerrado (con el ordenador y MT5 encendidos).
+
+- **Misma cuenta que el semáforo:** `semaforo.py` hace lo mismo que el panel (UT Bot y Supertrend, o tu Supertrend_XAU con su filtro H4 en el oro; RSI, MACD, medias 50/200 y precio contra la EMA 20), con las mismas 300 velas cerradas. Se comprobó que da exactamente la misma puntuación que la web en 1.200 velas.
+- **Activos:** US100 y oro de tu MT5, y bitcoin (USDT y EUR) de Binance, que es gratis y sin clave. El Nasdaq (QQQ) y el oro de Twelve Data no, porque necesitan tu clave, que solo está en el navegador.
+- **Cuándo avisa:** una vez cuando todas las temporalidades elegidas dan COMPRA o todas VENTA; otra vez si se rompe y vuelve, si cambias las temporalidades o si no lo veía alineado desde hace 12 h. Con el mercado de los CFD cerrado no mira el US100 ni el oro (sus velas no cambian). Respeta la pausa y el horario.
+- **Dónde se elige:** ☰ Ajustes → *Alineación del semáforo* (temporalidades y activos). En el mensaje fijado es `ali=15m,1h,4h,1d|alc=us100,gold,btc,btceur` (`ali` vacío = no). Cómo estaba cada activo la última vez queda en `salida\alineacion.json`.
 
 ## Añadir otro símbolo de MT5
 
