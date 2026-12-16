@@ -191,6 +191,7 @@
   .st-tile span { display: block; font-size: 11px; color: var(--muted); }
   .st-tile b { display: block; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
   .st-tile small { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  #statMeta b { font-weight: 700; } #statMeta b.up { color: var(--up); } #statMeta b.down { color: var(--down); }
   .st-tile b.up, .st-cell.up { color: var(--up); } .st-tile b.down, .st-cell.down { color: var(--down); }
   .st-curve { position: relative; height: 130px; margin: 4px 0 2px; }
   .st-curve svg { width: 100%; height: 100%; display: block; overflow: visible; }
@@ -3579,9 +3580,9 @@ function statPaint() {
   const age = Date.now() / 1000 - d.hora;
   const openMeta = `${c.ops.length} cerradas en total · actualizado ${age < 90 ? 'hace un momento' : 'hace ' + fmtDur(age * 1000)}`;
   const foldMeta = cuentas.map(x => { const t = x.ops.reduce((a, o) => a + o[8], 0), xc = POS_CUR[x.divisa] || x.divisa;
-    return `${x.icono || ''} ${x.nombre} ${t > 0 ? '+' : t < 0 ? '−' : ''}${fmt(Math.abs(t), 0)} ${xc}`; }).join(' · ');
-  $('statMeta').dataset.open = openMeta; $('statMeta').dataset.fold = foldMeta;
-  $('statMeta').textContent = $('statCard').classList.contains('min') ? foldMeta : openMeta;
+    return `${posEsc(x.icono || '')} ${posEsc(x.nombre)} <b class="${cls(t)}">${t > 0 ? '+' : t < 0 ? '−' : ''}${fmt(Math.abs(t), 0)} ${xc}</b>`; }).join(' · ');
+  $('statMeta').dataset.open = openMeta; $('statMeta').dataset.fold = foldMeta;   // plegada: el total en verde o rojo
+  $('statMeta').innerHTML = $('statCard').classList.contains('min') ? foldMeta : posEsc(openMeta);
   const seg = (name, items, val) => `<div class="st-seg" role="group" aria-label="${name}">${items.map(([k, t]) =>
     `<button data-st="${name}" data-v="${posEsc(k)}" aria-pressed="${k === val}">${t}</button>`).join('')}</div>`;
   const ctrl = `<div class="st-ctrl">${seg('acc', cuentas.map(x => [x.id, `${posEsc(x.icono || '')} ${posEsc(x.nombre)}`]), statSel.acc)}${seg('per', ST_PER, statSel.per)}</div>`;
@@ -3635,7 +3636,7 @@ function setStatMin(min) {
   t.setAttribute('aria-expanded', String(!min));
   t.title = min ? 'Ver las estadísticas' : 'Ocultar las estadísticas';
   t.querySelector('.qs-toggle-txt').textContent = min ? 'Ver' : 'Ocultar';
-  if (m.dataset.open) m.textContent = min ? m.dataset.fold : m.dataset.open;
+  if (m.dataset.open) m.innerHTML = min ? m.dataset.fold : posEsc(m.dataset.open);
   if (min) store.set('st_min', '1'); else store.del('st_min');
 }
 $('statToggle').addEventListener('click', (e) => { e.stopPropagation(); setStatMin(!$('statCard').classList.contains('min')); });
