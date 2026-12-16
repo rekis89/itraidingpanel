@@ -598,10 +598,14 @@ def escuchar(puente):
                     atender(cfg, u)
                 except Exception as e:
                     P.log(f"Órdenes de Telegram: {e}")
+            if fallos >= 3:
+                P.log("Órdenes de Telegram: vuelve a funcionar.")
             fallos = 0
         except Exception as e:
+            # Telegram corta a veces la conexión que queda esperando órdenes y se reconecta sola:
+            # solo se apunta si falla 3 veces seguidas (más o menos un minuto sin poder hablar con él)
             fallos += 1
-            if fallos in (1, 3) or fallos % 60 == 0:
+            if fallos == 3 or fallos % 60 == 0:
                 P.log(f"Órdenes de Telegram: {e}" + (" (¿otro programa está leyendo los mensajes del bot?)" if "409" in str(e) else ""))
             time.sleep(min(60, 5 * fallos))
 

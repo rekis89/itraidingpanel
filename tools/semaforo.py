@@ -13,6 +13,7 @@ Solo usa la biblioteca estándar de Python.
 import json
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 import senales
 
@@ -138,6 +139,29 @@ def velas_activo(clave, datos_mt5, tfs, ahora=None):
             return None
         return {tf: d["velas"].get(tf) or [] for tf in pedir}
     return {tf: velas_binance(a["simbolo"], tf, ahora) for tf in pedir}
+
+
+def velas_varios(claves, datos_mt5, tfs, ahora=None):
+    """{clave: {tf: velas} | None | Exception} de varios activos, con las descargas de Binance a la vez
+    (8 series una tras otra son ~12 s; a la vez, lo que tarde la más lenta)."""
+    trabajos = {}
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        for clave in claves:
+            a = ACTIVOS[clave]
+            if a["fuente"] == "mt5":
+                continue
+            pedir = list(tfs) + (["4h"] if a["sistema"] == "xau" and "4h" not in tfs else [])
+            trabajos[clave] = {tf: pool.submit(velas_binance, a["simbolo"], tf, ahora) for tf in pedir}
+    out = {}
+    for clave in claves:
+        if clave not in trabajos:
+            out[clave] = velas_activo(clave, datos_mt5, tfs, ahora)
+            continue
+        try:
+            out[clave] = {tf: f.result() for tf, f in trabajos[clave].items()}
+        except Exception as e:
+            out[clave] = e
+    return out
 
 
 def estado(clave, velas, tfs):

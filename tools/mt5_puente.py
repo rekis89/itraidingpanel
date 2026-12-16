@@ -1020,14 +1020,19 @@ def avisar_alineacion(datos, ahora=None):
     except Exception:
         memoria = {}
     abierto = mercado_abierto(dt.datetime.fromtimestamp(ahora, dt.timezone.utc))
+    # con el mercado cerrado las velas de MT5 no cambian (y no avisa con datos viejos)
+    claves = [c for c in al["activos"] if abierto or semaforo.ACTIVOS[c]["fuente"] != "mt5"]
+    todas = semaforo.velas_varios(claves, datos, tfs, ahora)      # las de Binance, todas a la vez
     for clave in al["activos"]:
         a = semaforo.ACTIVOS[clave]
-        if a["fuente"] == "mt5" and not abierto:   # con el mercado cerrado las velas no cambian (y no avisa con datos viejos)
+        if clave not in todas:
             if clave in memoria:
                 memoria[clave]["t"] = ahora     # sigue igual: el lunes no lo repite por haber pasado el fin de semana
             continue
         try:
-            velas = semaforo.velas_activo(clave, datos, tfs, ahora)
+            velas = todas[clave]
+            if isinstance(velas, Exception):
+                raise velas
         except Exception as e:                  # p. ej. Binance no contesta: lo dice como mucho una vez cada hora
             if ahora - _ali_fallos.get(clave, 0) > 3600:
                 _ali_fallos[clave] = ahora
@@ -1500,10 +1505,6 @@ def bucle():
             except Exception as e:
                 log(f"Telegram: {e}")
             try:
-                avisar_alineacion(datos)   # el semáforo calculado aquí: avisa al alinearse un activo
-            except Exception as e:
-                log(f"Telegram (alineación): {e}")
-            try:
                 vigilar("velas" if sin_velas_nuevas(datos) else None)
             except Exception as e:
                 log(f"Vigilancia: {e}")
@@ -1515,6 +1516,10 @@ def bucle():
                 ultimos = ", ".join(f"{d['simbolo']} {d['velas']['5m'][-1][4] if d['velas']['5m'] else '-'}"
                                     for d in datos.values())
                 log(f"Publicado (última vela 5M: {ultimos}).")
+            try:
+                avisar_alineacion(datos)   # después de publicar (descarga velas de Binance): no retrasa la web
+            except Exception as e:
+                log(f"Telegram (alineación): {e}")
             try:
                 avisar_primera_vela(datos)   # después de publicar: la web ya tiene la vela cuando llega el aviso
             except Exception as e:
