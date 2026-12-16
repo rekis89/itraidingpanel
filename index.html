@@ -146,8 +146,14 @@
   .pos-pl { font-weight: 700; font-size: 15px; text-align: right; font-variant-numeric: tabular-nums; }
   .pos-sub { grid-column: 1 / -1; font-size: 12px; font-variant-numeric: tabular-nums; }
   .pos-empty { padding: 6px 0 2px; font-size: 13px; }
-  .pos-block + .pos-block { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
-  .pos-acc { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .pos-block + .pos-block { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); }
+  /* Título de cada cuenta: grande y con su color, para distinguir Robots de Manual de un vistazo */
+  .pos-block { --acc: var(--accent); }
+  .pos-block[data-acc="manual"] { --acc: #a855f7; }
+  .pos-acc { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; margin: 0 0 10px;
+             padding: 8px 12px; border-radius: 10px; border-left: 4px solid var(--acc);
+             background: color-mix(in srgb, var(--acc) 14%, transparent); }
+  .pos-acc-ico { font-size: 20px; line-height: 1; }
   .pos-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; }
   .pos-foot button { font-size: 12px; padding: 4px 10px; }
   /* Medidor de límites de FTMO (dentro de cada cuenta de Mis posiciones) */
@@ -3476,8 +3482,8 @@ function posPaint(d) {
   const stale = age > (n ? 12 : 40) * 60;
   const cls = (x) => x > 0 ? 'up' : x < 0 ? 'down' : '';
   const block = (c) => {
-    const head = c.nombre ? `<div class="pos-acc">${posEsc(c.icono || '')} Cuenta ${posEsc(c.nombre)}</div>` : '';
-    if (c.sin_datos) return `<div class="pos-block">${head}<div class="pos-empty muted">Su MetaTrader está cerrado o no responde: no se puede leer.</div></div>`;
+    const head = c.nombre ? `<div class="pos-acc"><span class="pos-acc-ico">${posEsc(c.icono || '')}</span>Cuenta ${posEsc(c.nombre)}</div>` : '';
+    if (c.sin_datos) return `<div class="pos-block" data-acc="${posEsc(c.id || '')}">${head}<div class="pos-empty muted">Su MetaTrader está cerrado o no responde: no se puede leer.</div></div>`;
     const cur = POS_CUR[c.divisa] || c.divisa;
     const money = (x, sign = true) => `${sign && x > 0 ? '+' : x < 0 ? '−' : ''}${fmt(Math.abs(x))} ${cur}`;
     const rows = c.posiciones.map(p => `
@@ -3489,7 +3495,7 @@ function posPaint(d) {
           · abierta hace ${fmtDur((c.hora - p.abierta) * 1000)}</div>
       </div>`).join('');
     const hoy = c.hoy || [0, 0, 0];
-    return `<div class="pos-block">${head}${ftmoHtml(c, money)}
+    return `<div class="pos-block" data-acc="${posEsc(c.id || '')}">${head}${ftmoHtml(c, money)}
       <div class="pos-sum">
         <span>Flotante <b class="${cls(c.flotante)}">${money(c.flotante)}</b></span>
         <span>Equidad <b>${money(c.equidad, false)}</b></span>
