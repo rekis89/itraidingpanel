@@ -31,6 +31,8 @@ def grupo(texto):
     t = texto.strip()
     if t.startswith("SQZ+ADX"):
         return "sqz"
+    if re.match(r"Primera vela NY · .*\b(FUERTE|floja)\b", t):
+        return "pvn"   # la señal del día del indicador o del robot: ya la manda el puente (pv= en Ajustes), no se reenvía
     if t.startswith("🕯") or "PROMETEDOR" in t or re.search(r"histórico .*azar", t):
         return "vel"
     if t.startswith("VIGILANTE"):

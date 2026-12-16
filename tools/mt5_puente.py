@@ -68,6 +68,7 @@ import resumen_semanal as rs  # noqa: E402
 import bot_telegram as bot  # noqa: E402
 import posiciones as pos  # noqa: E402
 import avisos_mt5  # noqa: E402
+import primera_vela  # noqa: E402
 
 # Tu MT5 principal (el de los robots). Si ya está abierto, el puente se
 # engancha a él; no abre otra sesión ni cambia de cuenta.
@@ -122,6 +123,8 @@ MT5_LOCK = threading.Lock()                 # el bucle y las órdenes del bot no
 ESTADO = {"inicio": time.time(), "datos": None, "error": None, "error_desde": None, "ultima_pub": None, "posiciones": None}
 PUB_LOCK = threading.Lock()                 # el bucle y el hilo de las posiciones no publican a la vez
 POS_VISTAS = SALIDA / "posiciones_vistas.json"   # las posiciones que vio la última vez (para saber cuáles se abren o cierran)
+PV_AVISADA = SALIDA / "primera_vela.json"   # día (t0) cuya decisión de la primera vela NY ya se miró
+PV_MARGEN_H = 3                    # con el ordenador apagado a esa hora, la manda al encenderlo (hasta 3 h después)
 POS_CADA = 30                      # segundos entre cada mirada a tus posiciones
 POS_PUB_CADA = 5 * 60              # con posiciones abiertas, las publica (cifradas) cada 5 min; al abrir o cerrar, en el momento
 POS_VIEJA_H = 12                   # al encender el ordenador, no avisa de lo que se abrió o cerró hace más de 12 h
@@ -360,6 +363,7 @@ def config_telegram():
 #   ...|vig=1  (avisar si el puente o MT5 dejan de funcionar; si no está, sí)
 #   ...|sem=7  (hora del resumen semanal de señales del sábado; vacío o si no está = no)
 #   ...|pos=1  (avisar cuando se abre o se cierra una operación de tu cuenta; si no está, sí)
+#   ...|pv=1  (mandar la decisión del día de la primera vela NY de tu robot PrimeraVelaNY; si no está, sí)
 #   ...|mt5=sqz,vel,sen,ges,vig,otr  (qué avisos de tus MT5 al móvil reenviar, ver avisos_mt5.py; si no está, los de por defecto)
 # (1/0 = activados o en pausa · señales del US100 y del oro · temporalidades · minutos antes de las noticias (0 = no) · horario)
 _web = {"en": 0, "ajustes": None}
@@ -385,7 +389,7 @@ def leer_ajustes_web(texto, cfg):
             "noticias": {"minutos": minutos, "divisas": divisas} if minutos else False,
             "horario": [int(hor.group(1)), int(hor.group(2))] if hor else None,
             "analisis": hora("ana"), "resumen": hora("res"), "vigilar": kv.get("vig") != "0",
-            "semanal": hora("sem"), "posiciones": kv.get("pos") != "0",
+            "semanal": hora("sem"), "posiciones": kv.get("pos") != "0", "primera_vela": kv.get("pv") != "0",
             "avisos_mt5": [g for g in lista("mt5") if g in avisos_mt5.GRUPOS] if "mt5" in kv else None}
 
 
@@ -417,6 +421,7 @@ def describir(a):
     partes.append("con aviso si el puente falla" if a.get("vigilar", True) else "sin aviso si el puente falla")
     partes.append(f"resumen semanal el sábado a las {a['semanal']}:00" if a.get("semanal") is not None else "sin resumen semanal")
     partes.append("con avisos de tus operaciones" if a.get("posiciones", True) else "sin avisos de tus operaciones")
+    partes.append("con la primera vela NY" if a.get("primera_vela", True) else "sin la primera vela NY")
     g = grupos_mt5(a)
     partes.append(f"avisos de tus MT5: {'+'.join(g)}" if g else "sin avisos de tus MT5")
     return ", ".join(partes)
@@ -807,6 +812,36 @@ def revisar_posiciones(estado):
 
 # ---- avisos que tus MT5 mandan al móvil (Squeeze, lector de velas, robots...), también a Telegram
 AVISOS_MT5 = SALIDA / "avisos_mt5.json"
+
+
+def avisar_primera_vela(datos, ahora=None):
+    """Manda por Telegram la decisión del día de tu robot PrimeraVelaNY (una vez al día, en cuanto cierra la vela de las 9:30 NY)."""
+    d = datos.get("us100.json")
+    if not d:
+        return
+    ahora = ahora or time.time()
+    e = primera_vela.estado(d, ahora)
+    if e["fase"] not in ("hecha", "sin_vela") or ahora - e["decision"] > PV_MARGEN_H * 3600:
+        return
+    try:
+        if json.loads(PV_AVISADA.read_text(encoding="utf-8")).get("t0") == e["t0"]:
+            return
+    except Exception:
+        pass
+    cfg = config_telegram()
+    if not cfg:
+        return
+    PV_AVISADA.write_text(json.dumps({"t0": e["t0"]}), encoding="utf-8")    # se mira una vez al día, se mande o no
+    resumen_pv = "sin vela (festivo)" if e["fase"] == "sin_vela" else \
+        f"{'compra' if e['dir'] > 0 else 'venta' if e['dir'] < 0 else 'nada'} {'FUERTE' if e.get('fuerte') else 'floja'} ({e['fuerza']:.2f} ATR)"
+    if not cfg.get("primera_vela", True):
+        log(f"Primera vela NY: {resumen_pv}, sin mandar (desactivada en Ajustes).")
+        return
+    if en_silencio(cfg):
+        log(f"Primera vela NY: {resumen_pv}, sin mandar (en pausa o fuera de horario).")
+        return
+    enviar(cfg, primera_vela.texto(e), html=True)
+    log(f"Primera vela NY enviada: {resumen_pv}.")
 
 
 def grupos_mt5(cfg):
@@ -1200,6 +1235,10 @@ def bucle():
                 ultimos = ", ".join(f"{d['simbolo']} {d['velas']['5m'][-1][4] if d['velas']['5m'] else '-'}"
                                     for d in datos.values())
                 log(f"Publicado (última vela 5M: {ultimos}).")
+            try:
+                avisar_primera_vela(datos)   # después de publicar: la web ya tiene la vela cuando llega el aviso
+            except Exception as e:
+                log(f"Telegram (primera vela NY): {e}")
             if fallos:
                 log("Vuelve a funcionar.")
             fallos = 0

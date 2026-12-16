@@ -396,6 +396,7 @@ def o_ajustes(cfg, arg):
     lineas.append("• Horario de los avisos: " + (f"de {h[0]} a {h[1]} h" if h else "siempre"))
     lineas.append("• Aviso si el puente falla: " + ("sí" if cfg.get("vigilar", True) else "no"))
     lineas.append("• Aviso al abrir y cerrar tus operaciones: " + ("sí" if cfg.get("posiciones", True) else "no"))
+    lineas.append("• Decisión de la primera vela NY: " + ("sí" if cfg.get("primera_vela", True) else "no"))
     g = P.grupos_mt5(cfg)
     lineas.append("• Avisos de tus MT5 al móvil: " + (", ".join(P.avisos_mt5.GRUPOS[x][0] for x in g) if g else "no"))
     for clave, nombre, dias in (("analisis", "Análisis del día", "de lunes a viernes"), ("resumen", "Resumen rápido", "de lunes a viernes"),

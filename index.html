@@ -153,6 +153,44 @@
   .pos-warn { color: #fcd34d; font-size: 12px; margin-bottom: 6px; }
   .pos-lock .settings { margin-top: 6px; }
   .pos-lock p { margin: 0; font-size: 13px; }
+  /* Primera vela NY (solo US100 y Nasdaq): cuenta atrás y decisión del día de tu robot PrimeraVelaNY */
+  .pv { margin: 12px 0 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; position: relative; overflow: hidden;
+        background: linear-gradient(135deg, rgb(59 130 246 / .08), transparent 55%); transition: border-color .4s, background .4s; }
+  .pv.buy  { border-color: color-mix(in srgb, var(--up) 40%, var(--line));   background: linear-gradient(135deg, color-mix(in srgb, var(--up) 13%, transparent), transparent 60%); }
+  .pv.sell { border-color: color-mix(in srgb, var(--down) 40%, var(--line)); background: linear-gradient(135deg, color-mix(in srgb, var(--down) 13%, transparent), transparent 60%); }
+  .pv-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .pv-head b { color: var(--text); font-weight: 600; font-size: 13px; letter-spacing: .2px; }
+  .pv-tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgb(255 255 255 / .05); white-space: nowrap; }
+  .pv-row { display: flex; align-items: center; gap: 14px; }
+  .pv-ring { --p: 0; width: 48px; height: 48px; border-radius: 50%; flex: none; display: grid; place-items: center;
+             background: conic-gradient(var(--accent) calc(var(--p) * 1%), rgb(255 255 255 / .07) 0); }
+  .pv-ring::before { content: ""; width: 38px; height: 38px; border-radius: 50%; background: var(--card); grid-area: 1 / 1; }
+  .pv-ring span { grid-area: 1 / 1; font-size: 15px; }
+  .pv-label { font-size: 12px; color: var(--muted); }
+  .pv-timer { font: 600 26px/1.15 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; letter-spacing: .5px; }
+  .pv-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .pv-live { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--neutral); margin-right: 6px; vertical-align: 1px;
+             animation: pvPulse 1.6s ease-in-out infinite; }
+  .pv-ico { width: 44px; height: 44px; border-radius: 12px; flex: none; display: grid; place-items: center; font-size: 20px; font-weight: 700;
+            background: rgb(255 255 255 / .06); color: var(--muted); }
+  .pv.buy .pv-ico  { background: color-mix(in srgb, var(--up) 20%, transparent);   color: var(--up); }
+  .pv.sell .pv-ico { background: color-mix(in srgb, var(--down) 20%, transparent); color: var(--down); }
+  .pv-dec { font-size: 20px; font-weight: 700; letter-spacing: .6px; line-height: 1.15; }
+  .pv.buy .pv-dec { color: var(--up); } .pv.sell .pv-dec { color: var(--down); }
+  .pv-meter { position: relative; height: 6px; border-radius: 6px; background: rgb(255 255 255 / .07); margin: 14px 0 5px; }
+  .pv-meter > span { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: var(--muted); transition: width .8s ease; }
+  .pv.buy .pv-meter > span { background: var(--up); } .pv.sell .pv-meter > span { background: var(--down); }
+  .pv-meter > i { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 2px; background: var(--text); opacity: .55; }
+  .pv-mlab { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .pv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 8px 12px; margin-top: 12px; }
+  .pv-grid span { display: block; font-size: 11px; color: var(--muted); }
+  .pv-grid b { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pv-grid b.up { color: var(--up); } .pv-grid b.down { color: var(--down); }
+  .pv-foot { margin-top: 10px; font-size: 11px; color: var(--muted); }
+  @keyframes pvPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.75); } }
+  @keyframes pvIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .pv-in { animation: pvIn .5s ease both; }
+  @media (prefers-reduced-motion: reduce) { .pv-live, .pv-in { animation: none; } .pv-meter > span { transition: none; } }
   .panel { margin-bottom: 20px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; }
   .panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
   .panel-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
@@ -696,6 +734,13 @@
         </div>
         <p class="muted alert-note">Lo mira tu ordenador cada 30 segundos: qué robot la abrió, a qué precio y con qué stop, y al cerrarla
           cuánto ganaste o perdiste y por qué se cerró. Respeta el horario de abajo. Con <b>/posiciones</b> las ves cuando quieras.</p>
+        <div class="alert-label">Primera vela NY (US100)</div>
+        <div class="alert-assets">
+          <label><input type="checkbox" id="tgaPv">Mandarme la decisión del día de tu robot PrimeraVelaNY</label>
+        </div>
+        <p class="muted alert-note">En cuanto cierra la vela de las 9:30 de Nueva York (15:35 en España, 16:35 en el servidor): COMPRA o VENTA
+          fuerte con su stop, o floja (no se opera). La calcula tu ordenador igual que el robot. Respeta el horario de abajo.
+          El aviso del indicador en MetaTrader ya no se reenvía, para que no te llegue dos veces.</p>
         <div class="alert-label">Avisos de tus MetaTrader al móvil</div>
         <div class="alert-assets" id="tgaMt5"></div>
         <p class="muted alert-note">Los mismos que tus indicadores y robots te mandan al móvil, también por Telegram (de las dos cuentas).
@@ -751,6 +796,16 @@
         <div class="alert-actions"><button id="sigTest">Probar aviso</button><span class="muted" id="sigStatus"></span></div>
         <p class="muted alert-note">Tus robots del US100 trabajan en 15 minutos. Los datos llegan de tu ordenador cada 5 minutos,
           así que el aviso puede tardar unos minutos desde el cierre de la vela. Solo avisa de señales recién salidas, nunca de las antiguas.</p>
+      </div>
+    </div>
+    <div class="alert-set" id="pvSet">
+      <label class="switch-row"><input type="checkbox" id="pvOn" role="switch">
+        <span><b>Primera vela NY (US100)</b><br><span class="muted">Te aviso de la decisión del día de tu robot PrimeraVelaNY en cuanto cierra
+          la vela de las 9:30 de Nueva York: COMPRA o VENTA fuerte (el robot entra) o floja (no se opera).</span></span></label>
+      <div class="alert-more">
+        <div class="alert-actions"><button id="pvTest">Probar aviso</button><span class="muted" id="pvStatus"></span></div>
+        <p class="muted alert-note">Funciona con el panel abierto (como los otros avisos de aquí). Para recibirlo siempre, actívalo también
+          en Telegram, más arriba. Los datos llegan de tu ordenador cada 5 minutos: el aviso sale uno o dos minutos después del cierre de la vela.</p>
       </div>
     </div>
     <div class="alert-set" id="sigxSet">
@@ -823,12 +878,12 @@ const XAU_SYSTEM = { atr: 16, mult: 3.0, htfAtr: 10, htfMult: 3.0, warmup: 50, e
 
 const ASSETS = [
   { id: 'us100',  name: 'US100',      detail: 'CFD del Nasdaq 100 · tu MT5 (FTMO)', source: 'mt5', symbol: 'US100.cash',
-    file: 'us100.json', sqz: true },   // velas que publica tools/mt5_puente.py desde tu MetaTrader 5
+    file: 'us100.json', sqz: true, pvny: true },   // velas que publica tools/mt5_puente.py desde tu MetaTrader 5
   { id: 'gold',   name: 'Oro',        detail: 'XAU/USD · tu MT5 (FTMO)',         source: 'mt5',     symbol: 'XAUUSD',
     file: 'xauusd.json', xau: XAU_SYSTEM },
   { id: 'btc',    name: 'Bitcoin',    detail: 'BTC/USDT · Binance',              source: 'binance', symbol: 'BTCUSDT' },
   { id: 'nasdaq', name: 'Nasdaq 100', detail: 'ETF QQQ (replica el Nasdaq 100)', source: 'twelve',  symbol: 'QQQ',
-    sparkSession: true, sqz: true },   // minigráfico: solo la última sesión (cotiza en horario de Wall Street)
+    sparkSession: true, sqz: true, pvny: true },   // minigráfico: solo la última sesión (cotiza en horario de Wall Street)
   { id: 'goldtd', name: 'Oro (Twelve Data)', detail: 'XAU/USD · Twelve Data',   source: 'twelve',  symbol: 'XAU/USD',
     xau: XAU_SYSTEM },              // el mismo oro con otra fuente, con los mismos indicadores
   { id: 'btceur', name: 'Bitcoin (EUR)', detail: 'BTC/EUR · Binance · en euros', source: 'binance', symbol: 'BTCEUR' },
@@ -1186,6 +1241,58 @@ function squeezeCheck(cd) {
            color: SQZ_HEX[c], colorName: SQZ_COLOR[c], text: parts.join(' · ') };
 }
 
+// ===================== PRIMERA VELA NY (tu robot PrimeraVelaNY_EA, US100.cash M5) =====================
+// Copia de PrimeraVelaNY_EA.mq5 / PrimeraVelaNY_Indicator.mq5 (v1.11) y de tools/primera_vela.py: si cambias uno, cambia los otros.
+// Vela de 5 min de las 16:30 del servidor de FTMO (9:30 en Nueva York): cierre sobre la EMA 12 de M5 -> COMPRA, debajo -> VENTA.
+// Solo opera si es FUERTE (|cierre - EMA| >= 1,36 ATR 14 de M5). Stop: 2 ATR 14 de M15 desde el cierre. Cierra a las 22:59 del servidor.
+// Siempre con las velas del US100 de tu MT5 (también en la tarjeta del Nasdaq 100: es la señal real del robot, no la del QQQ).
+const PV = { h: 16, m: 30, ema: 12, minStr: 1.36, atr5: 14, stopMult: 2, atr15: 14, exitH: 22, exitM: 59 };
+const pvEma = (r, n) => { const a = 2 / (n + 1); let e = r[0][4]; for (let i = 1; i < r.length; i++) e += a * (r[i][4] - e); return e; };
+const pvAtr = (r, n) => { const a = 1 / n; let v = r[1][2] - r[1][3];
+  for (let i = 1; i < r.length; i++) { const tr = Math.max(r[i][2] - r[i][3], Math.abs(r[i][2] - r[i - 1][4]), Math.abs(r[i][3] - r[i - 1][4])); v = i === 1 ? tr : v + a * (tr - v); }
+  return v; };
+const pvWeekend = (day) => [0, 6].includes(new Date(day * 1000).getUTCDay());
+const pvNextDay = (day) => { day += 86400; while (pvWeekend(day)) day += 86400; return day; };
+const pvPrevDay = (day) => { day -= 86400; while (pvWeekend(day)) day -= 86400; return day; };
+// fase: 'wait' (falta), 'forming' (la vela se está formando), 'pending' (ya debería estar), 'nobar' (festivo), 'short' (sin historial), 'done'
+function pvState(d, now) {
+  const off = (d.desfase_servidor_h || 0) * 3600, nowS = now / 1000, ns = Math.floor(nowS) + off;
+  let day = ns - (ns % 86400);
+  if (pvWeekend(day)) day = pvNextDay(day);
+  const at = (dd, h, m) => dd + h * 3600 + m * 60 - off;   // hora del servidor de ese día -> UTC (s)
+  const t0 = at(day, PV.h, PV.m), dec = t0 + 300;
+  const base = { t0, dec, exit: at(day, PV.exitH, PV.exitM), prev: at(pvPrevDay(day), PV.h, PV.m) + 300, next: at(pvNextDay(day), PV.h, PV.m) + 300 };
+  if (nowS < dec) return { ...base, phase: nowS >= t0 ? 'forming' : 'wait' };
+  const v5 = d.velas['5m'] || [], v15 = d.velas['15m'] || [];
+  let i = v5.length - 1; while (i >= 0 && v5[i][0] > t0) i--;
+  if (i < 0 || v5[i][0] !== t0) {
+    const last = v5.length ? v5[v5.length - 1][0] : 0;
+    return { ...base, phase: last > t0 || nowS > dec + 45 * 60 ? 'nobar' : 'pending' };
+  }
+  const m5 = v5.slice(0, i + 1).filter(r => r[0] >= t0 - 5 * 86400);            // CopyRates(t0 - 5 días, t0 + 4 min)
+  const m15 = v15.filter(r => r[0] >= t0 - 12 * 86400 && r[0] <= t0 - 60);        // M15 cerradas antes de las 16:30
+  if (m5.length < 300 || m15.length < 300) return { ...base, phase: 'short' };
+  const c = m5[m5.length - 1][4], ema = pvEma(m5, PV.ema), a5 = pvAtr(m5, PV.atr5), a15 = pvAtr(m15, PV.atr15);
+  const dir = c > ema ? 1 : c < ema ? -1 : 0, str = a5 > 0 ? Math.abs(c - ema) / a5 : 0, strong = dir !== 0 && str >= PV.minStr;
+  const raw = c - dir * PV.stopMult * a15;
+  const stop = dir > 0 ? Math.floor(raw * 100 + 1e-9) / 100 : Math.ceil(raw * 100 - 1e-9) / 100;   // al tick y hacia fuera, como el robot
+  const st = { ...base, phase: 'done', dir, strong, str, close: c, ema, stop };
+  if (strong) {   // la operación del día, vela a vela (como el indicador: sin break even)
+    const bars = v5.filter(r => r[0] >= dec && r[0] <= base.exit);
+    if (bars.length) {
+      const entry = bars[0][1], risk = Math.abs(entry - stop);
+      st.entry = entry;
+      if (risk > 0) {
+        const hit = bars.find(r => (dir > 0 && r[3] <= stop) || (dir < 0 && r[2] >= stop)), last = bars[bars.length - 1];
+        st.stopped = !!hit;
+        st.R = hit ? dir * (stop - entry) / risk : dir * (last[4] - entry) / risk;
+        st.finished = !!hit || nowS >= base.exit || last[0] + 300 >= base.exit;
+      }
+    }
+  }
+  return st;
+}
+
 // ===================== SUPERTREND_XAU (solo el oro) =====================
 // Mismas reglas que tu indicador y tu robot Supertrend_XAU de MT5.
 const TF_SEC = { '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
@@ -1442,6 +1549,7 @@ function renderCards() {
         <div><span>Mínimo</span><b id="low-${a.id}">—</b></div>
       </div>
       ${a.source === 'mt5' ? `<div class="src-note wait" id="note-${a.id}">Leyendo los datos de tu MT5…</div>` : ''}
+      ${a.pvny ? `<div class="pv" id="pv-${a.id}"><div class="pv-head"><b>Primera vela NY</b></div><div class="pv-sub">Cargando la señal de tu robot…</div></div>` : ''}
       <div class="error" id="err-${a.id}"></div>
       <button class="primary" data-analyze="${a.id}">Analizar</button>
       <div class="result" id="res-${a.id}"></div>
@@ -1673,6 +1781,95 @@ function showToast(title, body, assetId, v) {
   t.onclick = () => { t.hidden = true; if (assetId) goToCard(assetId); };
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { t.hidden = true; }, 10000);
+}
+
+// ---- Primera vela NY: el recuadro de las tarjetas (cuenta atrás, decisión, fuerza, stop y resultado) y su aviso ----
+const pvAsset = () => ASSETS.find(x => x.id === 'us100');
+const pvHM = (s) => new Date(s * 1000).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+function pvWhen(s) {   // "hoy 15:35", "mañana 15:35", "el lunes 15:35" (tu hora)
+  const d = new Date(s * 1000), t = new Date(Date.now()), m = new Date(Date.now() + 864e5), same = (a, b) => a.toDateString() === b.toDateString();
+  return `${same(d, t) ? 'hoy' : same(d, m) ? 'mañana' : 'el ' + d.toLocaleDateString('es-ES', { weekday: 'long' })} a las ${pvHM(s)}`;
+}
+function pvClock(sec) {
+  sec = Math.max(0, Math.round(sec));
+  const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60, p = (x) => String(x).padStart(2, '0');
+  return (d ? `${d} d ` : '') + `${p(h)}:${p(m)}:${p(s)}`;
+}
+const pvR = (r) => `${r > 0 ? '+' : r < 0 ? '−' : ''}${fmt(Math.abs(r), 1)} R`;
+const pvSide = (st) => st.dir > 0 ? 'COMPRA' : 'VENTA';
+function pvHtml(a, st, now) {
+  const tag = a.id === 'us100' ? 'tu robot · M5' : 'señal del US100 de tu MT5';
+  const head = `<div class="pv-head"><b>Primera vela NY</b><span class="pv-tag">${tag}</span></div>`;
+  const nowS = now / 1000;
+  if (!st) return { cls: '', html: head + `<div class="pv-sub">Sin datos de tu MT5 ahora mismo: la señal sale cuando vuelvan.</div>` };
+  if (st.phase === 'wait' || st.phase === 'forming') {
+    const p = Math.min(100, Math.max(0, (nowS - st.prev) / (st.dec - st.prev) * 100));
+    const label = st.phase === 'forming' ? '<span class="pv-live"></span>La vela de las 9:30 NY se está formando' : 'La decisión del día sale en';
+    return { cls: '', key: st.phase, html: head + `<div class="pv-row"><div class="pv-ring" style="--p:${p.toFixed(1)}" aria-hidden="true"><span>⏱</span></div>
+      <div><div class="pv-label">${label}</div><div class="pv-timer" role="timer">${pvClock(st.dec - nowS)}</div>
+      <div class="pv-sub">Resultado ${pvWhen(st.dec)} (cierre de la vela de las 9:30 de Nueva York)</div></div></div>` };
+  }
+  if (st.phase === 'pending' || st.phase === 'short') return { cls: '', key: st.phase, html: head + `<div class="pv-row"><div class="pv-ring" style="--p:100" aria-hidden="true"><span>⏳</span></div>
+      <div><div class="pv-label"><span class="pv-live"></span>${st.phase === 'short' ? 'Faltan velas de tu MT5 para calcularla' : 'Calculando la decisión…'}</div>
+      <div class="pv-sub">${isStale(pvAsset()) ? 'Tu ordenador no está enviando datos: revisa que esté encendido con MetaTrader abierto.' : 'Esperando la vela de tu MT5 (llega cada 5 minutos).'}</div></div></div>` };
+  const foot = `<div class="pv-foot">Siguiente decisión ${pvWhen(st.next)}</div>`;
+  if (st.phase === 'nobar') return { cls: '', key: 'nobar', html: head + `<div class="pv-row pv-in"><div class="pv-ico" aria-hidden="true">–</div>
+      <div><div class="pv-dec" style="font-size:16px">Hoy no hay señal</div><div class="pv-sub">No hay vela de las 9:30 NY (festivo en EE. UU. o mercado sin datos): el robot no opera.</div></div></div>` + foot };
+  const strong = st.strong, side = st.dir ? pvSide(st) : 'SIN DIRECCIÓN';
+  const cls = strong ? (st.dir > 0 ? 'buy' : 'sell') : '';
+  const meterMax = PV.minStr * 2, w = Math.min(100, st.str / meterMax * 100), mark = PV.minStr / meterMax * 100;
+  const sub = strong ? 'Señal fuerte: el robot entra' : st.dir ? 'Señal floja: hoy no se opera' : 'Cerró justo en la EMA 12: hoy no se opera';
+  let html = head + `<div class="pv-row pv-in"><div class="pv-ico" aria-hidden="true">${st.dir > 0 ? '▲' : st.dir < 0 ? '▼' : '–'}</div>
+    <div><div class="pv-dec">${strong ? side : `<span style="font-size:16px">${st.dir ? side.charAt(0) + side.slice(1).toLowerCase() + ' floja' : 'Sin dirección'}</span>`}</div>
+    <div class="pv-sub">${sub} · decidido a las ${pvHM(st.dec)}</div></div></div>
+    <div class="pv-meter" role="img" aria-label="Fuerza ${fmt(st.str)} ATR de un mínimo de ${fmt(PV.minStr)}"><span style="width:${w.toFixed(1)}%"></span><i style="left:${mark}%"></i></div>
+    <div class="pv-mlab"><span>Fuerza ${fmt(st.str)} ATR</span><span>mínimo ${fmt(PV.minStr)}</span></div>`;
+  if (strong) {
+    const res = st.R == null ? '<b>—</b>' : `<b class="${st.R >= 0 ? 'up' : 'down'}">${pvR(st.R)}</b>`;
+    html += `<div class="pv-grid">
+      <div><span>Entrada</span><b>${st.entry != null ? fmt(st.entry) : '—'}</b></div>
+      <div><span>Stop</span><b>${fmt(st.stop)}</b></div>
+      <div><span>${st.finished ? (st.stopped ? 'Resultado (stop)' : 'Resultado') : 'En curso'}</span>${res}</div>
+      <div><span>Cierre</span><b>${pvHM(st.exit)}</b></div></div>`;
+  } else {
+    html += `<div class="pv-grid"><div><span>Cierre de la vela</span><b>${fmt(st.close)}</b></div><div><span>EMA 12</span><b>${fmt(st.ema)}</b></div></div>`;
+  }
+  return { cls, key: 'done', html: html + (st.finished || !strong ? foot : '') };
+}
+let pvFetchAt = 0;
+function pvTick() {
+  const m = mt5Mem.us100, d = m && m.data, now = Date.now();
+  let st = null;
+  if (d) { try { st = pvState(d, now); } catch (e) { st = null; } }
+  for (const a of ASSETS.filter(x => x.pvny)) {
+    const el = $('pv-' + a.id);
+    if (!el || (!d && el.dataset.k === undefined)) continue;   // aún cargando: se deja el mensaje inicial
+    const r = pvHtml(a, st, now);
+    if (el.dataset.h !== r.html) { el.innerHTML = r.html; el.dataset.h = r.html; el.dataset.k = r.key || ''; }
+    el.className = 'pv ' + (r.cls || '');
+  }
+  if (st) pvNotify(st);
+  // Cerca de la decisión, o con la operación en curso, mira los datos de tu MT5 cada minuto
+  const near = st && (st.phase === 'forming' || st.phase === 'pending' || (st.phase === 'wait' && st.dec * 1000 - now < 60000)
+    || (st.phase === 'done' && st.strong && !st.finished));
+  if ((!d || near) && !document.hidden && now - pvFetchAt > (d ? 30000 : 15000)) { pvFetchAt = now; mt5Data(pvAsset()).catch(() => {}); }
+}
+// Aviso de la web: una vez por día de señal, solo si la decisión es de hace menos de 3 h
+const pvOn = () => store.get('pv_on') !== '0';
+function pvMessage(st) {
+  if (st.phase === 'nobar') return ['⚪ Primera vela NY: hoy no hay señal', 'No hay vela de las 9:30 NY (festivo en EE. UU.): el robot no opera.', null];
+  if (!st.strong) return [`⚪ Primera vela NY: ${st.dir ? pvSide(st).toLowerCase() + ' floja' : 'sin dirección'}, hoy no se opera`,
+    `Fuerza ${fmt(st.str)} ATR (necesita ${fmt(PV.minStr)}).`, null];
+  return [`${st.dir > 0 ? '🟢' : '🔴'} Primera vela NY: ${pvSide(st)}`,
+    `Señal fuerte (${fmt(st.str)} ATR): el robot entra. Stop ${fmt(st.stop)} · cierra a las ${pvHM(st.exit)}.`, st.dir > 0 ? 'buy' : 'sell'];
+}
+function pvNotify(st) {
+  if (!['done', 'nobar'].includes(st.phase) || Date.now() / 1000 - st.dec > 3 * 3600) return;
+  if (store.get('pv_sent') === String(st.t0)) return;
+  store.set('pv_sent', String(st.t0));
+  if (!pvOn()) return;
+  const [title, body, v] = pvMessage(st);
+  sendAlert(title, body, 'us100', v, 'pvny');
 }
 
 // ===================== AVISOS DE SEÑALES (US100: UT Bot y Supertrend · oro FTMO: Supertrend_XAU) =====================
@@ -2699,6 +2896,20 @@ for (const [id, c] of Object.entries(SIG_CFG)) {
   });
   paintSigSettings(id);
 }
+// Interruptor del aviso de la primera vela NY (encendido por defecto: dentro del panel sale siempre; fuera, con permiso)
+function paintPvSettings() {
+  $('pvOn').checked = pvOn(); $('pvSet').classList.toggle('on', pvOn()); $('pvStatus').textContent = alertStatusText();
+}
+$('pvOn').addEventListener('change', async (e) => {
+  store.set('pv_on', e.target.checked ? '1' : '0');
+  if (e.target.checked && 'Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (err) { } }
+  paintPvSettings();
+});
+$('pvTest').addEventListener('click', async () => {
+  const ok = await sendAlert('🟢 Primera vela NY: COMPRA (prueba)', 'Así te llegará la decisión del día en cuanto cierre la vela de las 9:30 de Nueva York.', 'us100', 'buy', 'pvny-test');
+  $('pvStatus').textContent = ok ? 'Aviso de prueba enviado ✔' : alertStatusText() || 'Sin permiso para notificaciones: el aviso sale solo dentro del panel.';
+});
+paintPvSettings();
 // Al tocar una notificación, el service worker abre el panel y pide ir a la tarjeta del activo
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.card) goToCard(e.data.card); });
 $('settingsClose').addEventListener('click', closeSettings);
@@ -2814,12 +3025,12 @@ $('tgTest').addEventListener('click', async () => {
 
 // ---- Avisos de Telegram del puente MT5 ----
 // La web los guarda en un mensaje fijado del chat con el bot; el puente (tools/mt5_puente.py) lo lee cada 5 min.
-// La última línea es el código que entienden los dos: cfg:1|us=ut,st|xau=ok|tf=15m|not=30|hor=8-22|ana=7|res=15|vig=1|sem=7|pos=1|mt5=sqz,vel,...
+// La última línea es el código que entienden los dos: cfg:1|us=ut,st|xau=ok|tf=15m|not=30|hor=8-22|ana=7|res=15|vig=1|sem=7|pos=1|pv=1|mt5=sqz,vel,...
 const TGA_TF = { '5m': '5M', '15m': '15M', '1h': '1H', '4h': '4H', '1d': 'D' };
 const TGA_US = { ut: 'UT Bot', st: 'Supertrend' }, TGA_XAU = { ok: 'Las que opera', no: 'Las que descarta' };
 const TGA_MT5 = { sqz: 'Squeeze', vel: 'Lector de velas', sen: 'Señales de los robots', ges: 'Gestión (break even, trailing, stops)',
                   res: 'Entradas y resultados', vig: 'Vigilante', otr: 'Otros' };   // como GRUPOS en tools/avisos_mt5.py
-const TGA_DEF = { on: true, us: ['ut', 'st'], xau: ['ok'], tf: ['15m'], news: 30, hor: null, ana: 7, res: 15, vig: true, sem: 7, pos: true,
+const TGA_DEF = { on: true, us: ['ut', 'st'], xau: ['ok'], tf: ['15m'], news: 30, hor: null, ana: 7, res: 15, vig: true, sem: 7, pos: true, pv: true,
                   mt5: ['sqz', 'vel', 'sen', 'ges', 'vig', 'otr'] };   // lo mismo que el puente por defecto
 function tgaParse(text) {
   const m = /cfg:(\S+)/.exec(text || '');
@@ -2828,17 +3039,17 @@ function tgaParse(text) {
   const list = (v) => (v || '').split(',').filter(Boolean);
   const h = /^(\d+)-(\d+)$/.exec(kv.hor || '');
   return { on: on === '1', us: list(kv.us), xau: list(kv.xau), tf: list(kv.tf), news: +kv.not || 0, hor: h ? [+h[1], +h[2]] : null,
-           ana: /^\d+$/.test(kv.ana || '') ? +kv.ana : null, res: /^\d+$/.test(kv.res || '') ? +kv.res : null, vig: kv.vig !== '0', sem: /^\d+$/.test(kv.sem || '') ? +kv.sem : null, pos: kv.pos !== '0',
+           ana: /^\d+$/.test(kv.ana || '') ? +kv.ana : null, res: /^\d+$/.test(kv.res || '') ? +kv.res : null, vig: kv.vig !== '0', sem: /^\d+$/.test(kv.sem || '') ? +kv.sem : null, pos: kv.pos !== '0', pv: kv.pv !== '0',
            mt5: kv.mt5 === undefined ? TGA_DEF.mt5.slice() : list(kv.mt5).filter(g => g in TGA_MT5) };
 }
-const tgaCode = (c) => `cfg:${c.on ? 1 : 0}|us=${c.us.join(',')}|xau=${c.xau.join(',')}|tf=${c.tf.join(',')}|not=${c.news}|hor=${c.hor ? c.hor.join('-') : ''}|ana=${c.ana == null ? '' : c.ana}|res=${c.res == null ? '' : c.res}|vig=${c.vig ? 1 : 0}|sem=${c.sem == null ? '' : c.sem}|pos=${c.pos ? 1 : 0}|mt5=${c.mt5.join(',')}`;
+const tgaCode = (c) => `cfg:${c.on ? 1 : 0}|us=${c.us.join(',')}|xau=${c.xau.join(',')}|tf=${c.tf.join(',')}|not=${c.news}|hor=${c.hor ? c.hor.join('-') : ''}|ana=${c.ana == null ? '' : c.ana}|res=${c.res == null ? '' : c.res}|vig=${c.vig ? 1 : 0}|sem=${c.sem == null ? '' : c.sem}|pos=${c.pos ? 1 : 0}|pv=${c.pv ? 1 : 0}|mt5=${c.mt5.join(',')}`;
 function tgaRead() {
   const pick = (id) => [...$(id).querySelectorAll('input:checked')].map(i => i.value);
   return { on: $('tgaOn').checked, us: pick('tgaUs'), xau: pick('tgaXau'), tf: pick('tgaTfs'),
            news: +($('tgaNews').querySelector('input:checked') || {}).value || 0,
            hor: $('tgaHorOn').checked ? [+$('tgaFrom').value, +$('tgaTo').value] : null,
            ana: $('tgaAnaOn').checked ? +$('tgaAnaH').value : null, res: $('tgaResOn').checked ? +$('tgaResH').value : null, vig: $('tgaVig').checked,
-           sem: $('tgaSemOn').checked ? +$('tgaSemH').value : null, pos: $('tgaPos').checked, mt5: pick('tgaMt5') };
+           sem: $('tgaSemOn').checked ? +$('tgaSemH').value : null, pos: $('tgaPos').checked, pv: $('tgaPv').checked, mt5: pick('tgaMt5') };
 }
 function tgaPaint(c) {
   const chips = (obj, sel) => Object.entries(obj).map(([k, n]) => `<label><input type="checkbox" value="${k}" ${sel.includes(k) ? 'checked' : ''}>${n}</label>`).join('');
@@ -2851,7 +3062,7 @@ function tgaPaint(c) {
     .map(([v, n]) => `<label><input type="radio" name="tgaNews" value="${v}" ${c.news === v ? 'checked' : ''}>${n}</label>`).join('');
   const hours = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${h}</option>`).join('');
   $('tgaFrom').innerHTML = hours; $('tgaTo').innerHTML = hours;
-  $('tgaVig').checked = c.vig; $('tgaPos').checked = c.pos;
+  $('tgaVig').checked = c.vig; $('tgaPos').checked = c.pos; $('tgaPv').checked = c.pv;
   $('tgaHorOn').checked = !!c.hor;
   $('tgaFrom').value = c.hor ? c.hor[0] : 8; $('tgaTo').value = c.hor ? c.hor[1] : 22;
   const hh = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${h}:00</option>`).join('');
@@ -2869,6 +3080,7 @@ function tgaMessage(c) {
     `Resumen semanal de señales: ${c.sem != null ? `los sábados a las ${c.sem}:00` : 'no'}`,
     `Si el puente deja de funcionar: ${c.vig ? 'avisar ✅' : 'no avisar ❌'}`,
     `Al abrir y cerrar tus operaciones: ${c.pos ? 'avisar ✅' : 'no avisar ❌'}`,
+    `Primera vela NY (decisión del día): ${c.pv ? 'avisar ✅' : 'no avisar ❌'}`,
     `Avisos de tus MT5: ${yes(TGA_MT5, c.mt5)}`,
     `Horario: ${c.hor ? `de ${c.hor[0]} a ${c.hor[1]} h` : 'siempre'}`,
     `Análisis del día: ${c.ana != null ? `a las ${c.ana}:00, de lunes a viernes` : 'no'}`,
@@ -2896,7 +3108,7 @@ $('tgaOn').addEventListener('change', (e) => $('tgaSet').classList.toggle('on', 
 $('tgaSave').addEventListener('click', async () => {
   const { token, chat } = tgCfg(), c = tgaRead(), btn = $('tgaSave');
   if (!token || !chat) { $('tgaStatus').textContent = 'Primero guarda arriba el token de tu bot y tu número de chat.'; return; }
-  if (c.on && !c.us.length && !c.xau.length && !c.news && c.ana == null && c.res == null && !c.vig && c.sem == null && !c.pos && !c.mt5.length) { $('tgaStatus').textContent = 'No has elegido ningún aviso: marca alguno o apaga el interruptor.'; return; }
+  if (c.on && !c.us.length && !c.xau.length && !c.news && c.ana == null && c.res == null && !c.vig && c.sem == null && !c.pos && !c.pv && !c.mt5.length) { $('tgaStatus').textContent = 'No has elegido ningún aviso: marca alguno o apaga el interruptor.'; return; }
   if ((c.us.length || c.xau.length) && !c.tf.length) { $('tgaStatus').textContent = 'Elige al menos una temporalidad para las señales.'; return; }
   if (c.hor && c.hor[0] === c.hor[1]) { $('tgaStatus').textContent = 'El horario empieza y acaba a la misma hora.'; return; }
   btn.disabled = true; $('tgaStatus').textContent = 'Guardando…';
@@ -3109,6 +3321,7 @@ setInterval(() => { if (!document.hidden) refreshAll(); }, AUTO_REFRESH_MIN * 60
 setInterval(() => { if (!document.hidden) ASSETS.filter(a => a.source === 'binance').forEach(loadQuote); }, 10000);   // bitcoin casi en vivo
 setInterval(refreshMatrix, 60 * 1000);
 setInterval(updateSessions, 30 * 1000);
+setInterval(pvTick, 1000);   // cuenta atrás de la primera vela NY (y su aviso)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   if (Date.now() - lastRefresh > AUTO_REFRESH_MIN * 60 * 1000) refreshAll();
