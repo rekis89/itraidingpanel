@@ -439,6 +439,13 @@
   .bridge .muted { font-size: 12px; margin: 8px 0 0; }
   .result { border-top: 1px solid var(--line); padding-top: 14px; display: none; }
   .result.show { display: block; }
+  /* Analizar y, con el análisis abierto, Contraer (deja la caja como al cargar la web) */
+  .an-row { display: flex; gap: 8px; }
+  .an-row .primary { flex: 1; }
+  .an-close { display: none; color: var(--muted); white-space: nowrap; }
+  .an-row.open .an-close { display: block; }
+  .an-close:hover { color: var(--text); }
+  .an-close-end { display: block; width: 100%; margin-top: 14px; color: var(--muted); }
   .verdict { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
   /* Fiabilidad de las señales */
   .bt { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; font-size: 13px;
@@ -1991,11 +1998,26 @@ function renderCards() {
       ${a.source === 'mt5' ? `<div class="src-note wait" id="note-${a.id}">Leyendo los datos de tu MT5…</div>` : ''}
       ${a.pvny ? `<div class="pv" id="pv-${a.id}"><div class="pv-head"><b>Primera vela NY</b></div><div class="pv-sub">Cargando la señal de tu robot…</div></div>` : ''}
       <div class="error" id="err-${a.id}"></div>
-      <button class="primary" data-analyze="${a.id}">Analizar</button>
+      <div class="an-row" id="anrow-${a.id}">
+        <button class="primary" data-analyze="${a.id}">Analizar</button>
+        <button class="an-close" data-collapse="${a.id}" aria-label="Contraer el análisis de ${a.name}">▲ Contraer</button>
+      </div>
       <div class="result" id="res-${a.id}"></div>
     </section>`).join('');
   document.querySelectorAll('[data-analyze]').forEach(b =>
     b.addEventListener('click', () => runAnalysis(ASSETS.find(a => a.id === b.dataset.analyze), b)));
+  document.querySelectorAll('[data-collapse]').forEach(b => b.addEventListener('click', () => collapseAnalysis(b.dataset.collapse)));
+}
+
+// Cierra el análisis de un activo: la caja queda como al cargar la web (sin gráfico ni resultados)
+function collapseAnalysis(id, scroll) {
+  const res = $('res-' + id);
+  if (smallCharts[id]) { smallCharts[id].chart.remove(); delete smallCharts[id]; }
+  res.classList.remove('show'); res.innerHTML = '';
+  $('err-' + id).textContent = '';
+  $('anrow-' + id).classList.remove('open');
+  if (scroll) { const c = $('card-' + id), top = c.getBoundingClientRect().top;
+    if (top < 0) c.scrollIntoView({ block: 'start' }); }   // si la caja quedó por encima, vuelve a ella
 }
 
 // Una sola consulta de precio a la vez por activo (el semáforo espera a la de su activo, no a todas)
@@ -2100,8 +2122,11 @@ async function runAnalysis(a, btn) {
       <details class="zn" id="zn-${a.id}"${store.get('znCerrado') === '1' ? '' : ' open'}>
         <summary class="zn-head"><b>🎯 Zonas clave ahora</b><span class="zn-sum muted"><span class="spinner"></span>calculando…</span><span class="zn-car" aria-hidden="true">▾</span></summary>
         <div class="zn-body"></div></details>
-      ${a.source === 'mt5' ? lectorHtml(a) : ''}`;
+      ${a.source === 'mt5' ? lectorHtml(a) : ''}
+      <button class="an-close-end" data-collapse-end="${a.id}">▲ Contraer el análisis</button>`;
     res.classList.add('show');
+    $('anrow-' + a.id).classList.add('open');
+    res.querySelector('[data-collapse-end]').addEventListener('click', () => collapseAnalysis(a.id, true));
     getBacktest(a, interval)
       .then(stats => { const el = $('bt-' + a.id); if (el && $('interval').value === interval) el.innerHTML = btHtml(stats, interval, r.verdict); })
       .catch(e => { const el = $('bt-' + a.id); if (el) el.innerHTML = `<span class="muted">No se ha podido calcular la fiabilidad: ${e.message}</span>`; });
@@ -2109,6 +2134,7 @@ async function runAnalysis(a, btn) {
     const daily = interval === '1d' ? candles : await fetchCandles(a, '1d').catch(() => null);
     const lv = keyLevels(daily);
     const zones = await keyZones(a, lv).catch(() => null);
+    if (!res.classList.contains('show')) return;   // lo has contraído mientras se calculaba
     const zEl = $('zn-' + a.id);
     if (zEl) {
       zEl.querySelector('.zn-sum').innerHTML = znSummary(zones);
