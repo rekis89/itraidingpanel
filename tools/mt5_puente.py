@@ -249,7 +249,7 @@ def conectar():
 
 
 def leer_velas(simbolo, desfase, cuantas=None):
-    """Devuelve {tf: [[t_utc, o, h, l, c], ...]} solo con velas ya cerradas.
+    """Devuelve {tf: [[t_utc, o, h, l, c, volumen], ...]} solo con velas ya cerradas (volumen de ticks: para el VWAP del panel).
     cuantas: {tf: número de velas} para leer solo esas temporalidades (si no, todas, VELAS de cada una)."""
     ahora_servidor = time.time() + desfase
     datos = {}
@@ -269,7 +269,7 @@ def leer_velas(simbolo, desfase, cuantas=None):
         datos[tf] = [
             [int(v["time"]) - desfase,
              round(float(v["open"]), 2), round(float(v["high"]), 2),
-             round(float(v["low"]), 2), round(float(v["close"]), 2)]
+             round(float(v["low"]), 2), round(float(v["close"]), 2), int(v["tick_volume"])]
             for v in velas
         ]
     return datos

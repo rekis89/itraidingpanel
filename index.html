@@ -486,6 +486,18 @@
   .bt-tag { margin-left: auto; font-size: 11px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); }
   .bt-tag.good { color: var(--up); border-color: color-mix(in srgb, var(--up) 45%, var(--line)); }
   .bt-tag.bad { color: var(--down); border-color: color-mix(in srgb, var(--down) 45%, var(--line)); }
+  .bt-vw { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+  .bt-vw-head { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .bt-vw-head .muted { font-weight: 400; font-size: 12px; }
+  .vw-grid { display: grid; grid-template-columns: auto 1fr 1fr; gap: 4px 8px; align-items: center; }
+  .vw-grid .pill { font-size: 10px; padding: 2px 7px; min-width: 56px; text-align: center; }
+  .vw-col { font-size: 11px; color: var(--muted); padding-left: 6px; }
+  .vw-cell { display: flex; flex-direction: column; padding: 3px 6px; border-radius: 8px; font-size: 12px; line-height: 1.35; }
+  .vw-cell b { font-size: 13px; }
+  .vw-cell.now { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .vw-verdict { grid-column: 2 / -1; font-size: 12px; color: var(--muted); margin: -2px 0 4px 6px; }
+  .vw-verdict.good { color: var(--up); }
+  .vw-verdict.bad { color: var(--down); }
   .bt-help { margin-top: 6px; font-size: 12px; color: var(--muted); line-height: 1.5; }
   .bt-help summary { cursor: pointer; width: fit-content; }
   .bt-help summary:hover { color: var(--text); }
@@ -1092,6 +1104,7 @@
       <label><input type="checkbox" data-ema="ema50"> <i style="color:#9ca3af">━</i> EMA 50</label>
       <label><input type="checkbox" data-ema="ema200"> <i style="color:#ffffff">━</i> EMA 200</label>
       <label><input type="checkbox" id="showLevels" checked> <i style="color:#fbbf24">╌</i> Niveles clave</label>
+      <label id="vwapBandsLbl"><input type="checkbox" id="showVwapBands"> <i style="color:#a78bfa">┈</i> Bandas del VWAP</label>
     </div>
   </div>
 </div>
@@ -1162,6 +1175,8 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* no disponible */ } },
   del(k)    { try { localStorage.removeItem(k); } catch (e) { /* no disponible */ } },
 };
+// Velas y fiabilidad guardadas con el formato de antes del VWAP (sin volumen): se borran una vez
+try { Object.keys(localStorage).filter(k => /^(cc|bt)\|/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) { }
 const getKey = () => store.get('td_key') || '';
 const fmt = (n, d = 2) => Number(n).toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
 
@@ -1278,7 +1293,7 @@ function candleExpiry(a, interval) {
   const ms = step * 60000;
   return Math.ceil((Date.now() + 1) / ms) * ms + 20000;   // hasta el próximo cierre posible (+20 s de margen)
 }
-const candleKey = (a, interval) => `cc|${a.id}${a.source === 'mt5' ? '.mt5' : ''}|${interval}`;
+const candleKey = (a, interval) => `cc2|${a.id}${a.source === 'mt5' ? '.mt5' : ''}|${interval}`;
 function cachedCandles(a, interval) {   // lo último guardado, aunque esté caducado (o null)
   const k = candleKey(a, interval);
   if (!candleMem.has(k)) { try { const s = JSON.parse(store.get(k) || 'null'); if (s) candleMem.set(k, s); } catch (e) { } }
@@ -1308,12 +1323,15 @@ async function downloadCandles(a, interval, size = 300) {
     const d = await mt5Data(a), v = (d.velas[interval] || []).slice(-size);
     if (!v.length) throw new Error('No hay velas de MT5 en esta temporalidad.');
     // hora universal -> hora local, igual que con Binance (el puente ya solo manda velas cerradas)
-    rows = v.map(k => ({ t: k[0] - new Date(k[0] * 1000).getTimezoneOffset() * 60, o: k[1], h: k[2], l: k[3], c: k[4] }));
+    const srv = (d.desfase_servidor_h || 0) * 3600;   // el día del VWAP empieza a las 0:00 del servidor, como en tu MT5
+    rows = v.map(k => ({ t: k[0] - new Date(k[0] * 1000).getTimezoneOffset() * 60, o: k[1], h: k[2], l: k[3], c: k[4],
+                         v: k[5], s: Math.floor((k[0] + srv) / 86400) }));
     forming = false;
   } else if (a.source === 'binance') {
     const d = await getJSON(`${BINANCE}/api/v3/klines?symbol=${a.symbol}&interval=${INTERVALS[interval].binance}&limit=${size}`);
     // hora de apertura en segundos, desplazada a la hora local para que el gráfico la muestre así
-    rows = d.map(k => ({ t: k[0] / 1000 - new Date(k[0]).getTimezoneOffset() * 60, o: +k[1], h: +k[2], l: +k[3], c: +k[4] }));
+    rows = d.map(k => ({ t: k[0] / 1000 - new Date(k[0]).getTimezoneOffset() * 60, o: +k[1], h: +k[2], l: +k[3], c: +k[4],
+                         v: +k[5], s: Math.floor(k[0] / 86400000) }));   // el día del VWAP en Binance: de 0:00 a 0:00 UTC
     forming = +d[d.length - 1][6] > Date.now();          // hora de cierre aún no alcanzada
   } else {
     const d = await getJSON(twelveUrl('time_series', { symbol: a.symbol, interval: INTERVALS[interval].twelve, outputsize: size,
@@ -1325,7 +1343,9 @@ async function downloadCandles(a, interval, size = 300) {
   if (forming) rows.pop();
   // El gráfico exige horas siempre crecientes (el cambio de hora de octubre repite una hora)
   rows = rows.filter((r, i) => i === 0 || r.t > rows[i - 1].t);
-  return { t: rows.map(r => r.t), o: rows.map(r => r.o), h: rows.map(r => r.h), l: rows.map(r => r.l), c: rows.map(r => r.c) };
+  const out = { t: rows.map(r => r.t), o: rows.map(r => r.o), h: rows.map(r => r.h), l: rows.map(r => r.l), c: rows.map(r => r.c) };
+  if (rows.length && rows.every(r => Number.isFinite(r.v))) { out.v = rows.map(r => r.v); out.s = rows.map(r => r.s); }   // volumen y día (para el VWAP)
+  return out;
 }
 
 // ===================== INDICADORES =====================
@@ -1893,9 +1913,46 @@ function analyze(cd, a, htfCd) {
   checks.push({ name: 'Precio vs EMA 20', value: fmt(e20), score: s,
     text: s > 0 ? 'Precio por encima: impulso alcista' : 'Precio por debajo: impulso bajista' });
 
+  // --- VWAP del día: informativo, no suma (el precio contra la EMA 20 ya mira casi lo mismo) ---
+  const vc = vwapCheck(cd, a);
+  if (vc) checks.push(vc);
+
   const total = checks.reduce((acc, c) => acc + c.score, 0);
   const verdict = total >= THRESHOLD ? 'buy' : total <= -THRESHOLD ? 'sell' : 'neutral';
-  return { checks, total, verdict, ut, st, utCfg, stCfg, xauSigs };
+  return { checks, total, verdict, ut, st, utCfg, stCfg, xauSigs, vwap: (vc && vc.vwap) || null,
+           vwapSide: vc && vc.vwap ? Math.sign(last - vc.vwap.vw.at(-1)) : 0 };
+}
+
+// ===================== VWAP DEL DÍA =====================
+// Precio medio del día ponderado por el volumen: el de ticks en tu MT5 (los CFD no tienen el de la bolsa) y el real en Binance.
+// Empieza de cero cada día (en MT5, a las 0:00 del servidor). Con sus bandas a 1 y 2 desviaciones típicas.
+// Solo en 5M, 15M y 1H: en velas más grandes el VWAP del día no tiene sentido.
+const VWAP_TF = ['5m', '15m', '1h'];
+function vwapSeries(cd) {
+  if (!cd.v || !cd.s) return null;
+  const n = cd.c.length, vw = new Array(n).fill(null), sd = new Array(n).fill(null), start = new Array(n).fill(false);
+  let pv = 0, vv = 0, p2v = 0, full = false;   // la primera sesión suele estar cortada (le faltan velas): no se pinta
+  for (let i = 0; i < n; i++) {
+    if (i > 0 && cd.s[i] !== cd.s[i - 1]) { pv = vv = p2v = 0; start[i] = true; full = true; }
+    const tp = (cd.h[i] + cd.l[i] + cd.c[i]) / 3, v = Math.max(cd.v[i] || 0, 0);
+    pv += tp * v; vv += v; p2v += tp * tp * v;
+    if (full && vv > 0) { vw[i] = pv / vv; sd[i] = Math.sqrt(Math.max(p2v / vv - vw[i] * vw[i], 0)); }
+  }
+  return vw[n - 1] === null ? null : { vw, sd, start };
+}
+function vwapCheck(cd, a) {
+  if (!cd.v) return null;   // sin volumen (Twelve Data): no hay VWAP
+  const tf = Object.keys(TF_SEC).find(k => TF_SEC[k] === barSeconds(cd.t));
+  const base = { name: 'Precio vs VWAP del día', info: true, score: 0 };
+  if (!VWAP_TF.includes(tf)) return { ...base, value: '—', text: 'Solo en 5M, 15M y 1H: elige una de ellas arriba para verlo' };
+  const w = vwapSeries(cd);
+  if (!w) return { ...base, value: '—', text: 'Aún no hay velas suficientes de hoy' };
+  const n = cd.c.length - 1, last = cd.c[n], vw = w.vw[n], sd = w.sd[n];
+  const pct = (last - vw) / vw * 100, z = sd > 0 ? (last - vw) / sd : 0, dir = Math.abs(z) < 0.25 ? 0 : Math.sign(last - vw);
+  const text = dir === 0 ? 'Pegado al VWAP: hoy ni compradores ni vendedores tienen el control'
+    : `Precio ${dir > 0 ? 'por encima' : 'por debajo'} (${pct > 0 ? '+' : ''}${fmt(pct, 2)} %): hoy mandan los ${dir > 0 ? 'compradores' : 'vendedores'}`
+      + (Math.abs(z) >= 2 ? ' · muy estirado (a más de 2 desviaciones)' : '');
+  return { ...base, icon: dir, value: fmt(vw), text, vwap: w };
 }
 
 // ===================== FIABILIDAD DE LAS SEÑALES (backtest sencillo) =====================
@@ -1946,6 +2003,9 @@ function backtestSignals(cd, a, htfCd) {
   const score = scoreSeries(cd, a, htfCd), atr = atrRma(cd.h, cd.l, cd.c, 14), n = cd.c.length;
   const verdictOf = (t) => t === null ? null : t >= THRESHOLD ? 'buy' : t <= -THRESHOLD ? 'sell' : 'neutral';
   const res = { buy: [], sell: [], bars: 0, from: null, to: cd.t[n - 1] };
+  const tf = Object.keys(TF_SEC).find(k => TF_SEC[k] === barSeconds(cd.t));
+  const w = VWAP_TF.includes(tf) ? vwapSeries(cd) : null;   // ¿la señal salió a favor del VWAP o en contra?
+  const byVw = { buy: { with: [], against: [] }, sell: { with: [], against: [] } };
   for (let i = 210; i < n; i++) {
     const v = verdictOf(score[i]), prev = verdictOf(score[i - 1]);
     if (res.from === null) res.from = cd.t[i];
@@ -1961,18 +2021,22 @@ function backtestSignals(cd, a, htfCd) {
       if (hitTarget) { R = BT.rr; break; }
       if (j === i + BT.maxBars) R = dir * (cd.c[j] - entry) / risk;
     }
-    if (R !== null) res[v].push(R);   // las señales demasiado recientes (aún sin resultado) no cuentan
+    if (R === null) continue;   // las señales demasiado recientes (aún sin resultado) no cuentan
+    res[v].push(R);
+    if (w && w.vw[i] !== null) byVw[v][dir * (entry - w.vw[i]) > 0 ? 'with' : 'against'].push(R);
   }
   const sum = (arr) => {
     if (!arr.length) return { n: 0 };
     const wins = arr.filter(x => x > 0).length;
     return { n: arr.length, win: wins / arr.length, avgR: arr.reduce((t, x) => t + x, 0) / arr.length };
   };
-  return { buy: sum(res.buy), sell: sum(res.sell), bars: res.bars, from: res.from, to: res.to };
+  const vwap = !w ? null : { buy: { with: sum(byVw.buy.with), against: sum(byVw.buy.against) },
+                             sell: { with: sum(byVw.sell.with), against: sum(byVw.sell.against) } };
+  return { buy: sum(res.buy), sell: sum(res.sell), bars: res.bars, from: res.from, to: res.to, vwap };
 }
 // Se guarda un rato para no gastar consultas: el resultado sobre 1000 velas apenas cambia con una vela más
 async function getBacktest(a, interval) {
-  const k = `bt|${a.id}${a.source === 'mt5' ? '.mt5' : ''}|${interval}`;
+  const k = `bt2|${a.id}${a.source === 'mt5' ? '.mt5' : ''}|${interval}`;   // bt2: ya con la medición del VWAP
   try { const c = JSON.parse(store.get(k) || 'null'); if (c && c.exp > Date.now()) return c.stats; } catch (e) { }
   const cd = await downloadCandles(a, interval, BT.size);
   if (cd.c.length < 260) throw new Error('No hay suficiente histórico');
@@ -1992,16 +2056,40 @@ function btRowHtml(kind, st, current) {
     <span><b>${st.n}</b> señales · <b>${Math.round(st.win * 100)} %</b> ganadoras · <b class="bt-r ${cls}">${avg > 0 ? '+' : ''}${fmt(avg, 2)} R</b> de media</span>
     <span class="bt-tag ${cls}">${word}</span></div>`;
 }
-function btHtml(stats, interval, verdict) {
+// Las señales separadas según salieran a favor del VWAP del día (compras por encima, ventas por debajo) o en contra
+function btVwapHtml(v, verdict, side) {
+  const cell = (st, now) => {
+    if (!st.n) return `<div class="vw-cell${now ? ' now' : ''}"><span class="muted">sin señales</span></div>`;
+    const avg = Math.round(st.avgR * 100) / 100 || 0, cls = st.n < 10 ? 'weak' : avg > 0.1 ? 'good' : avg < -0.1 ? 'bad' : 'flat';
+    return `<div class="vw-cell${now ? ' now' : ''}"><b class="bt-r ${cls}">${avg > 0 ? '+' : ''}${fmt(avg, 2)} R</b>
+      <span class="muted">${st.n} señales · ${Math.round(st.win * 100)} %</span></div>`;
+  };
+  const verdictOf = (w, ag) => w.n < 10 || ag.n < 10 ? ['weak', 'pocas señales para saberlo']
+    : w.avgR - ag.avgR > 0.2 ? ['good', 'a favor del VWAP han salido mejor'] : ag.avgR - w.avgR > 0.2 ? ['bad', 'en contra del VWAP han salido mejor']
+    : ['flat', 'sin diferencia clara'];
+  const row = (kind) => {
+    const s = v[kind], up = kind === 'buy', [cls, word] = verdictOf(s.with, s.against), here = verdict === kind;
+    return `<span class="pill ${kind}">${up ? 'COMPRA' : 'VENTA'}</span>${cell(s.with, here && side === (up ? 1 : -1))}${cell(s.against, here && side === (up ? -1 : 1))}
+      <div class="vw-verdict ${cls}">${word}</div>`;
+  };
+  return `<div class="bt-vw"><div class="bt-vw-head">Las mismas señales según el VWAP del día <span class="muted">· no cambia la puntuación</span></div>
+    <div class="vw-grid"><span></span><span class="vw-col" title="Compras con el precio por encima del VWAP y ventas por debajo">A favor del VWAP</span>
+      <span class="vw-col" title="Compras con el precio por debajo del VWAP y ventas por encima">En contra</span>
+      ${row('buy')}${row('sell')}</div></div>`;
+}
+function btHtml(stats, interval, verdict, side) {
   const d = (t) => new Date(t * 1000).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: '2-digit', timeZone: 'UTC' });
   return `<div class="bt-head">🎯 Fiabilidad de las señales en ${MX_HEAD[interval] || INTERVALS[interval].label}
       <span class="muted">· ${stats.bars} velas, del ${d(stats.from)} al ${d(stats.to)}</span></div>
     ${btRowHtml('buy', stats.buy, verdict === 'buy')}${btRowHtml('sell', stats.sell, verdict === 'sell')}
+    ${stats.vwap ? btVwapHtml(stats.vwap, verdict, side) : ''}
     <details class="bt-help"><summary>¿Cómo se calcula?</summary>
       Se repite el análisis del panel vela a vela, como si hubieras seguido cada señal nueva de COMPRA o VENTA:
       entrada al cierre de esa vela, stop a 1,5 ATR y objetivo al doble de lo arriesgado (1:2), con un máximo de 20 velas.
       <b>R</b> es lo que arriesgas en cada operación: +2 R es ganar el doble de lo arriesgado y −1 R es perderlo.
       Con 1:2 basta con acertar algo más de 1 de cada 3 para ganar, por eso lo importante es la media en R: si es positiva, esas señales han tenido ventaja.
+      ${stats.vwap ? `Con el VWAP, las mismas señales se separan según el precio estuviera por encima o por debajo del VWAP del día al entrar:
+      si las de a favor salen claramente mejor (más de 0,2 R de diferencia, con 10 señales o más de cada), filtrar por el VWAP te habría ayudado.` : ''}
       No incluye comisiones ni deslizamiento, y que haya funcionado en el pasado no garantiza que funcione en el futuro.
     </details>`;
 }
@@ -2158,13 +2246,13 @@ async function runAnalysis(a, btn) {
     res.innerHTML = `
       ${verdictHtml(r, label)}
       <div class="chart" id="chart-${a.id}"></div>
-      ${chartLegend(a)}
+      ${chartLegend(a, r.vwap)}
       <div class="chart-actions"><button data-expand="${a.id}">⤢ Ampliar gráfico</button></div>
       <ul class="checks">
         ${r.checks.map(c => `
           <li>
             ${c.color ? `<span class="sqz-dot" style="background:${c.color}" title="Squeeze ${c.colorName}"></span>`
-                      : `<span class="${c.score > 0 ? 'up' : c.score < 0 ? 'down' : 'muted'}">${ICON[c.score]}</span>`}
+                      : `<span class="${(c.icon ?? c.score) > 0 ? 'up' : (c.icon ?? c.score) < 0 ? 'down' : 'muted'}">${ICON[c.icon ?? c.score]}</span>`}
             <span><b>${c.name}</b>${c.own ? ' <span class="tag">tuyo</span>' : ''}${c.info ? ' <span class="muted info-tag">no suma</span>' : ''}<br><span class="muted">${c.text}</span></span>
             <span class="val">${c.value}</span>
           </li>`).join('')}
@@ -2179,7 +2267,7 @@ async function runAnalysis(a, btn) {
     $('anrow-' + a.id).classList.add('open');
     res.querySelector('[data-collapse-end]').addEventListener('click', () => collapseAnalysis(a.id, true));
     getBacktest(a, interval)
-      .then(stats => { const el = $('bt-' + a.id); if (el && $('interval').value === interval) el.innerHTML = btHtml(stats, interval, r.verdict); })
+      .then(stats => { const el = $('bt-' + a.id); if (el && $('interval').value === interval) el.innerHTML = btHtml(stats, interval, r.verdict, r.vwapSide); })
       .catch(e => { const el = $('bt-' + a.id); if (el) el.innerHTML = `<span class="muted">No se ha podido calcular la fiabilidad: ${e.message}</span>`; });
     // Velas diarias para los niveles clave (casi siempre ya guardadas por el semáforo: no gasta consultas)
     const daily = interval === '1d' ? candles : await fetchCandles(a, '1d').catch(() => null);
@@ -2551,9 +2639,9 @@ const chartData = {};     // velas e indicadores del último análisis de cada a
 const smallCharts = {};   // gráfico pequeño de cada tarjeta
 let bigChart = null;      // gráfico de la vista ampliada
 const CH_COLORS = { up: '#22c55e', down: '#ef4444', ut: '#3b82f6', st: '#f97316',
-                    ema20: '#38bdf8', ema50: '#9ca3af', ema200: '#ffffff' };   // EMA 20 azul claro (distinto del azul del UT Bot), 50 gris, 200 blanco
+                    ema20: '#38bdf8', ema50: '#9ca3af', ema200: '#ffffff', vwap: '#a78bfa' };   // VWAP violeta   // EMA 20 azul claro (distinto del azul del UT Bot), 50 gris, 200 blanco
 const LV_COLORS = { day: '#fbbf24', week: '#f472b6' };   // niveles del día anterior (ámbar) y de la semana anterior (rosa)
-const chartLegend = (a) => `<div class="legend">
+const chartLegend = (a, vwap) => `<div class="legend">
   ${a && a.xau ? `<span><i class="dotted" style="border-color:${CH_COLORS.st}"></i>Supertrend_XAU</span>
   <span><b class="up">▲</b> COMPRA</span><span><b class="down">▼</b> VENTA</span>
   <span title="Señales que tu robot no opera: contra el H4 o, en 15 min, de 13 a 16 h del servidor"><b style="color:#6b7280">▲▼</b> no opera</span>`
@@ -2562,7 +2650,8 @@ const chartLegend = (a) => `<div class="legend">
   <span><b class="up">▲</b> BUY</span><span><b class="down">▼</b> SELL</span>`}
   <span title="Máximo y mínimo del día anterior"><i class="dashed" style="border-color:${LV_COLORS.day}"></i>Día anterior</span>
   <span title="Máximo y mínimo de la semana anterior"><i class="dashed" style="border-color:${LV_COLORS.week}"></i>Semana anterior</span>
-  <span title="Zonas clave de resistencia (amarillo) y soporte (azul); la línea gruesa es la clave"><i class="zone"></i>Zonas clave</span></div>`;
+  <span title="Zonas clave de resistencia (amarillo) y soporte (azul); la línea gruesa es la clave"><i class="zone"></i>Zonas clave</span>
+  ${vwap ? `<span title="Precio medio del día ponderado por el volumen; empieza de cero cada día"><i style="background:${CH_COLORS.vwap}"></i>VWAP</span>` : ''}</div>`;
 
 // Niveles clave: máximo y mínimo del último día cerrado y de la semana anterior, a partir de las velas diarias
 function keyLevels(daily) {
@@ -2649,6 +2738,26 @@ function buildChart(container, id, opts = {}) {
     ? { time: cd.t[i], position: 'belowBar', color: CH_COLORS.up, shape: 'arrowUp', text: 'BUY' }
     : { time: cd.t[i], position: 'aboveBar', color: CH_COLORS.down, shape: 'arrowDown', text: 'SELL' }).filter(Boolean));
 
+  // VWAP del día: una línea que se corta al empezar cada día; sus bandas (1 y 2 desviaciones), solo en la vista ampliada
+  const vwapBands = [];
+  if (r.vwap) {
+    const opt = { priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false };
+    const series = (k, color) => cd.t.map((t, i) => {
+      const m = r.vwap.vw[i];
+      if (m === null) return null;
+      const v = m + k * r.vwap.sd[i];
+      // el tramo que sale de la última vela de un día se pinta transparente: no se une un día con otro
+      return r.vwap.start[i + 1] ? { time: t, value: v, color: 'rgba(0,0,0,0)' } : { time: t, value: v };
+    }).filter(Boolean);
+    chart.addLineSeries({ ...opt, color: CH_COLORS.vwap, lineWidth: 2, title: opts.withEmas ? 'VWAP' : '' }).setData(series(0));
+    if (opts.withEmas) for (const k of [-2, -1, 1, 2]) {
+      const b = chart.addLineSeries({ ...opt, color: CH_COLORS.vwap + (Math.abs(k) === 1 ? '99' : '66'), lineWidth: 1,
+                                      lineStyle: LightweightCharts.LineStyle.Dotted, visible: false });
+      b.setData(series(k));
+      vwapBands.push(b);
+    }
+  }
+
   // Niveles clave (día y semana anteriores)
   const levels = { lines: [], series: candles, data: chartData[id].levels };
   if (opts.levels !== false) levels.lines = drawLevels(candles, levels.data);
@@ -2665,7 +2774,7 @@ function buildChart(container, id, opts = {}) {
 
   const n = cd.t.length, show = opts.bars || 80;
   chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - show), to: n + 2 });
-  return { chart, emas, levels };
+  return { chart, emas, levels, vwapBands };
 }
 
 function setLevelsVisible(c, on) {
@@ -2683,11 +2792,13 @@ function renderSmallChart(id) {
 function openBigChart(id) {
   if (!chartsAvailable() || !chartData[id]) return;
   $('chartTitle').textContent = chartData[id].title;
-  $('bigLegend').innerHTML = chartLegend(ASSETS.find(x => x.id === id));
+  $('bigLegend').innerHTML = chartLegend(ASSETS.find(x => x.id === id), chartData[id].r.vwap);
+  $('vwapBandsLbl').hidden = !chartData[id].r.vwap;
   $('chartModal').classList.add('show');
   if (bigChart) bigChart.chart.remove();
   bigChart = buildChart($('bigChart'), id, { bars: 150, withEmas: true, levels: $('showLevels').checked });
   document.querySelectorAll('[data-ema]').forEach(cb => bigChart.emas[cb.dataset.ema].applyOptions({ visible: cb.checked }));
+  bigChart.vwapBands.forEach(sr => sr.applyOptions({ visible: $('showVwapBands').checked }));
 }
 
 function closeBigChart() {
@@ -3467,6 +3578,7 @@ $('settingsClose').addEventListener('click', closeSettings);
 $('settingsModal').addEventListener('click', (e) => { if (e.target.id === 'settingsModal') closeSettings(); });
 $('chartClose').addEventListener('click', closeBigChart);
 $('chartModal').addEventListener('click', (e) => { if (e.target.id === 'chartModal') closeBigChart(); });
+$('showVwapBands').addEventListener('change', (e) => { if (bigChart) bigChart.vwapBands.forEach(sr => sr.applyOptions({ visible: e.target.checked })); });
 document.querySelectorAll('[data-ema]').forEach(cb => cb.addEventListener('change', () => {
   if (bigChart) bigChart.emas[cb.dataset.ema].applyOptions({ visible: cb.checked });
 }));
