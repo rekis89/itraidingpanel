@@ -442,10 +442,14 @@
   /* Analizar y, con el análisis abierto, Contraer (deja la caja como al cargar la web) */
   .an-row { display: flex; gap: 8px; }
   .an-row .primary { flex: 1; }
-  .an-close { display: none; color: var(--muted); white-space: nowrap; }
-  .an-row.open .an-close { display: block; }
-  .an-close:hover { color: var(--text); }
-  .an-close-end { display: block; width: 100%; margin-top: 14px; color: var(--muted); }
+  .an-close, .an-close-end { display: none; place-items: center; padding: 0; border-radius: 10px; color: var(--muted);
+                             background: rgb(255 255 255 / .05); transition: color .2s, background-color .2s, border-color .2s; }
+  .an-close { width: 44px; flex: none; }
+  .an-row.open .an-close { display: grid; }
+  .an-close-end { display: grid; width: 40px; height: 40px; margin: 16px auto 0; border-radius: 50%; }
+  .an-close svg, .an-close-end svg { width: 20px; height: 20px; }
+  .an-close:hover, .an-close-end:hover { color: var(--text); background: color-mix(in srgb, var(--accent) 18%, transparent);
+                                         border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
   .verdict { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
   /* Fiabilidad de las señales */
   .bt { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; font-size: 13px;
@@ -2000,7 +2004,7 @@ function renderCards() {
       <div class="error" id="err-${a.id}"></div>
       <div class="an-row" id="anrow-${a.id}">
         <button class="primary" data-analyze="${a.id}">Analizar</button>
-        <button class="an-close" data-collapse="${a.id}" aria-label="Contraer el análisis de ${a.name}">▲ Contraer</button>
+        <button class="an-close" data-collapse="${a.id}" aria-label="Contraer el análisis de ${a.name}" title="Contraer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
       </div>
       <div class="result" id="res-${a.id}"></div>
     </section>`).join('');
@@ -2123,7 +2127,7 @@ async function runAnalysis(a, btn) {
         <summary class="zn-head"><b>🎯 Zonas clave ahora</b><span class="zn-sum muted"><span class="spinner"></span>calculando…</span><span class="zn-car" aria-hidden="true">▾</span></summary>
         <div class="zn-body"></div></details>
       ${a.source === 'mt5' ? lectorHtml(a) : ''}
-      <button class="an-close-end" data-collapse-end="${a.id}">▲ Contraer el análisis</button>`;
+      <button class="an-close-end" data-collapse-end="${a.id}" aria-label="Contraer el análisis de ${a.name}" title="Contraer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>`;
     res.classList.add('show');
     $('anrow-' + a.id).classList.add('open');
     res.querySelector('[data-collapse-end]').addEventListener('click', () => collapseAnalysis(a.id, true));
