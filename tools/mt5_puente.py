@@ -73,6 +73,7 @@ import avisos_mt5  # noqa: E402
 import primera_vela  # noqa: E402
 import semaforo  # noqa: E402
 import cierre_dia  # noqa: E402
+import zonas  # noqa: E402
 
 # Tu MT5 principal (el de los robots). Si ya está abierto, el puente se
 # engancha a él; no abre otra sesión ni cambia de cuenta.
@@ -141,6 +142,9 @@ FTMO_NIVELES = (0.7, 0.9)          # avisa al gastar el 70 % y el 90 % de lo que
 ALINEACION = SALIDA / "alineacion.json"   # cómo estaba cada activo en el semáforo la última vez (para avisar solo al alinearse)
 ALI_REPETIR_H = 12                 # si sigue alineado, no lo repite salvo que no lo viera desde hace 12 h (como la web)
 PV_MARGEN_H = 3                    # con el ordenador apagado a esa hora, la manda al encenderlo (hasta 3 h después)
+ZONAS_AVISADAS = SALIDA / "zonas_avisadas.json"   # zonas clave ya avisadas (para no repetir)
+ZON_REPETIR_H = 4                  # la misma zona no se vuelve a avisar hasta 4 h después
+ZON_ACTIVOS = {"US100.cash": ("us100", "US100", "clasico"), "XAUUSD": ("gold", "Oro", "xau")}   # como ACTIVOS en semaforo.py
 HIST_CADA = 5 * 60                 # cada cuánto lee el historial de operaciones cerradas (y al cerrarse una)
 POS_CADA = 30                      # segundos entre cada mirada a tus posiciones
 POS_PUB_CADA = 5 * 60              # con posiciones abiertas, las publica (cifradas) cada 5 min; al abrir o cerrar, en el momento
@@ -438,6 +442,7 @@ def config_telegram():
 #   ...|cie=21  (hora del cierre del día por Telegram, todos los días; vacío = no; si no está, a las 21)
 #   ...|ftm=1  (avisar al acercarte a los límites de pérdida de FTMO y al llegar al objetivo; si no está, sí)
 #   ...|mt5=sqz,vel,sen,ges,vig,otr  (qué avisos de tus MT5 al móvil reenviar, ver avisos_mt5.py; si no está, los de por defecto)
+#   ...|zon=us100,gold  (aviso al llegar el precio a una zona clave de soporte o resistencia; vacío = no; si no está, los dos)
 # (1/0 = activados o en pausa · señales del US100 y del oro · temporalidades · minutos antes de las noticias (0 = no) · horario)
 _web = {"en": 0, "ajustes": None}
 
@@ -464,6 +469,7 @@ def leer_ajustes_web(texto, cfg):
             "analisis": hora("ana"), "resumen": hora("res"), "vigilar": kv.get("vig") != "0",
             "semanal": hora("sem"), "posiciones": kv.get("pos") != "0", "primera_vela": kv.get("pv") != "0",
             "ftmo": kv.get("ftm") != "0",
+            "zonas": [x for x in ("us100", "gold") if x in lista("zon")] if "zon" in kv else None,
             "cierre": hora("cie") if "cie" in kv else CIERRE_POR_DEFECTO,
             # mt5v=2: la lista ya trae «Primera vela NY»; en las guardadas antes, esos avisos se siguen mandando como hasta ahora
             "avisos_mt5": ([g for g in lista("mt5") if g in avisos_mt5.GRUPOS] + ([] if "mt5v" in kv else ["pvn"])) if "mt5" in kv else None,
@@ -504,6 +510,8 @@ def describir(a):
     cie = a.get("cierre", CIERRE_POR_DEFECTO)
     partes.append(f"cierre del día a las {cie}:00" if cie is not None else "sin cierre del día")
     partes.append("con avisos de los límites de FTMO" if a.get("ftmo", True) else "sin avisos de los límites de FTMO")
+    zon = zonas_elegidas(a)
+    partes.append(f"aviso en zonas clave de {'+'.join(zon)}" if zon else "sin aviso en zonas clave")
     al = a.get("alineacion")
     partes.append(f"alineación de {'+'.join(al['activos']) or 'ningún activo'} en {'+'.join(al['temporalidades'])}"
                   if al else "sin avisos de alineación")
@@ -1118,6 +1126,103 @@ def avisar_alineacion(datos, ahora=None):
     ALINEACION.write_text(json.dumps(memoria), encoding="utf-8")
 
 
+def zonas_elegidas(cfg):
+    """Activos con aviso al llegar a una zona clave (si el panel no dice nada: los dos)."""
+    z = (cfg or {}).get("zonas")
+    return ["us100", "gold"] if z is None else z
+
+
+LV_ESTADO = ["pendiente de confirmar", "confirmado", "anulado", "sin definir"]   # como LV_STATE en el panel
+
+
+def texto_zona(nombre, z, Z, lado, vela, velas, sistema, lector):
+    """El aviso de Telegram de una zona clave alcanzada."""
+    res = lado == "r"
+    clave = z is (Z["res"] if res else Z["sup"])
+    dg = 0 if Z["precio"] > 1000 else 2
+    rango = f"{zonas.miles(z['lo'], dg)} – {zonas.miles(z['hi'], dg)}"
+    hora = dt.datetime.fromtimestamp(vela[0] + 300).strftime("%H:%M")
+    extremo = f"subió hasta {precio(vela[2])}" if res else f"bajó hasta {precio(vela[3])}"
+    que = ("la resistencia clave" if clave else "una resistencia") if res else ("el soporte clave" if clave else "un soporte")
+    lineas = [f"{'🟡' if res else '🔵'} {nombre} llega a {que} {'★' * z['estrellas']}",
+              f"Zona {rango} · la vela de 5M cerrada a las {hora} {extremo}",
+              f"Por qué: {zonas.por_que(z)}"]
+    marcos = []
+    for tf in ("15m", "1h"):
+        p = semaforo.puntuacion(velas.get(tf) or [], sistema, velas.get("4h"))
+        if p:
+            marcos.append(f"{senales.NOMBRE_TF[tf]} {({'buy': 'COMPRA', 'sell': 'VENTA'}).get(p[1], 'NEUTRAL')} {p[0]:+d}")
+    if marcos:
+        lineas.append("Señal del panel: " + " · ".join(marcos))
+    u = ((lector or {}).get("15m") or {}).get("ultima")
+    v15 = velas.get("15m") or []
+    if u and u.get("vela") and v15:
+        hace = round((v15[-1][0] - u["vela"]) / 900)
+        if 0 <= hace <= 8:
+            estado = LV_ESTADO[u["estado"]] if isinstance(u.get("estado"), int) and 0 <= u["estado"] < 4 else ""
+            lineas.append(f"Tu lector (15M): {u.get('nombre', '?')}{' · ' + estado if estado else ''}"
+                          f" · {'en la última vela' if hace == 0 else f'hace {hace} vela' + ('s' if hace > 1 else '')}")
+    lineas.append(f"Zona donde es más probable que reaccione, no un muro. Revisa el gráfico antes de operar: {PANEL}")
+    return "\n".join(lineas)
+
+
+def avisar_zonas(datos, ahora=None):
+    """Avisa por Telegram cuando una vela de 5 min llega a una zona clave de soporte o resistencia (las mismas que el panel):
+    la clave de cada lado o una de 3 estrellas de las que enseña. Las zonas se calculan con el precio de antes de esa vela.
+    La misma zona no se repite hasta 4 h después."""
+    cfg = config_telegram()
+    elegidos = zonas_elegidas(cfg)
+    if not cfg or not elegidos:
+        return
+    ahora = ahora or time.time()
+    if not mercado_abierto(dt.datetime.fromtimestamp(ahora, dt.timezone.utc)):
+        return
+    try:
+        memoria = json.loads(ZONAS_AVISADAS.read_text(encoding="utf-8"))
+    except Exception:
+        memoria = {}
+    for d in datos.values():
+        info = ZON_ACTIVOS.get(d.get("simbolo"))
+        if not info or info[0] not in elegidos:
+            continue
+        clave_activo, nombre, sistema = info
+        mem = memoria.setdefault(clave_activo, {"t5": 0, "zonas": []})
+        mem["zonas"] = [x for x in mem["zonas"] if ahora - x["t"] < 24 * 3600]
+        velas = d["velas"]
+        v5 = velas.get("5m") or []
+        if len(v5) < 2 or v5[-1][0] <= mem["t5"]:
+            continue                                  # sin vela de 5 min nueva
+        vela, antes = v5[-1], v5[-2][4]
+        mem["t5"] = vela[0]
+        if ahora - (vela[0] + 300) > 20 * 60:         # vela vieja (p. ej. al encender el ordenador)
+            continue
+        Z = zonas.calcular(velas, precio=antes, lv=zonas.niveles(velas.get("1d")))
+        if not Z:
+            continue
+        candidatas = [("r", z) for z in Z["arriba"] if vela[2] >= z["lo"] and (z is Z["res"] or z["estrellas"] == 3)]
+        candidatas += [("s", z) for z in Z["abajo"] if vela[3] <= z["hi"] and (z is Z["sup"] or z["estrellas"] == 3)]
+        if not candidatas:
+            continue
+        # si la vela cruzó varias, la más lejana a la que llegó
+        lado, z = max(candidatas, key=lambda c: abs(c[1]["mid"] - antes))
+        if any(x["lado"] == lado and abs(x["mid"] - z["mid"]) <= Z["tol"] and ahora - x["t"] < ZON_REPETIR_H * 3600
+               for x in mem["zonas"]):
+            continue                                  # ya avisada hace poco
+        mem["zonas"].append({"lado": lado, "mid": z["mid"], "t": ahora})
+        txt = texto_zona(nombre, z, Z, lado, vela, velas, sistema, d.get("lector"))
+        primera = txt.splitlines()[0]
+        if en_silencio(cfg):
+            log(f"Zona clave sin mandar (en pausa o fuera de horario): {primera}")
+            continue
+        try:
+            enviar(cfg, txt)
+            log(f"Zona clave enviada por Telegram: {primera}")
+        except Exception as e:                        # se intentará con la próxima vela que llegue
+            mem["zonas"].pop()
+            log(f"Telegram (zona clave): {e}")
+    ZONAS_AVISADAS.write_text(json.dumps(memoria), encoding="utf-8")
+
+
 def grupos_mt5(cfg):
     g = cfg.get("avisos_mt5")
     return avisos_mt5.POR_DEFECTO if g is None else g
@@ -1573,6 +1678,10 @@ def bucle():
                 avisar_alineacion(datos)   # después de publicar (descarga velas de Binance): no retrasa la web
             except Exception as e:
                 log(f"Telegram (alineación): {e}")
+            try:
+                avisar_zonas(datos)          # el precio llega a una zona clave de soporte o resistencia
+            except Exception as e:
+                log(f"Telegram (zona clave): {e}")
             try:
                 avisar_primera_vela(datos)   # después de publicar: la web ya tiene la vela cuando llega el aviso
             except Exception as e:

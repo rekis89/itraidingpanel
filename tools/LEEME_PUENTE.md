@@ -27,6 +27,7 @@ El puente es un pequeño programa que lee las velas del **US100.cash** y del **X
 | `primera_vela.py` | Calcula la decisión del día de tu robot PrimeraVelaNY (primera vela de Nueva York en el US100), igual que el robot y el panel. |
 | `cierre_dia.py` | Da forma al cierre del día por Telegram (cuentas, operaciones de hoy, límites de FTMO, señales, alineaciones, primera vela NY y eventos de mañana). |
 | `semaforo.py` | Calcula el semáforo del panel (la puntuación de −6 a +6 de cada temporalidad) para los avisos de alineación por Telegram. |
+| `zonas.py` | Calcula las zonas clave de soporte y resistencia (las mismas que «Zonas clave ahora» del panel) para el aviso por Telegram. |
 | `posiciones.py` | Lee tus posiciones de MT5, prepara los avisos al abrir y cerrar, y las cifra para el panel. |
 | `probar_resumen.bat` | Doble clic: pide ya el resumen rápido a Gemini y te lo manda por Telegram (gasta 1 consulta). |
 | `mt5_puente.py` | El programa en sí. |
@@ -287,6 +288,15 @@ Los avisos de alineación de la web (cuando un activo se pone del mismo color en
 - **Activos:** US100 y oro de tu MT5, y bitcoin (USDT y EUR) de Binance, que es gratis y sin clave. El Nasdaq (QQQ) y el oro de Twelve Data no, porque necesitan tu clave, que solo está en el navegador.
 - **Cuándo avisa:** una vez cuando todas las temporalidades elegidas dan COMPRA o todas VENTA; otra vez si se rompe y vuelve, si cambias las temporalidades o si no lo veía alineado desde hace 12 h. Con el mercado de los CFD cerrado no mira el US100 ni el oro (sus velas no cambian). Respeta la pausa y el horario.
 - **Dónde se elige:** ☰ Ajustes → *Alineación del semáforo* (temporalidades y activos). En el mensaje fijado es `ali=15m,1h,4h,1d|alc=us100,gold,btc,btceur` (`ali` vacío = no). Cómo estaba cada activo la última vez queda en `salida\alineacion.json`.
+
+## Aviso al llegar a una zona clave
+
+Cuando una vela de 5 minutos del US100 o del oro llega a una zona clave de soporte o resistencia, te llega un aviso por Telegram. Lo calcula el puente, así que funciona con la web cerrada (con el ordenador y MT5 encendidos).
+
+- **Mismas zonas que la web:** `zonas.py` hace la misma cuenta que «Zonas clave ahora» del panel, con las mismas velas cerradas de tu MT5: giros en D, 4H, 1H y 15M, máximos y mínimos de ayer y de la semana pasada, números redondos y cuántas veces se ha respetado cada zona en 1H. Se comprobó que da las mismas zonas y estrellas que la web.
+- **Cuándo avisa:** calcula las zonas con el precio de antes de la vela, y avisa si la vela llega a la resistencia clave, al soporte clave o a una zona de 3 estrellas de las que enseña la web. Si cruza varias, avisa de la más lejana. La misma zona no se repite hasta 4 horas después. Con el mercado cerrado no mira nada. Respeta la pausa y el horario.
+- **Qué dice:** la zona, hasta dónde llegó la vela, por qué es importante, la señal del panel en 15M y 1H y la última lectura de tu Lector de velas (si es de las últimas 8 velas).
+- **Dónde se elige:** ☰ Ajustes → *Zonas clave de soporte y resistencia* (US100 y oro). En el mensaje fijado es `zon=us100,gold` (vacío = no; si no está, los dos). Las zonas ya avisadas quedan en `salida\zonas_avisadas.json`.
 
 ## Añadir otro símbolo de MT5
 
