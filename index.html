@@ -438,7 +438,11 @@
   .bridge-row.bad .st { color: #fca5a5; }
   .bridge .muted { font-size: 12px; margin: 8px 0 0; }
   .result { border-top: 1px solid var(--line); padding-top: 14px; display: none; }
-  .result.show { display: block; }
+  .result.show { display: flex; flex-direction: column; gap: 28px; }   /* el mismo aire entre bloques que entre la Primera vela y Analizar */
+  .result.show > * { margin-top: 0; margin-bottom: 0; }
+  .result.show > .legend { margin-top: -18px; }          /* gráfico, leyenda y Ampliar van juntos: un solo bloque */
+  .result.show > .chart-actions { margin-top: -16px; }
+  .result.show > .an-close-end { margin: 0 auto; }
   /* Analizar y, con el análisis abierto, Contraer (deja la caja como al cargar la web) */
   .an-row { display: flex; gap: 8px; }
   .an-row .primary { flex: 1; }
