@@ -467,9 +467,16 @@
   /* Zonas clave de soporte y resistencia (se calculan al pulsar Analizar) */
   .zn { margin: 12px 0 14px; padding: 12px 14px; border-radius: 12px; font-size: 13px; border: 1px solid var(--line);
         background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 9%, transparent), transparent 50%); }
-  .zn-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
-  .zn-head b { font-size: 14px; }
-  .zn-head .muted { font-size: 11px; margin-left: auto; text-align: right; }
+  .zn-head { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; user-select: none; }
+  .zn-head::-webkit-details-marker { display: none; }
+  .zn-head > b { font-size: 14px; }
+  .zn-sum { font-size: 12px; margin-left: auto; text-align: right; font-variant-numeric: tabular-nums; }
+  .zn-sum b { font-weight: 700; }
+  .zn-car { color: var(--muted); font-size: 13px; transition: transform .2s; transform: rotate(-90deg); }
+  details.zn[open] .zn-car { transform: none; }
+  details.zn[open] .zn-closed, details.zn:not([open]) .zn-opened { display: none; }
+  details.zn[open] > .zn-head { margin-bottom: 8px; }
+  .zn-src { font-size: 11px; margin-bottom: 8px; }
   .zn-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
   .zn-key { padding: 9px 11px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--zc) 40%, var(--line));
             background: color-mix(in srgb, var(--zc) 10%, transparent); }
@@ -1551,8 +1558,15 @@ async function keyZones(a, lv) {
   return { price, atrD, tol, res: kr && kr.z, sup: ks && ks.z, inside,
            up: show(up, kr && kr.z).sort((x, y) => y.lo - x.lo), dn: show(dn, ks && ks.z).sort((x, y) => y.hi - x.hi) };
 }
+// Lo que se ve en la cabecera: plegado, la resistencia y el soporte clave; desplegado, cuántas zonas hay
+function znSummary(Z) {
+  if (!Z) return 'sin datos';
+  const dg = Z.price > 1000 ? 0 : 2, px = (z, e) => z ? fmt(z[e], dg) : '—';
+  return `<span class="zn-closed"><b class="down">R ${px(Z.res, 'lo')}</b> · <b class="up">S ${px(Z.sup, 'hi')}</b></span>
+    <span class="zn-opened">${Z.up.length + Z.dn.length + (Z.inside ? 1 : 0)} zonas cerca</span>`;
+}
 function zonesHtml(a, Z) {
-  if (!Z) return `<div class="zn-head"><b>🎯 Zonas clave ahora</b></div><div class="muted">No hay velas suficientes para calcularlas.</div>`;
+  if (!Z) return `<div class="muted">No hay velas suficientes para calcularlas.</div>`;
   const dg = Z.price > 1000 ? 0 : 2, px = (v) => fmt(v, dg), rng = (z) => `${px(z.lo)} – ${px(z.hi)}`;
   const stars = (n) => `<span class="zn-stars" aria-label="fuerza ${n} de 3">${'★'.repeat(n)}<s>${'★'.repeat(3 - n)}</s></span>`;
   const dist = (v) => `${v > 0 ? '+' : '−'}${fmt(Math.abs(v), dg)}`;
@@ -1564,7 +1578,7 @@ function zonesHtml(a, Z) {
   const row = (z, cls) => `<div class="zn-row ${cls}${z === Z.res || z === Z.sup ? ' key' : ''}"><i></i>
       <span><b>${rng(z)}</b>${stars(z.stars)}${z === Z.res || z === Z.sup ? '<span class="zn-tag">CLAVE</span>' : ''}<span class="zn-why">${why(z)}</span></span>
       <span class="zn-d">${dist(cls === 'r' ? z.lo - Z.price : z.hi - Z.price)}<small>${cls === 'r' ? 'resistencia' : 'soporte'}</small></span></div>`;
-  return `<div class="zn-head"><b>🎯 Zonas clave ahora</b><span class="muted">D · 4H · 1H · 15M${a.source === 'mt5' ? ' de tu MT5' : ''}</span></div>
+  return `<div class="zn-src muted">Con velas de D, 4H, 1H y 15M${a.source === 'mt5' ? ' de tu MT5' : ''}</div>
     <div class="zn-keys">${key(Z.res, 'r', 'Resistencia clave')}${key(Z.sup, 's', 'Soporte clave')}</div>
     <div class="zn-ladder">
       ${Z.up.map(z => row(z, 'r')).join('')}
@@ -2074,7 +2088,6 @@ async function runAnalysis(a, btn) {
       ${chartLegend(a)}
       <div class="chart" id="chart-${a.id}"></div>
       <div class="chart-actions"><button data-expand="${a.id}">⤢ Ampliar gráfico</button></div>
-      <div class="zn" id="zn-${a.id}"><span class="muted"><span class="spinner"></span>Buscando las zonas clave de soporte y resistencia…</span></div>
       <ul class="checks">
         ${r.checks.map(c => `
           <li>
@@ -2084,6 +2097,9 @@ async function runAnalysis(a, btn) {
             <span class="val">${c.value}</span>
           </li>`).join('')}
       </ul>
+      <details class="zn" id="zn-${a.id}"${store.get('znCerrado') === '1' ? '' : ' open'}>
+        <summary class="zn-head"><b>🎯 Zonas clave ahora</b><span class="zn-sum muted"><span class="spinner"></span>calculando…</span><span class="zn-car" aria-hidden="true">▾</span></summary>
+        <div class="zn-body"></div></details>
       ${a.source === 'mt5' ? lectorHtml(a) : ''}`;
     res.classList.add('show');
     getBacktest(a, interval)
@@ -2094,7 +2110,15 @@ async function runAnalysis(a, btn) {
     const lv = keyLevels(daily);
     const zones = await keyZones(a, lv).catch(() => null);
     const zEl = $('zn-' + a.id);
-    if (zEl) zEl.innerHTML = zonesHtml(a, zones);
+    if (zEl) {
+      zEl.querySelector('.zn-sum').innerHTML = znSummary(zones);
+      zEl.querySelector('.zn-body').innerHTML = zonesHtml(a, zones);
+      zEl.addEventListener('toggle', () => {   // recuerda si lo quieres plegado, y lo aplica a las demás cajas
+        if ((store.get('znCerrado') === '1') === !zEl.open) return;   // ya estaba así (al crearse la caja o al copiar el estado)
+        store.set('znCerrado', zEl.open ? '0' : '1');
+        document.querySelectorAll('details.zn').forEach(d => { if (d !== zEl && d.open !== zEl.open) d.open = zEl.open; });
+      });
+    }
     chartData[a.id] = { candles, r, title: `${a.name} · velas de ${label}`, levels: lv && { ...lv, zones } };
     renderSmallChart(a.id);
     res.querySelector('[data-expand]').addEventListener('click', () => openBigChart(a.id));
