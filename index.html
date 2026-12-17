@@ -513,7 +513,7 @@
   .zn-now b { color: var(--text); font-variant-numeric: tabular-nums; padding: 2px 9px; border-radius: 999px; background: rgb(255 255 255 / .08); }
   .zn-note { margin-top: 8px; font-size: 11px; color: var(--muted); line-height: 1.5; }
   .zn-note summary { cursor: pointer; width: fit-content; }
-  .legend i.zone { height: 6px; border-radius: 2px; background: linear-gradient(var(--down) 0 50%, var(--up) 50% 100%); opacity: .7; }
+  .legend i.zone { height: 6px; border-radius: 2px; background: linear-gradient(#facc15 0 50%, #4f7cff 50% 100%); }
   /* Lector de velas: la última lectura de tu indicador LectorVelas en MT5 (US100 y oro de FTMO, 15M) */
   .lv { --lv: var(--muted); margin-top: 14px; padding: 12px 14px 10px; border-radius: 12px; font-size: 13px;
         border: 1px solid color-mix(in srgb, var(--lv) 30%, var(--line));
@@ -2515,7 +2515,7 @@ const chartLegend = (a) => `<div class="legend">
   <span><b class="up">▲</b> BUY</span><span><b class="down">▼</b> SELL</span>`}
   <span title="Máximo y mínimo del día anterior"><i class="dashed" style="border-color:${LV_COLORS.day}"></i>Día anterior</span>
   <span title="Máximo y mínimo de la semana anterior"><i class="dashed" style="border-color:${LV_COLORS.week}"></i>Semana anterior</span>
-  <span title="Zonas clave de resistencia (rojo) y soporte (verde); la línea gruesa es la clave"><i class="zone"></i>Zonas clave</span></div>`;
+  <span title="Zonas clave de resistencia (amarillo) y soporte (azul); la línea gruesa es la clave"><i class="zone"></i>Zonas clave</span></div>`;
 
 // Niveles clave: máximo y mínimo del último día cerrado y de la semana anterior, a partir de las velas diarias
 function keyLevels(daily) {
@@ -2542,7 +2542,7 @@ function drawLevels(series, lv) {
   if (!lv) return [];
   const S = LightweightCharts.LineStyle, Z = lv.zones, out = [];
   // zonas clave: borde de cada zona cercana, la clave más marcada y con su nombre
-  if (Z) for (const [list, col, name, keyZ] of [[Z.up, '#ef4444', 'R clave', Z.res], [Z.dn, '#22c55e', 'S clave', Z.sup]])
+  if (Z) for (const [list, col, name, keyZ] of [[Z.up, '#facc15', 'R clave', Z.res], [Z.dn, '#4f7cff', 'S clave', Z.sup]])
     for (const z of list) {
       const k = z === keyZ, edge = name[0] === 'R' ? z.lo : z.hi;
       out.push(series.createPriceLine({ price: edge, color: col + (k ? 'dd' : '66'), title: k ? name : '', lineWidth: k ? 2 : 1,
@@ -2610,7 +2610,7 @@ function buildChart(container, id, opts = {}) {
   const emas = {};
   if (opts.withEmas) {
     for (const [key, n] of [['ema20', 20], ['ema50', 50], ['ema200', 200]]) {
-      emas[key] = chart.addLineSeries({ color: CH_COLORS[key], lineWidth: 1, priceLineVisible: false, lastValueVisible: false,
+      emas[key] = chart.addLineSeries({ color: CH_COLORS[key], lineWidth: 2, priceLineVisible: false, lastValueVisible: false,
                                         crosshairMarkerVisible: false, visible: false });
       emas[key].setData(toLine(cd.t, ema(cd.c, n)));
     }
