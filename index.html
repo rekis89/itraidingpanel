@@ -1488,7 +1488,7 @@ function lectorHtml(a) {
       </div>
       <div class="lv-state s${p.estado}"><i aria-hidden="true">${es[0]}</i><span>${es[1]}</span></div>
       ${stat}
-      <div class="lv-levels">${lv.map(([k, v]) => `<div><span>${k}</span><b>${v == null ? '—' : fmt(v, a.id === 'gold' ? 2 : 1)}</b></div>`).join('')}</div>
+      <div class="lv-levels">${lv.map(([k, v]) => `<div><span>${k}</span><b>${v == null ? '<span class="muted">ninguno cerca</span>' : fmt(v, a.id === 'gold' ? 2 : 1)}</b></div>`).join('')}</div>
       <details class="lv-more"><summary>Qué está pasando y contexto</summary>
         ${p.que ? `<p>${lvEsc(p.que)}</p>` : ''}
         ${ctx.length ? `<h4>Contexto</h4><ul>${ctx.map(x => `<li>${lvEsc(x)}</li>`).join('')}</ul>` : ''}
