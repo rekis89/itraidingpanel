@@ -673,8 +673,12 @@
   .legend i { width: 16px; height: 2px; display: inline-block; }
   .legend i.dotted { height: 0; border-top: 2px dotted; }
   .legend i.dashed { height: 0; border-top: 1px dashed; }
-  .chart-actions { display: flex; justify-content: flex-end; margin-bottom: 12px; }
-  .chart-actions button { font-size: 13px; padding: 6px 10px; }
+  .chart-actions { display: flex; margin: 8px 0 14px; }
+  .chart-actions button { flex: 1; font-size: 14px; font-weight: 600; padding: 9px 12px; border-radius: 10px;
+                          display: flex; align-items: center; justify-content: center; gap: 8px;
+                          color: var(--text); background: color-mix(in srgb, var(--accent) 12%, transparent);
+                          border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); transition: background-color .2s, border-color .2s; }
+  .chart-actions button:hover { background: color-mix(in srgb, var(--accent) 22%, transparent); border-color: var(--accent); }
   .modal-box.wide { max-width: 1200px; }
   .big-chart { height: min(70vh, 640px); }
   .ema-toggles { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--muted); margin: 10px 0 0; }
