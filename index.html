@@ -453,11 +453,12 @@
   /* Señal del análisis: banda del ancho de la tarjeta y, debajo, la puntuación en una regla de −6 a +6 */
   .verdict { --vc: var(--neutral); margin-bottom: 14px; }
   .verdict.buy { --vc: var(--up); } .verdict.sell { --vc: var(--down); }
-  .vd-band { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px 14px; border-radius: 12px;
-             font-size: 22px; font-weight: 800; letter-spacing: 2px; color: var(--vc);
+  .vd-band { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 12px; border-radius: 10px;
+             font-size: 15px; line-height: 1; font-weight: 800; letter-spacing: 1.5px; color: var(--vc);
              background: linear-gradient(135deg, color-mix(in srgb, var(--vc) 26%, transparent), color-mix(in srgb, var(--vc) 8%, transparent));
              border: 1px solid color-mix(in srgb, var(--vc) 45%, transparent); }
-  .vd-band svg { width: 22px; height: 22px; flex: none; }
+  .vd-band svg { width: 17px; height: 17px; flex: none; display: block; }
+  .vd-band span { margin-right: -1.5px; }   /* el espaciado entre letras deja hueco tras la última: se compensa para que quede centrado */
   .vd-score { margin-top: 10px; padding: 0 2px; }
   .vd-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 7px; }
   .vd-top b { font-size: 15px; font-variant-numeric: tabular-nums; }
@@ -2008,7 +2009,7 @@ function verdictHtml(r, label) {
     const v = i - MAX_SCORE, zone = v >= THRESHOLD ? 'buy' : v <= -THRESHOLD ? 'sell' : '';
     return `<i class="${zone}${v === t ? ' on' : ''}" title="${v > 0 ? '+' : ''}${v}"></i>`; }).join('');
   return `<div class="verdict ${r.verdict}">
-      <div class="vd-band"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${VD_ICON[r.verdict]}</svg>${VERDICT_TEXT[r.verdict]}</div>
+      <div class="vd-band"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${VD_ICON[r.verdict]}</svg><span>${VERDICT_TEXT[r.verdict]}</span></div>
       <div class="vd-score">
         <div class="vd-top"><b>Puntuación <span>${r.total > 0 ? '+' : ''}${r.total}</span> de ±${MAX_SCORE}</b><span class="muted">velas cerradas de ${label}</span></div>
         <div class="vd-scale" role="img" aria-label="Puntuación ${r.total} en una escala de −${MAX_SCORE} a +${MAX_SCORE}">${cells}</div>
