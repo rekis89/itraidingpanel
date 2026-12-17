@@ -450,7 +450,25 @@
   .an-close svg, .an-close-end svg { width: 20px; height: 20px; }
   .an-close:hover, .an-close-end:hover { color: var(--text); background: color-mix(in srgb, var(--accent) 18%, transparent);
                                          border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
-  .verdict { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  /* Señal del análisis: banda del ancho de la tarjeta y, debajo, la puntuación en una regla de −6 a +6 */
+  .verdict { --vc: var(--neutral); margin-bottom: 14px; }
+  .verdict.buy { --vc: var(--up); } .verdict.sell { --vc: var(--down); }
+  .vd-band { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px 14px; border-radius: 12px;
+             font-size: 22px; font-weight: 800; letter-spacing: 2px; color: var(--vc);
+             background: linear-gradient(135deg, color-mix(in srgb, var(--vc) 26%, transparent), color-mix(in srgb, var(--vc) 8%, transparent));
+             border: 1px solid color-mix(in srgb, var(--vc) 45%, transparent); }
+  .vd-band svg { width: 22px; height: 22px; flex: none; }
+  .vd-score { margin-top: 10px; padding: 0 2px; }
+  .vd-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 7px; }
+  .vd-top b { font-size: 15px; font-variant-numeric: tabular-nums; }
+  .vd-top b span { color: var(--vc); font-size: 20px; }
+  .vd-top .muted { font-size: 12px; text-align: right; }
+  .vd-scale { display: grid; grid-template-columns: repeat(13, 1fr); gap: 3px; }
+  .vd-scale i { height: 8px; border-radius: 3px; background: rgb(255 255 255 / .07); }
+  .vd-scale i.sell { background: color-mix(in srgb, var(--down) 22%, transparent); }
+  .vd-scale i.buy { background: color-mix(in srgb, var(--up) 22%, transparent); }
+  .vd-scale i.on { background: var(--vc); box-shadow: 0 0 0 2px color-mix(in srgb, var(--vc) 35%, transparent); transform: scaleY(1.5); }
+  .vd-ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 5px; }
   /* Fiabilidad de las señales */
   .bt { margin: 14px 0 12px; padding: 10px 12px; border-radius: 10px; font-size: 13px;
         background: color-mix(in srgb, var(--bg) 55%, transparent); border: 1px solid var(--line); }
@@ -668,7 +686,7 @@
 
   /* --- Gráficos --- */
   .chart { height: 260px; margin: 6px 0 4px; font-size: 13px; }
-  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
   .legend span { display: flex; align-items: center; gap: 6px; }
   .legend i { width: 16px; height: 2px; display: inline-block; }
   .legend i.dotted { height: 0; border-top: 2px dotted; }
@@ -1056,8 +1074,8 @@
       </div>
       <button id="chartClose" aria-label="Cerrar">✕</button>
     </div>
-    <div id="bigLegend"></div>
     <div class="big-chart" id="bigChart"></div>
+    <div id="bigLegend"></div>
     <div class="ema-toggles">
       <span>Mostrar medias:</span>
       <label><input type="checkbox" data-ema="ema20"> <i style="color:#38bdf8">━</i> EMA 20</label>
@@ -1980,6 +1998,23 @@ function btHtml(stats, interval, verdict) {
 
 // ===================== INTERFAZ =====================
 const VERDICT_TEXT = { buy: 'COMPRA', sell: 'VENTA', neutral: 'NEUTRAL' };
+const VD_ICON = {
+  buy: '<path d="M4 17l6-6 4 4 6-7"/><path d="M15 8h5v5"/>',
+  sell: '<path d="M4 7l6 6 4-4 6 7"/><path d="M15 16h5v-5"/>',
+  neutral: '<path d="M4 12h16"/><path d="M16 8l4 4-4 4"/>' };
+function verdictHtml(r, label) {
+  const t = Math.max(-MAX_SCORE, Math.min(MAX_SCORE, r.total));
+  const cells = Array.from({ length: MAX_SCORE * 2 + 1 }, (_, i) => {
+    const v = i - MAX_SCORE, zone = v >= THRESHOLD ? 'buy' : v <= -THRESHOLD ? 'sell' : '';
+    return `<i class="${zone}${v === t ? ' on' : ''}" title="${v > 0 ? '+' : ''}${v}"></i>`; }).join('');
+  return `<div class="verdict ${r.verdict}">
+      <div class="vd-band"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${VD_ICON[r.verdict]}</svg>${VERDICT_TEXT[r.verdict]}</div>
+      <div class="vd-score">
+        <div class="vd-top"><b>Puntuación <span>${r.total > 0 ? '+' : ''}${r.total}</span> de ±${MAX_SCORE}</b><span class="muted">velas cerradas de ${label}</span></div>
+        <div class="vd-scale" role="img" aria-label="Puntuación ${r.total} en una escala de −${MAX_SCORE} a +${MAX_SCORE}">${cells}</div>
+        <div class="vd-ends"><span>−${MAX_SCORE} venta</span><span>neutral</span><span>compra +${MAX_SCORE}</span></div>
+      </div></div>`;
+}
 const ICON = { 1: '▲', '-1': '▼', 0: '●' };
 
 function cfdIsOpen(date) {   // los CFD de índices de EE. UU. siguen el horario de los futuros (hora de Nueva York)
@@ -2110,12 +2145,9 @@ async function runAnalysis(a, btn) {
     err.textContent = '';
     const label = INTERVALS[interval].label;
     res.innerHTML = `
-      <div class="verdict">
-        <span class="pill ${r.verdict}">${VERDICT_TEXT[r.verdict]}</span>
-        <span class="muted">Puntuación ${r.total > 0 ? '+' : ''}${r.total} de ±${MAX_SCORE} · velas cerradas de ${label}</span>
-      </div>
-      ${chartLegend(a)}
+      ${verdictHtml(r, label)}
       <div class="chart" id="chart-${a.id}"></div>
+      ${chartLegend(a)}
       <div class="chart-actions"><button data-expand="${a.id}">⤢ Ampliar gráfico</button></div>
       <ul class="checks">
         ${r.checks.map(c => `
