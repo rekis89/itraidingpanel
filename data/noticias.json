@@ -1,96 +1,117 @@
 {
- "updated": "2026-12-17T19:53:53Z",
+ "updated": "2026-12-17T23:26:39Z",
  "source": "Google Noticias",
  "items": [
   {
-   "title": "Previsiones del Nasdaq, el SP500 y el Dow Jones: El Nasdaq sube con fuerza mientras Nvidia se dispara un 11",
+   "title": "El Oro rebota hacia cerca de 3.700$ debido a un Dólar estadounidense más débil, las expectativas de una Fed de línea dura limitan las ganancias",
+   "source": "FXStreet",
+   "link": "https://news.google.com/rss/articles/CBMikAJBVV95cUxObXF6LWkwa2YtX0NSdlF5by1rWG9weVdyZlp6OEpYRUtFVzBGT3hPMkJKVmhqcjFySGZHUHZZWGFwS2tNWkpHSkV4eksxOUxZdlkwRkg5U055YmNwVGlmZ0pHejVjS0prb0JoOFp2LThva05XMElsdzVreTRBSGt5Z0FXN2ZJSVhSUy1ubExMYTBIOUlfcktfN3Fua2hLcWwwUDNFUGdfNWt5R1F6YVl0cUJtZUc4RldDQW52ZVB4RTRHNlhzU293R0dwbnU5dTZ2QmtuaFNqOER0ZFp4NXZZcHN6V1Z1cWdkRkZ2eU40eW53M0lNRUFrMk00OFZqUkNSQTlsTFFPZXllRDZIOFR4Rw?oc=5",
+   "time": "2026-12-17T23:20:30Z",
+   "asset": "gold"
+  },
+  {
+   "title": "El nuevo plan de seguridad de Bitcoin: más fácil de adoptar, pero con más riesgo",
+   "source": "Observatorio Blockchain",
+   "link": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxOZFJZUmJiRG9xWjI0S2lVUnJSbjBTYVFQdUJ1eWgxQnVFUFlSNmswOUNkbHMtUkstUFpSOGNROVg3b2FxWU5tbWNYaThfUlNHMlNuSTRQOGJhOFpYNHRrVUM2NjhzbjFGckdLTE1LNmgwZ0ZUbkxWZUdsZ3FTQVZtbnJHUnNoUmotQ0RHQThxRmNoUkZNdHNuN0ZIaWVpUDZBY2h3OE9KSUVJdjA?oc=5",
+   "time": "2026-12-17T23:01:45Z",
+   "asset": "btc"
+  },
+  {
+   "title": "Previsión del precio del oro (XAU/USD): La recuperación enfrenta resistencias tras la rotura bajista de una cuña",
    "source": "FXEmpire",
-   "link": "https://news.google.com/rss/articles/CBMi6gFBVV95cUxQT091SnEtcEplR1NtMVlpNWU3bV84N0tyVVZvblhnZ25zTTc3Qjk0MTA3RVJWTWJrMHVuOVJ0SVRsYk9JNnF6cXNQWDIzMGxfa2k3R3R2S09SbFdVSFpDY1lDUVdRczRSeVRmWnNMc3k2YlQwVUh3X1I5bnlXSTROZEpLZVVWVi1Xb3pjNHFjTDZiRTNoWkgxc0xWQThqb2tzRzJheW8yLUZ0R2V1T3BVNHpZSDJKemZGNXNNc2J2U2dtT2FfVWU3ME56Vl95Z2tuWGNkazJQMXBDenJITWJIZ3d3a0IzSzFTbkE?oc=5",
-   "time": "2026-12-17T19:46:46Z",
+   "link": "https://news.google.com/rss/articles/CBMi7wFBVV95cUxPWUpPdUJwVURHRzlPMnN3U244amZYdUxtaF9nTVNMOUJabVVJVHdXSVloOXZaMUo2S2d2N2J5UktXd1FtWVhEb2o3c1VHLWJIU09ZUmo2d0JyakpNdUJUOFNoakJPZ0hBRlZJdGNwMmFjajFXQVVkQThuM3JLYlZrZWZqNmVkd3BJR2dKTHQyWE9yaGpLa1psblJNZWg0bzE2Mk9sNTZkSFAtMWVkRUlRMWxDRUpLTFIzZzd0NEpxSWN2U2xQdE1aZHY0UHZQU1RDM2t0MzBfaTFxSnlCQmIzb1BNX1htSXFOMzdMaWQySQ?oc=5",
+   "time": "2026-12-17T22:51:15Z",
+   "asset": "gold"
+  },
+  {
+   "title": "Este es el precio del oro hoy 17 de diciembre de 2026: su valor, según los datos del BROU",
+   "source": "EL PAÍS Uruguay",
+   "link": "https://news.google.com/rss/articles/CBMiywFBVV95cUxObXNzMnM5U1U4ZVFoNTZYSDVFRVNCQ1QtNzg0REhPR1IwM2IxMEszTUNQS2NMUGFELXJmaERPZ3lyUUtVakNPb3hBRXZ5VE1GZjRIZzZOY0ExQUNadXV5VV9sYzg1ZklNRm9YRG0tWnJrZ0F6RkpUUTdXNHFOYmFLOHZ3emx2WXVEMGhzWXk5VGNraVR1d3lZY3puZ0pCaE9OaURHdm1tMExYMHJVazBZN2ZIM3NKR0xQZ3pYVnBNVEpMc1dndUtOVzNaNA?oc=5",
+   "time": "2026-12-17T22:50:16Z",
+   "asset": "gold"
+  },
+  {
+   "title": "Wall Street se disparó impulsado por la inteligencia artificial",
+   "source": "Diario El Día de La Plata",
+   "link": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxOdEZiREQ5b2RXSk5YMFIzM0JLMTFsLWlnZm5RVUdsd3NpQWpRRW9DdFVqRGZ0endwdFFTS2Z4dGlaQ05UaVdMVWhkUnJEREVJZzhfcUtFWDdadm9mcGpLSGp6X3MwQld5ZGZTNWxlQU4zZDlSeGRiZTZrRjQyYVBwb2p5RWZsWWlNTzhLRmc4LVJhVUVUMk11eGNpVE44VTY3V3pkeUtNVVJQU09VWnFQT0hvV2R0a2xzTldBblVHV0haa3duQ1N5SzZNUnhTWlJYYWc?oc=5",
+   "time": "2026-12-17T22:44:53Z",
    "asset": "nasdaq"
   },
   {
-   "title": "Acciones mundiales suben con fuerza gracias a la recuperación de las empresas tecnológicas y de semiconductores",
-   "source": "La Tercera",
-   "link": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxPMVRkNjVfdnc3Q0tSZlBZUkRvLXd0a185bkYxaUM5YW9sam1feldxSWJadWs2a1lLenhkQTdMaEZvZ0tQZ1B1Y1E5SnZaWDBtVmh1T0dYOVJJVDZtT1hkc0NGX3JMajROQUN2d1pDckE1WG4zR3RJQmFZbEtYeHV3dENNbkROa0YzQjR2UDNwT2VuOWR0VU05TGY4Z1d1SjJrWmxQWTlRQXg?oc=5",
-   "time": "2026-12-17T19:44:49Z",
+   "title": "Wall Street se dispara con una subida del 4,14% del Nasdaq y más de 1.000 puntos de avance del Dow Jones",
+   "source": "El Boletín",
+   "link": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxObGRXeWpEdkhGSHFUYnBlVUp6WFNWZEpyYXd4T0Q3UHZmQjBlT3VMOTk1ckRsZTNmdmljT0xtMXhKQlJtcWRhclZYbHNtbmlJOW5YTWRzZUJ0NVpRdTdZdzNFY0FGVXl5aGRHUXl3ZGMtZWhOSFdYYjNZY3NUR0JkaWE0anFKNXpnVWUtMUVuR1VMZFdfV0pZWlhGS24yYUJPMzRpX1Z4ZVRQdXZKRnVZMGVvYzZRaHJtU1VpVEo4MEZpSjR4WG0wdtIBzgFBVV95cUxNNzgtQi0zb2JsZm5wTkluRFpWSmdwXzJRSDZXVUoxLUpJQnNGZU0tYWJSTHVLWnltNVZVT19YOTR2dlRMWkRXS2lSSllpNEVVZE9LUktSTERrX21FS2owLU1vTkpiVGt0elhkbFpFZkdiMjVQQlgzVWpZbVlqTnVVOXZlVUpKNEMxNEJ0NHdqREkyN0l3UEVjSm9HN1UyVy13U2cxb2JhdnFNV2lIUTdyRVRQdEZxYXlXc2FJZzhyUnZFNm9rTmNzUGZlNFYwZw?oc=5",
+   "time": "2026-12-17T22:39:55Z",
    "asset": "nasdaq"
   },
   {
-   "title": "Bolsa e Ibex 35 hoy, en directo | El Ibex (+1,04%) corta su mala racha tras elevar los tipos el BCE y el Nasdaq suma un 3,5%",
-   "source": "El Confidencial",
-   "link": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQQmVwR3p0bnlzTHVIMUY5d1VvdFZmMlltTm9xamJTYm02OUFlNTFNb3JETDllbHZGcjFyVjRWSW9TcG0xek85cU9ocFhXSGozOGc0TFR6RVpaa0lTMzZSYklQdkhKYnJhSXA3OU1la1FFNmt6d0cyeUpKRkdVU2FUUFM4WjN0OU1fVGotNnJwTk8xSHcy?oc=5",
-   "time": "2026-12-17T19:34:47Z",
+   "title": "BMV y Wall Street hoy: así cierran las bolsas este 17 de diciembre de 2026",
+   "source": "EL CEO",
+   "link": "https://news.google.com/rss/articles/CBMiigFBVV95cUxPUkF3anhZUXVKS19xSDZkcDJDTFJHSHJzMzBDclNNYTNEWndrWGVVajlfN19BcnJTQnZjQk53TDF3X1ZtOU8yMGN3aXplSkVWTEcyWkppRC1nb0ZpbW1qS3l4NDZldDZFSGQ1NTMxVktLRWVHWWRlRlNINlVsYW1pWk1XUjRuSk1sR0E?oc=5",
+   "time": "2026-12-17T22:25:29Z",
    "asset": "nasdaq"
   },
   {
-   "title": "Suma Dow Jones 1,000 puntos y Nasdaq avanza 4%",
-   "source": "Reforma",
-   "link": "https://news.google.com/rss/articles/CBMihgFBVV95cUxQd1BKVmtVb1ZwNjl0a2x2RFRHX2JNWmtwUjRzemtOVnFzc3FTNmFXUUFoVnFXZjZKbTB5RHZsVWNkVWViY2E1SzBKM18wNVBOS1N0ZUdfcmVqcEFFaU14Q2lsRGVNNXFyMlBSU0RURklQWk1md1BOVHN5aDYwTngwbml6THl0Zw?oc=5",
-   "time": "2026-12-17T18:51:07Z",
+   "title": "Wall Street cierra en verde y Nasdaq sube un 4,14% impulsado por Nvidia, que gana 11,75%",
+   "source": "AlbertoNews",
+   "link": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxNaDB5VHhSV3hNTEg2dGR0Tm0zS1lwZm9XQWtNZUVjTUYzbmxuQjlLX1FjXzBSeHNKLTBmWW5LZ3dHYUY1Sk8wODFUY0dZVWdLNjZWUXkxODJnSFVyYjc4UzlLNHNWalp1Y0swNTRIT1YySGM1YmgtRDhfWUFobEpFTGxoT05MbUhYZDg2NVR4M3diUDNwNHhiMEpVQXVNTlVOOC1KVWlDX0FQOUd2VjR4SjZ6S0tlZXExdVN2a2wwZ2psUQ?oc=5",
+   "time": "2026-12-17T22:23:52Z",
    "asset": "nasdaq"
   },
   {
-   "title": "Santiment: El bitcoin podría tocar fondo antes de bajada de tipos Fed",
-   "source": "Bitcoin News",
-   "link": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxNOXRqZ0o2LU56MGhQOVVadlNqTHp1V1B1dFluYW8zSkh2TllheVVmWTlXTE12UnR0RW1SM1lRUGV6dzNJbU9Rek1taUJyTXA3Nm9jbFlqYS1aRkZ4b0h0U0FQVkRBXzNRNGdKMUZYd0ZoRkVzRFVWQmd4VENiZ2JiS0hrQ05DaXVteF9BRGFJeDR3RFNoUHhkZkdXMk5sbXkyWTlWVkxVUWdVdw?oc=5",
-   "time": "2026-12-17T18:45:59Z",
+   "title": "Cuánto vale Bitcoin hoy, 17 de diciembre de 2026",
+   "source": "iProUP",
+   "link": "https://news.google.com/rss/articles/CBMimAFBVV95cUxPdGctRzhnRWVoNXp2blh2OHJKMjBKQzI5OXFJSUtIWDNSYUY2WUtJcHRFcmRnbkFOV05DZkN6QUhvaDlNUTBOLTZoV3FiVU1qNTh4ZFNqX2xGMnRYR2cxUlpialpwamFDMFEwMS1YSElGYnFBRzRoLVJiUUhQRV9BWTFMSEF6NWRiR3UtMFhGaUV3Z3VDNEFmZ9IBngFBVV95cUxNaVNFUlh3ZU5vTkYybnZMX2txYzdQdXB6T1BkQjhkMm5PaV8xYmFtaXk4bERvOTc4SXhPcGZlS2hweTVFMGVTT3kyZ0FIM0RxOVlZSzJnZFpDRENHXzNWMV9LblVodTl4TlByZDlCRjlSWnlESHZXd3RrT0JNTzBtQmNqT2Q1MWhraHIyTms4eFRtY1lFbUxzZXJwcEJnUQ?oc=5",
+   "time": "2026-12-17T22:11:00Z",
    "asset": "btc"
   },
   {
-   "title": "CleanSpark (CLSK) vende Bitcoin por 372 millones de dólares para impulsar sus centros de datos",
-   "source": "CoinMarketCap",
-   "link": "https://news.google.com/rss/articles/CBMioAFBVV95cUxNYlhHZkdKUHVOTENPOWNPdzBlVUF1Z2lQbU9abUQwN1ZvLTJXX05Yd096U294bzAtLVBPNms4UlhCNmRIVkJKRlNhLS1iSXdMdHl3WEE2SllHc3JoRGxJLU81NUNWWXl4amJJNUZXbEJsVFF4TC1jTWFDV01aU1diWlphT0cwQjBBb3dyV0szY0Ywc1B6UFFTSWk4alpGNEhp?oc=5",
-   "time": "2026-12-17T18:30:00Z",
-   "asset": "btc"
-  },
-  {
-   "title": "Baja el riesgo país y las acciones argentinas rebotan hasta 7% en Wall Street",
-   "source": "La Nación",
-   "link": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxNVXd1TnB1WkpXeUNHVGt0dl9kVFRjOVY0c1RLZTVqRmJYZlQydDJFZ2l4QVhVanhJam1rYTdGektzMjNvRVpEUHIxT3dHNFRuXzRLSHR0WFA3WV8xcXljOUFOX2hYTGJ5aFJfOGRMbjFoQVZsemwxNnozeXBGLTZHVGN1NnlVMGkwN2RHZWY0QXdnYVotNjBJY245cVhEWmp1MjFXLXZWbkNHdmEyTjNrY253R0xPQjc4ZlE1YVVCaW8yc1JhcGtKMl83OHBDb1hBWms3c1RUUUhoVWRkX25ORHZB?oc=5",
-   "time": "2026-12-17T18:29:00Z",
+   "title": "Wall Street cierra en verde y Nasdaq sube 4,14% impulsado por Nvidia",
+   "source": "El Comercio Perú",
+   "link": "https://news.google.com/rss/articles/CBMi5AFBVV95cUxQRHVwd0VpUks0bGZHalZNalBxZUt0N2FqdW9BYXF0XzEyenRfWjd2YzRSeWhacUNFRXhlRERqcV9oQmJjZHVrdzI4QnlzbF9ZYzZmc2YxZERjYktnZVlmRVk4WkE4R0RIQzBTbG1SbVJra2YtOEVzQko0RmpyU0JHX2ZZNEU3ejg1SGx2RXV0R01jVWhoQ3lsMnFPcEtwN2l0VkpVemNaaDBPU2tOUmVNOTY0YVdEU1lJS1Vodk1hSy00TFp6YlVpTGxhYS1kamNnZGpLM3ZyVnRiS1dWRlBELU9KbFjSAfgBQVVfeXFMT2RLMy1BX2NINVdMMVVoWFczd2M1RzV3bENHQzBDQ0g2dzdCR2FoU0ZwUEgyNDhkTE9OUmJLWHY5dHZSVkxOLWZBT2E0Tk9qY3N0VGo0WDlBdUdzWmd0WngxZHliWjlsXzNHcnA0NEI1RE5JOWRWTWRzeDFiSnZDMVBocUo1Y3hqMzhfNGpqZUZzWW0wOEZqbm1jZWNBV1lLRk5NSXRBa1hGaXVMdjRpQ3dTZ19RdjNwbnE4WFRLWUI5a2tlZVIwNXZJa0ZlT2VFdGI3dkVGbW14blh1NGdGajBuOE9FRUdTaDVNX2NYWGFxOExZNjVHam0?oc=5",
+   "time": "2026-12-17T22:05:46Z",
    "asset": "nasdaq"
   },
   {
-   "title": "Los futuros del Nasdaq suben por segundo día mientras las acciones tecnológicas intentan un regreso.",
-   "source": "Quartz",
-   "link": "https://news.google.com/rss/articles/CBMieEFVX3lxTE1GQi1weUhyQWxUVXdSSmZhV3l6dUFFVWJ4bUZSMEp0SVhOelU1eVNVS3VTUTZ0Rk9uSXRManZsVnpWaEh1SVJHWFM0Q0JiMF9ObDFLMURRc25TMzNYaHpyMjN4RDR4eGNzT21jZ3VRd2RPclJwTU5aRw?oc=5",
-   "time": "2026-12-17T18:21:57Z",
+   "title": "El Nasdaq 100 recupera los 27.000 puntos con Nvidia al frente del rebote tecnológico",
+   "source": "www.tmgm.com",
+   "link": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxObUJsWVFndW9vLWx1aHZ4N3hBSnNSd2ZXcFpyRlVOOGk2VXVVUWNtcFhkYS11Zk9JY1l5X3JNeXBPd3ZMbFFXSzVtSUpTdTk3Z3ZReTBKNURUS2ltaDJuOVVDWHNYakVBd3VSVzNiS29Hb2ltZ2drR2M5VHZlc19rU3prWTN4aW9SUWNUWjJpU0Q4VnZPT3NjRkd4Q1dNVzlaM0lmdFJzYnZ2eFB4VlFpcmRJaGZ1S1RCQ1g0SkFaam5Ddw?oc=5",
+   "time": "2026-12-17T22:02:33Z",
    "asset": "nasdaq"
-  },
-  {
-   "title": "El precio de Bitcoin rebota hasta los 45.000 dólares. ¿Seguirá cayendo o hemos tocado suelo?",
-   "source": "XTB.com",
-   "link": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxOQ1dBR2tkbkFiZHFUN1RmWW93cmJBUzNWSmhMUml1RHlmX3VKYWFyREtUT1hiUUJLZm40MTBSWnZpT0hWS3dyRVlRU1QyOWxRM2hsQjJmUlJOZUVCNDJuT0tpcmFtMjk1NUtHMWx0MUU0aHM3OEdyZWtWTVM5MVN3enY3ZUVIYWVoOUZic3NmeTBCbXBzY19ZSm1mdUpLUVRfdzgxUW1zMUQ5NE02QksxWlp3MHFVbXVuUmVMaDNnSFdEQQ?oc=5",
-   "time": "2026-12-17T17:56:41Z",
-   "asset": "btc"
-  },
-  {
-   "title": "1 BTC a STONKS - de Bitcoin a stonks Tipo de cambio en vivo",
-   "source": "Bleap",
-   "link": "https://news.google.com/rss/articles/CBMid0FVX3lxTE8tMUYtZ2VWd0tpN0piRGFkUkRwRWw3X0Y1QzhWcVZ6WTdnUko2X056a3VJMUVOQUhYc2xPM0IwR19XV1daREQtLWNDSkxlTzlxTUhsLUVISDZ6emdqU0J1MUN2WjJXZllUeHRBeExHcDFRWk1ncGw0?oc=5",
-   "time": "2026-12-17T17:39:15Z",
-   "asset": "btc"
-  },
-  {
-   "title": "BTCUSD - Bitcoin holds above $45K as tech stocks rally, ECB raises rates",
-   "source": "mx.advfn.com",
-   "link": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxNMmdXYnp6eXhEalBLOHZ3RnlsVTNFbnFkR3RfQ1QxN2JZOGtaLTBVbUJ2RVpleE9iN1hiTEhiekRJSUF4eEZFckFNZ2d3NVBoRDAxcG1RTGF4M0I4LVV3YU9tVGRYZEFiOFRrdHVXRWV2OGpkb0VRWnZITmVVNkQ3WHZvSmZvRFFZYXNKR2Z3el9PTHdiYU1uZ3k5UzM1aF9ickp3Ulh1cXJPcDlFaGg5MHZRQ0hzeWNRd0NR?oc=5",
-   "time": "2026-12-17T17:35:38Z",
-   "asset": "btc"
   },
   {
    "title": "Bitcoin repunta sobre los 46 000 dólares; analistas alertan de posible ola de ventas",
    "source": "Bitcoin News",
    "link": "https://news.google.com/rss/articles/CBMixgFBVV95cUxOaEp5RkFqODdlcnVld1hjajZDRjVaZENfVDlrOWNReTZYcHhJaDMyX1pkSkJEX2UyZ0Jyek4zX1FER2tTMDJobktKanhqckhZVWNmazFmN0NueFJvb09iblE5UlB6ZFZMRGgwNUlma0RMbXNjdXczOGdIOUZWUDlrMkxNVTBEZG05aUl4T2xwQW96cDliUV80YXN2OVlPUFZVd0NPa0JmRW5JMkpZY2FvMjd0bmdUUTdwSy1IU3ZKQWpJVC1tQ0E?oc=5",
-   "time": "2026-12-17T17:33:23Z",
+   "time": "2026-12-17T22:00:41Z",
    "asset": "btc"
   },
   {
-   "title": "Precio del oro hoy | Precio del oro por onza | Gráfico spot 24 horas",
-   "source": "Kitco",
-   "link": "https://news.google.com/rss/articles/CBMiTEFVX3lxTE5yRC1yTXhkeDlIV3F5M1ZPdDE2YkZTUHNGT1ViOWduaERJSWU3cWtLelVXbXVxb283Z3p4U01XNjZlOWU1bjBBY2w3UEI?oc=5",
-   "time": "2026-12-17T14:35:59Z",
+   "title": "Nociones básicas sobre hipotecas, bancos o Bitcoin para cuidar el dinero",
+   "source": "El Norte de Castilla",
+   "link": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxONnpsdUc3TFFyZWk5Y2JrTzNDUmtKamoxOGJYU1ZDbFNmMTRaUW5XbG5XaVhCbFcyRDFyV3IxMC1CejdlbW5nR1RTTS1CYm1FNmMwdEV0bFo5RnhKLXJsYzgtQnpudDl0TWtTQUN4SHlzYlhPM2k3aFlaWmtMUnJneVNJLXBiN194a1d3dzByUDFQci1McXdaWmgzMTdrcHVIc0pnSVhJUUsybkM0QTVUdFlBb3Fla2lmYTNXSXF4b3NJUdIBxwFBVV95cUxOenpXVDZCM3kzUmYxbGExcExmUkpVMW5CY2tENmswYWJRcVpPQzRTTGtyc0xIT0V5N3k2MmdNY3N5Rkt0emVFT2x6Y2xPRmdEMjhmYVVsdzVjQk9HSEx0YW1hbUpfMFZycG5JUWkxUjQxN05kbTM3bk5zSGtIR1N1ckdqSXpsTXpKZXkxb0dFMnFPbV9XUzFieDg3MXVucndJNGlLVFc3SEJMTVZBOW93dXhzNHNuQVIzbW04SXB4Um51eUoxMFJv?oc=5",
+   "time": "2026-12-17T21:46:23Z",
+   "asset": "btc"
+  },
+  {
+   "title": "JPMorgan ve pesimismo extremo sobre Bitcoin mientras crece el debate cuántico",
+   "source": "DiarioBitcoin",
+   "link": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxOa2d4QTlMdXlKSU9LT0dZT2ZCTlJ4WVNMQWZoMTUzRmp0M010ZVdtRFNMRElKWnc2LUp1SWtuM3c4WmpzbnBqRXAxR00zSXBzZFFreG0wdm5pQl9Kb253LUp4dE9GdXhXNlNRNEozc3lXaUZXcDNITjZUa3NKVmh3SkpFNVozY0JnNzdUMldxVEdHdVR5NjRoTnhVR0VVMGNZQy00R0RibjFfVVEwdkszZHBKSlNtYWNr?oc=5",
+   "time": "2026-12-17T21:24:15Z",
+   "asset": "btc"
+  },
+  {
+   "title": "3 razones detrás del rally cripto de hoy mientras Bitcoin sube 8%",
+   "source": "Yahoo",
+   "link": "https://news.google.com/rss/articles/CBMikAFBVV95cUxPNWVJM0xKS2Q4RDFCNUJib19nVkxya19TbHFOSTdHNnBoTlRKYW9vaS05UlpUTGc0TUZUQndmR0o5bkRFNDljM0RyNjZZWU9seHhZdjJMWFE1d29nUGJXbWpXV3UtbklKenBmdjQyX3RLNHkzSkl0TzUzUE0tZGpuYTQ3Y1drY2FsTzRjVVhOWXo?oc=5",
+   "time": "2026-12-17T21:03:55Z",
+   "asset": "btc"
+  },
+  {
+   "title": "El oro y la plata ganan protagonismo entre las alternativas para regalar esta Navidad",
+   "source": "COPE",
+   "link": "https://news.google.com/rss/articles/CBMixgFBVV95cUxQVHlZSkNyZ3hXQVFaMTl6a3VJU2hTMGtwaVExTFhFQWcwZkxXbVMyVG51YzhoTjFkZVQ3eHc5UFRIY1VXWjZGeGthMllXUWVOZS1sVHV1MzcwRF9LVjc1RUJFNDN3YTVKaGhZN29HSjNubko3WVh5QzNUMUY5bi1EMnFZRjRaQzZTU0ZPMVNsQ0ljY0JPMmZEVUpsRng0M3VCVW11OExkYk0zb2hrNl9HME00VDVLYUwxZnUyNUE5NE5OaXY2M3c?oc=5",
+   "time": "2026-12-17T20:59:46Z",
    "asset": "gold"
   },
   {
@@ -105,27 +126,6 @@
    "source": "MarketScreener España",
    "link": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxQbGVOR2R4cml1NWVIUENES1VGdzF2NzV1Y3Vmd184ZHdpMWdySFFNNjlvVDZLbmxlRTQwZXEwTkJaek8ya2daOHRqU2dCUHM1OGhIVW4yMlpWM3NuMWxpM3JoWnAyRDZWRzZ1UG44cnlvYlpjOTFoeTkxVU4xdUhIMEZiT1JHZV9hbUR4dXRoOXhmdFBBYk9CU1NieTNPdkl4UnBRd3FkWmJ4V2JuTlNVRWswZkFmOEhWOVp5bWsxS2xoZWhRRkt0NEMyTC1GTFh1TzZ0NGpqZkJsc1U?oc=5",
    "time": "2026-12-17T14:20:35Z",
-   "asset": "gold"
-  },
-  {
-   "title": "Oro físico sin stock: plataforma de marca blanca de Hartmann & Benz",
-   "source": "FinanceFeeds",
-   "link": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxQUTdlMG53eGZsN21rTUl0LUN1MTdwWHNOMGkwSi1zRnRpTlVqcWxRekx2SXdPaVpRQ3dlaGtwQWR1dllXMUZlckVUSDJfaWo4d3dCNE0xN3BCN1Q3SUZDU2dGM3pNb2ZxVHNrcF9kc2FPbGhOYkdnVFFKdE9icXdKSktLM0pmdVg0eW1F?oc=5",
-   "time": "2026-12-17T13:20:31Z",
-   "asset": "gold"
-  },
-  {
-   "title": "¿Los precios del oro se disparan desde su mínimo de dos semanas, pudiendo alcanzar los 5.500 dólares si estalla la burbuja de la IA?",
-   "source": "Vietnam.vn",
-   "link": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPdFdmNVo0SmpvM2FxdmVTVUtvZ2ZfU3Y1YUVEVEZha2VwcHFURGtGU1FPb04xSHJma1p4OEl6TkFVUEl2Qkd5eERMaG1NdGNZb0g1ZUZEaEk3R3J6UVp6emsxeWRiUVIyRkZqQXFXbzVRckU3ajVXVUNDZzlYcTdzY1RMeTloang2a2oxbWlqUTkxMGsxS1VqYXdYRU40Wk9sMGc?oc=5",
-   "time": "2026-12-17T12:00:12Z",
-   "asset": "gold"
-  },
-  {
-   "title": "Oro sube mientras repunte del dólar se estanca y la atención se centra en tasas de la FED",
-   "source": "LaRepublica.co",
-   "link": "https://news.google.com/rss/articles/CBMizgFBVV95cUxNcDU2SEFGemU0dlIwbGt6TXA0czNvX0tVaDRpSVhyNmJXZENzdUctb3NhYVNrSEJjZUlwcXRKeHg2UVI0LWxDbHVtZWxlZGhfUUNyeDFoNmd0QkNiNzVXSnh5MTMtdXpIOXpfaUxLalNSTUctbVZuamIxTW1TZ3lQN1RJeXJ6M0tuQXpzN2Fxb21JR2Iyd1FkbGFIMmZpMGJPZ091a19YNHlaZVZwRUdMbVFkYmd1VHVkdUZlcWRpcUg2X1ZkczdpSjRreFY5Z9IBzgFBVV95cUxQaWRWTG1iTUtOaFk3ZEZSOVFXOF95ZkNDUXc4aUtOSHlLQmZjNmwyNTJ2cXR2Ml9XYndLMGFsQi1FZE5GVTVFZ1dQamRZT3V6UDJlM1ZfYW8yWFpZbVlRZkY2UGd3cW1WV0ltOXd6WFlEX3JuWjJpbFBkdmlrajltVGhPUW9Uc1Zrb3pkcTE1em05SkVXU3ZHbFV1NjFrNU14V3ZHS1pvNUwtTmZoQ2VsOHNkb2pBcmxacmNUdFNoQnFfNUpVYW1Tdi1wXzRoQQ?oc=5",
-   "time": "2026-12-17T11:34:58Z",
    "asset": "gold"
   }
  ]
