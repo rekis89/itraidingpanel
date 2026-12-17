@@ -475,32 +475,69 @@
   .vd-scale i.on { background: var(--vc); box-shadow: 0 0 0 2px color-mix(in srgb, var(--vc) 35%, transparent); transform: scaleY(1.5); }
   .vd-ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 5px; }
   /* Fiabilidad de las señales */
-  .bt { margin: 14px 0 12px; padding: 10px 12px; border-radius: 10px; font-size: 13px;
-        background: color-mix(in srgb, var(--bg) 55%, transparent); border: 1px solid var(--line); }
-  .bt-head { font-weight: 600; margin-bottom: 6px; }
-  .bt-head .muted { font-weight: 400; font-size: 12px; }
-  .bt-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 4px 6px; margin: 0 -6px; border-radius: 8px; }
-  .bt-row.now { background: color-mix(in srgb, var(--accent) 12%, transparent); }
-  .bt-row .pill { font-size: 10px; padding: 2px 7px; min-width: 56px; text-align: center; }
-  .bt-r.good { color: var(--up); } .bt-r.bad { color: var(--down); } .bt-r.flat, .bt-r.weak { color: var(--muted); }
-  .bt-tag { margin-left: auto; font-size: 11px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); }
-  .bt-tag.good { color: var(--up); border-color: color-mix(in srgb, var(--up) 45%, var(--line)); }
-  .bt-tag.bad { color: var(--down); border-color: color-mix(in srgb, var(--down) 45%, var(--line)); }
-  .bt-vw { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
-  .bt-vw-head { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
-  .bt-vw-head .muted { font-weight: 400; font-size: 12px; }
-  .vw-grid { display: grid; grid-template-columns: auto 1fr 1fr; gap: 4px 8px; align-items: center; }
-  .vw-grid .pill { font-size: 10px; padding: 2px 7px; min-width: 56px; text-align: center; }
-  .vw-col { font-size: 11px; color: var(--muted); padding-left: 6px; }
-  .vw-cell { display: flex; flex-direction: column; padding: 3px 6px; border-radius: 8px; font-size: 12px; line-height: 1.35; }
-  .vw-cell b { font-size: 13px; }
-  .vw-cell.now { background: color-mix(in srgb, var(--accent) 12%, transparent); }
-  .vw-verdict { grid-column: 2 / -1; font-size: 12px; color: var(--muted); margin: -2px 0 4px 6px; }
-  .vw-verdict.good { color: var(--up); }
-  .vw-verdict.bad { color: var(--down); }
-  .bt-help { margin-top: 6px; font-size: 12px; color: var(--muted); line-height: 1.5; }
-  .bt-help summary { cursor: pointer; width: fit-content; }
-  .bt-help summary:hover { color: var(--text); }
+  .bt { margin: 14px 0 12px; padding: 14px; border-radius: 14px; font-size: 13px; border: 1px solid var(--line);
+        background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 7%, var(--card)) 0%, color-mix(in srgb, var(--bg) 60%, transparent) 70%); }
+  .bt2-h1 { font-size: 15px; font-weight: 700; }
+  .bt2-h2 { font-size: 14px; font-weight: 700; }
+  .bt2-sub { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.45; }
+  .bt2-sum { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0; padding: 10px 12px; border-radius: 12px; line-height: 1.5;
+             --sc: var(--muted); background: color-mix(in srgb, var(--sc) 10%, transparent); border: 1px solid color-mix(in srgb, var(--sc) 30%, var(--line)); }
+  .bt2-sum.good { --sc: var(--up); } .bt2-sum.bad { --sc: var(--down); } .bt2-sum.flat { --sc: var(--neutral); } .bt2-sum.weak { --sc: var(--accent); }
+  .bt2-sum .ico { font-size: 16px; line-height: 1.3; }
+  .bt2-cards { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .bt2-card { padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: rgb(255 255 255 / .025); }
+  .bt2-card.now { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
+  .bt2-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .bt2-top .pill, .bt2-vwname .pill { font-size: 10px; padding: 2px 8px; }
+  .bt2-nowtag { font-size: 11px; color: var(--accent); font-weight: 600; }
+  .bt2-verdict { margin-left: auto; font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 999px; color: var(--muted);
+                 border: 1px solid var(--line); }
+  .bt2-verdict.good { color: var(--up); background: color-mix(in srgb, var(--up) 12%, transparent); border-color: color-mix(in srgb, var(--up) 35%, transparent); }
+  .bt2-verdict.bad { color: var(--down); background: color-mix(in srgb, var(--down) 12%, transparent); border-color: color-mix(in srgb, var(--down) 35%, transparent); }
+  .bt2-verdict.flat { color: var(--neutral); border-color: color-mix(in srgb, var(--neutral) 35%, transparent); }
+  .bt2-main { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 6px; }
+  .bt2-num b { display: block; font-size: 26px; font-weight: 800; letter-spacing: -.5px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .bt2-num span { font-size: 11px; color: var(--muted); }
+  .bt2-curve { width: 46%; max-width: 160px; height: 44px; flex: none; }
+  .bt2-curve.up { color: var(--up); } .bt2-curve.down { color: var(--down); }
+  .bt2-curve .zero { stroke: var(--muted); stroke-opacity: .45; stroke-dasharray: 3 3; stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .bt2-money { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .bt2-money b { font-variant-numeric: tabular-nums; }
+  .bt2-num .good, .bt2-money .good, .bt2-vwrow .good { color: var(--up); }
+  .bt2-num .bad, .bt2-money .bad, .bt2-vwrow .bad { color: var(--down); }
+  .bt2-num .flat, .bt2-num .weak, .bt2-vwrow .flat, .bt2-vwrow .weak { color: var(--text); }
+  .bt2-bar { position: relative; height: 8px; border-radius: 99px; background: rgb(255 255 255 / .08); }
+  .bt2-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--up); }
+  .bt2-bar.low i { background: var(--down); }
+  .bt2-bar em { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--text); border-radius: 2px; opacity: .8; }
+  .bt2-barlbl { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted); margin-top: 5px; }
+  .bt2-barlbl b { color: var(--text); }
+  .bt2-foot { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .bt2-foot b { color: var(--text); font-weight: 600; }
+  .bt2-vw { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .bt2-vwside { margin-top: 10px; }
+  .bt2-vwname { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+  .bt2-vwv { font-size: 12px; color: var(--muted); }
+  .bt2-vwv.good { color: var(--up); } .bt2-vwv.bad { color: var(--neutral); }
+  .bt2-sub b { color: var(--text); font-weight: 600; }
+  .bt2-vwrow { display: grid; grid-template-columns: 92px minmax(0, 1fr) 62px 42px; gap: 8px; align-items: center;
+               padding: 4px 6px; margin: 0 -6px; border-radius: 8px; font-size: 12px; }
+  .bt2-vwrow.now { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .bt2-vwrow .lbl { color: var(--muted); }
+  .bt2-vwrow .lbl em { font-style: normal; color: var(--accent); font-weight: 600; }
+  .bt2-vwrow b { font-variant-numeric: tabular-nums; text-align: right; }
+  .bt2-vwrow small { color: var(--muted); text-align: right; font-size: 11px; }
+  .bt2-dbar { position: relative; height: 8px; border-radius: 99px; background: rgb(255 255 255 / .06); }
+  .bt2-dbar::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted); opacity: .6; }
+  .bt2-dbar i { position: absolute; top: 0; bottom: 0; border-radius: 99px; }
+  .bt2-dbar i.pos { left: 50%; background: var(--up); }
+  .bt2-dbar i.neg { right: 50%; background: var(--down); }
+  .bt2-help { margin-top: 12px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .bt2-help summary { cursor: pointer; width: fit-content; }
+  .bt2-help summary:hover { color: var(--text); }
+  .bt2-help ul { margin: 8px 0 0; padding-left: 18px; }
+  .bt2-help li { margin-bottom: 4px; }
+  .bt2-help b { color: var(--text); font-weight: 600; }
   .pill { font-weight: 800; letter-spacing: .5px; padding: 6px 14px; border-radius: 8px; font-size: 16px; }
   .pill.buy { background: color-mix(in srgb, var(--up) 18%, transparent); color: var(--up); }
   .pill.sell { background: color-mix(in srgb, var(--down) 18%, transparent); color: var(--down); }
@@ -1176,7 +1213,7 @@ const store = {
   del(k)    { try { localStorage.removeItem(k); } catch (e) { /* no disponible */ } },
 };
 // Velas y fiabilidad guardadas con el formato de antes del VWAP (sin volumen): se borran una vez
-try { Object.keys(localStorage).filter(k => /^(cc|bt)\|/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) { }
+try { Object.keys(localStorage).filter(k => /^(cc|bt|bt2)\|/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) { }
 const getKey = () => store.get('td_key') || '';
 const fmt = (n, d = 2) => Number(n).toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
 
@@ -2028,7 +2065,10 @@ function backtestSignals(cd, a, htfCd) {
   const sum = (arr) => {
     if (!arr.length) return { n: 0 };
     const wins = arr.filter(x => x > 0).length;
-    return { n: arr.length, win: wins / arr.length, avgR: arr.reduce((t, x) => t + x, 0) / arr.length };
+    let streak = 0, worst = 0;   // peor racha de pérdidas seguidas
+    for (const x of arr) { streak = x > 0 ? 0 : streak + 1; worst = Math.max(worst, streak); }
+    return { n: arr.length, wins, win: wins / arr.length, avgR: arr.reduce((t, x) => t + x, 0) / arr.length, worst,
+             seq: arr.map(x => Math.round(x * 100) / 100) };   // el resultado de cada operación, en orden (para la curva)
   };
   const vwap = !w ? null : { buy: { with: sum(byVw.buy.with), against: sum(byVw.buy.against) },
                              sell: { with: sum(byVw.sell.with), against: sum(byVw.sell.against) } };
@@ -2036,7 +2076,7 @@ function backtestSignals(cd, a, htfCd) {
 }
 // Se guarda un rato para no gastar consultas: el resultado sobre 1000 velas apenas cambia con una vela más
 async function getBacktest(a, interval) {
-  const k = `bt2|${a.id}${a.source === 'mt5' ? '.mt5' : ''}|${interval}`;   // bt2: ya con la medición del VWAP
+  const k = `bt3|${a.id}${a.source === 'mt5' ? '.mt5' : ''}|${interval}`;   // bt3: con la curva y la peor racha
   try { const c = JSON.parse(store.get(k) || 'null'); if (c && c.exp > Date.now()) return c.stats; } catch (e) { }
   const cd = await downloadCandles(a, interval, BT.size);
   if (cd.c.length < 260) throw new Error('No hay suficiente histórico');
@@ -2046,51 +2086,112 @@ async function getBacktest(a, interval) {
   store.set(k, JSON.stringify({ exp: Date.now() + step * 60000, stats }));
   return stats;
 }
-function btRowHtml(kind, st, current) {
-  const name = kind === 'buy' ? 'COMPRA' : 'VENTA';
-  if (!st.n) return `<div class="bt-row"><span class="pill ${kind}">${name}</span><span class="muted">sin señales en este periodo</span></div>`;
-  const avg = Math.round(st.avgR * 100) / 100 || 0;   // sin «-0,00»
-  const cls = st.n < 10 ? 'weak' : st.avgR > 0.1 ? 'good' : st.avgR < -0.1 ? 'bad' : 'flat';
-  const word = st.n < 10 ? 'pocas señales' : cls === 'good' ? 'ha funcionado' : cls === 'bad' ? 'no ha funcionado' : 'sin ventaja clara';
-  return `<div class="bt-row${current ? ' now' : ''}"><span class="pill ${kind}">${name}</span>
-    <span><b>${st.n}</b> señales · <b>${Math.round(st.win * 100)} %</b> ganadoras · <b class="bt-r ${cls}">${avg > 0 ? '+' : ''}${fmt(avg, 2)} R</b> de media</span>
-    <span class="bt-tag ${cls}">${word}</span></div>`;
+const BT_RISK = 100;   // euros de ejemplo arriesgados en cada operación, para traducir las R a dinero
+const BT_MIN_WIN = 1 / (1 + BT.rr);   // con 1:2, acertar más de 1 de cada 3 ya deja ganancia
+const btSide = (k) => k === 'buy' ? 'COMPRA' : 'VENTA';
+const btPlural = (k) => k === 'buy' ? 'compras' : 'ventas';
+const btR = (x) => { const v = Math.round(x * 100) / 100 || 0; return `${v > 0 ? '+' : v < 0 ? '−' : ''}${fmt(Math.abs(v), 2)} R`; };
+const btEur = (x) => { const v = Math.round(x) || 0; return `${v > 0 ? '+' : v < 0 ? '−' : ''}${fmt(Math.abs(v), 0)} €`; };
+function btClass(st) {   // ¿ha funcionado? (con menos de 10 operaciones no se saca conclusión)
+  if (!st.n || st.n < 10) return 'weak';
+  return st.avgR > 0.1 ? 'good' : st.avgR < -0.1 ? 'bad' : 'flat';
 }
-// Las señales separadas según salieran a favor del VWAP del día (compras por encima, ventas por debajo) o en contra
+const BT_WORD = { good: '✓ Ha funcionado', bad: '✕ No ha funcionado', flat: '≈ Sin ventaja clara', weak: 'Pocas operaciones' };
+// Curva de resultados: lo que habrías ido sumando operación a operación (en R), con la línea del cero
+function btCurve(seq, cls) {
+  if (!seq || seq.length < 2) return '';
+  let acc = 0; const pts = [0, ...seq.map(x => (acc += x))];
+  const lo = Math.min(0, ...pts), hi = Math.max(0, ...pts), span = hi - lo || 1, W = 120, H = 40;
+  const xy = pts.map((v, i) => [(i / (pts.length - 1)) * W, H - 3 - ((v - lo) / span) * (H - 6)]);
+  const line = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
+  const zero = (H - 3 - ((0 - lo) / span) * (H - 6)).toFixed(1), id = 'g' + Math.random().toString(36).slice(2, 8);
+  return `<svg class="bt2-curve ${cls}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Curva de resultados: ${btR(acc)} en total">
+    <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".35"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+    <line x1="0" x2="${W}" y1="${zero}" y2="${zero}" class="zero"/>
+    <path d="${line}L${W},${zero}L0,${zero}Z" fill="url(#${id})" stroke="none"/>
+    <path d="${line}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+}
+function btCard(kind, st, now) {
+  const cls = btClass(st), nowTag = now ? '<span class="bt2-nowtag">● señal de ahora</span>' : '';
+  if (!st.n) return `<div class="bt2-card ${kind} empty${now ? ' now' : ''}"><div class="bt2-top"><span class="pill ${kind}">${btSide(kind)}</span>${nowTag}</div>
+    <div class="muted">No ha habido ${btPlural(kind)} en estos días.</div></div>`;
+  const total = st.avgR * st.n, wins = st.wins ?? Math.round(st.win * st.n), pct = Math.round(st.win * 100);
+  return `<div class="bt2-card ${kind} ${cls}${now ? ' now' : ''}">
+    <div class="bt2-top"><span class="pill ${kind}">${btSide(kind)}</span>${nowTag}<span class="bt2-verdict ${cls}">${BT_WORD[cls]}</span></div>
+    <div class="bt2-main">
+      <div class="bt2-num"><b class="${cls}">${btR(st.avgR)}</b><span>de media por operación</span></div>
+      ${btCurve(st.seq, total >= 0 ? 'up' : 'down')}
+    </div>
+    <div class="bt2-money">Arriesgando ${BT_RISK} € en cada una: <b class="${total >= 0 ? 'good' : 'bad'}">${btEur(total * BT_RISK)}</b> en ${st.n} operaciones</div>
+    <div class="bt2-bar ${st.win >= BT_MIN_WIN ? 'ok' : 'low'}" role="img" aria-label="Acertó ${pct} %; con 1:2 hace falta más del ${Math.round(BT_MIN_WIN * 100)} %">
+      <i style="width:${pct}%"></i><em style="left:${(BT_MIN_WIN * 100).toFixed(1)}%"></em></div>
+    <div class="bt2-barlbl"><span>Acertó <b>${wins} de ${st.n}</b> (${pct} %)</span><span>hace falta más del ${Math.round(BT_MIN_WIN * 100)} %</span></div>
+    ${st.worst != null ? `<div class="bt2-foot">Peor racha: <b>${st.worst} ${st.worst === 1 ? 'pérdida' : 'pérdidas seguidas'}</b></div>` : ''}
+  </div>`;
+}
+// ¿Mejora si solo sigues las que van a favor del VWAP? (compras con el precio por encima, ventas por debajo)
+function btVwapVerdict(w, ag) {
+  if (w.n < 10 || ag.n < 10) return ['weak', 'Todavía pocas operaciones de alguna de las dos para saberlo'];
+  if (w.avgR - ag.avgR > 0.2) return ['good', '👉 A favor del VWAP han salido mejor'];
+  if (ag.avgR - w.avgR > 0.2) return ['bad', '👉 En contra del VWAP han salido mejor'];
+  return ['flat', 'Sin diferencia clara: el VWAP no ha ayudado a elegir'];
+}
 function btVwapHtml(v, verdict, side) {
-  const cell = (st, now) => {
-    if (!st.n) return `<div class="vw-cell${now ? ' now' : ''}"><span class="muted">sin señales</span></div>`;
-    const avg = Math.round(st.avgR * 100) / 100 || 0, cls = st.n < 10 ? 'weak' : avg > 0.1 ? 'good' : avg < -0.1 ? 'bad' : 'flat';
-    return `<div class="vw-cell${now ? ' now' : ''}"><b class="bt-r ${cls}">${avg > 0 ? '+' : ''}${fmt(avg, 2)} R</b>
-      <span class="muted">${st.n} señales · ${Math.round(st.win * 100)} %</span></div>`;
+  const all = ['buy', 'sell'].flatMap(k => [v[k].with, v[k].against]).filter(x => x.n).map(x => Math.abs(x.avgR));
+  const max = Math.max(0.5, ...all);
+  const row = (label, st, now) => {
+    if (!st.n) return `<div class="bt2-vwrow"><span class="lbl">${label}</span><div class="bt2-dbar"></div><b class="muted">—</b><small>0 op.</small></div>`;
+    const w = Math.min(50, Math.abs(st.avgR) / max * 50);
+    return `<div class="bt2-vwrow${now ? ' now' : ''}"><span class="lbl">${label}${now ? ' <em>● ahora</em>' : ''}</span>
+      <div class="bt2-dbar"><i class="${st.avgR >= 0 ? 'pos' : 'neg'}" style="width:${w.toFixed(1)}%"></i></div>
+      <b class="${btClass(st)}">${btR(st.avgR)}</b><small>${st.n} op.</small></div>`;
   };
-  const verdictOf = (w, ag) => w.n < 10 || ag.n < 10 ? ['weak', 'pocas señales para saberlo']
-    : w.avgR - ag.avgR > 0.2 ? ['good', 'a favor del VWAP han salido mejor'] : ag.avgR - w.avgR > 0.2 ? ['bad', 'en contra del VWAP han salido mejor']
-    : ['flat', 'sin diferencia clara'];
-  const row = (kind) => {
-    const s = v[kind], up = kind === 'buy', [cls, word] = verdictOf(s.with, s.against), here = verdict === kind;
-    return `<span class="pill ${kind}">${up ? 'COMPRA' : 'VENTA'}</span>${cell(s.with, here && side === (up ? 1 : -1))}${cell(s.against, here && side === (up ? -1 : 1))}
-      <div class="vw-verdict ${cls}">${word}</div>`;
+  const block = (kind) => {
+    const s = v[kind], up = kind === 'buy', [cls, word] = btVwapVerdict(s.with, s.against), here = verdict === kind;
+    return `<div class="bt2-vwside"><div class="bt2-vwname"><span class="pill ${kind}">${btSide(kind)}</span><span class="bt2-vwv ${cls}">${word}</span></div>
+      ${row('A favor', s.with, here && side === (up ? 1 : -1))}
+      ${row('En contra', s.against, here && side === (up ? -1 : 1))}</div>`;
   };
-  return `<div class="bt-vw"><div class="bt-vw-head">Las mismas señales según el VWAP del día <span class="muted">· no cambia la puntuación</span></div>
-    <div class="vw-grid"><span></span><span class="vw-col" title="Compras con el precio por encima del VWAP y ventas por debajo">A favor del VWAP</span>
-      <span class="vw-col" title="Compras con el precio por debajo del VWAP y ventas por encima">En contra</span>
-      ${row('buy')}${row('sell')}</div></div>`;
+  return `<div class="bt2-vw"><div class="bt2-h2">🧭 ¿Mejora si solo las sigues a favor del VWAP?</div>
+    <div class="bt2-sub">Las mismas operaciones, separadas según dónde estaba el precio al entrar. <b>A favor</b>: compras con el precio
+      por encima del VWAP del día y ventas por debajo. <b>En contra</b>: al revés. Media por operación.</div>
+    ${block('buy')}${block('sell')}</div>`;
+}
+// La conclusión en una frase: qué dice el panel ahora y cómo han salido esas mismas señales
+function btSummary(stats, verdict, side) {
+  if (verdict === 'neutral') return ['flat', '⏸️', 'Ahora el panel no da señal (NEUTRAL). Abajo tienes cómo han salido sus compras y sus ventas, por si aparece una.'];
+  const st = stats[verdict], cls = btClass(st), name = btSide(verdict), pl = btPlural(verdict);
+  let txt = !st.n ? `Ahora el panel dice <b>${name}</b>, pero en estos días no ha habido ${pl} con las que compararla.`
+    : st.n < 10 ? `Ahora el panel dice <b>${name}</b>, pero solo ha habido ${st.n} ${pl} en estos días: muy pocas para saber si funcionan.`
+    : cls === 'good' ? `Ahora el panel dice <b>${name}</b>, y sus ${pl} <b>han funcionado</b>: ${btR(st.avgR)} de media por operación (${btEur(st.avgR * st.n * BT_RISK)} arriesgando ${BT_RISK} € en cada una).`
+    : cls === 'bad' ? `Ahora el panel dice <b>${name}</b>, pero sus ${pl} <b>no han funcionado</b> últimamente: ${btR(st.avgR)} de media por operación. Mejor ir con cuidado.`
+    : `Ahora el panel dice <b>${name}</b>; sus ${pl} han salido <b>sin ventaja clara</b> (${btR(st.avgR)} de media por operación).`;
+  const v = stats.vwap && stats.vwap[verdict];
+  if (v && side) {
+    const [vc] = btVwapVerdict(v.with, v.against), withNow = side === (verdict === 'buy' ? 1 : -1);
+    if (vc === 'good') txt += withNow ? ' Además va <b>a favor del VWAP</b>, como las que mejor han salido.' : ' Ojo: va <b>en contra del VWAP</b>, y esas han salido peor.';
+    if (vc === 'bad') txt += withNow ? ' Ojo: va a favor del VWAP, y aquí esas han salido peor.' : ' Va en contra del VWAP, que aquí han salido mejor.';
+  }
+  return [st.n >= 10 ? cls : 'weak', cls === 'good' ? '✅' : cls === 'bad' ? '⚠️' : 'ℹ️', txt];
 }
 function btHtml(stats, interval, verdict, side) {
-  const d = (t) => new Date(t * 1000).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: '2-digit', timeZone: 'UTC' });
-  return `<div class="bt-head">🎯 Fiabilidad de las señales en ${MX_HEAD[interval] || INTERVALS[interval].label}
-      <span class="muted">· ${stats.bars} velas, del ${d(stats.from)} al ${d(stats.to)}</span></div>
-    ${btRowHtml('buy', stats.buy, verdict === 'buy')}${btRowHtml('sell', stats.sell, verdict === 'sell')}
+  const days = Math.max(1, Math.round((stats.to - stats.from) / 86400));
+  const span = days <= 60 ? `${days} días` : days <= 730 ? `${Math.round(days / 30.4)} meses` : `${fmt(days / 365, 1).replace(/,0$/, '')} años`;
+  const [cls, ico, txt] = btSummary(stats, verdict, side);
+  return `<div class="bt2-head"><div class="bt2-h1">🎯 ¿Han funcionado estas señales?</div>
+      <div class="bt2-sub">Si hubieras seguido cada COMPRA y VENTA nueva del panel en ${MX_HEAD[interval] || INTERVALS[interval].label} durante los últimos ${span} (${stats.bars} velas)</div></div>
+    <div class="bt2-sum ${cls}"><span class="ico">${ico}</span><span>${txt}</span></div>
+    <div class="bt2-cards">${btCard('buy', stats.buy, verdict === 'buy')}${btCard('sell', stats.sell, verdict === 'sell')}</div>
     ${stats.vwap ? btVwapHtml(stats.vwap, verdict, side) : ''}
-    <details class="bt-help"><summary>¿Cómo se calcula?</summary>
-      Se repite el análisis del panel vela a vela, como si hubieras seguido cada señal nueva de COMPRA o VENTA:
-      entrada al cierre de esa vela, stop a 1,5 ATR y objetivo al doble de lo arriesgado (1:2), con un máximo de 20 velas.
-      <b>R</b> es lo que arriesgas en cada operación: +2 R es ganar el doble de lo arriesgado y −1 R es perderlo.
-      Con 1:2 basta con acertar algo más de 1 de cada 3 para ganar, por eso lo importante es la media en R: si es positiva, esas señales han tenido ventaja.
-      ${stats.vwap ? `Con el VWAP, las mismas señales se separan según el precio estuviera por encima o por debajo del VWAP del día al entrar:
-      si las de a favor salen claramente mejor (más de 0,2 R de diferencia, con 10 señales o más de cada), filtrar por el VWAP te habría ayudado.` : ''}
-      No incluye comisiones ni deslizamiento, y que haya funcionado en el pasado no garantiza que funcione en el futuro.
+    <details class="bt2-help"><summary>¿Cómo se calcula y qué es la R?</summary>
+      <ul>
+        <li><b>Qué se hace:</b> se repite el panel vela a vela, como si hubieras entrado en cada señal nueva de COMPRA o VENTA al cierre de su vela.</li>
+        <li><b>Cada operación:</b> stop a 1,5 ATR y objetivo al doble de lo arriesgado (1:2). Si en 20 velas no toca ninguno, se cierra a mercado.</li>
+        <li><b>La R</b> es lo que arriesgas en cada operación: +2 R es ganar el doble de lo arriesgado y −1 R es perderlo. Con ${BT_RISK} € de riesgo, +0,40 R de media son +40 € por operación.</li>
+        <li><b>Aciertos:</b> con 1:2 basta con acertar algo más de 1 de cada 3 para ganar; por eso lo que manda es la media en R, no el porcentaje.</li>
+        <li><b>Curva:</b> lo que habrías ido sumando operación a operación. Si sube, esas señales han tenido ventaja.</li>
+        <li><b>Con menos de 10 operaciones</b> no se saca conclusión. No incluye comisiones ni deslizamiento, y que haya funcionado en el pasado no garantiza que funcione en el futuro.</li>
+      </ul>
     </details>`;
 }
 
