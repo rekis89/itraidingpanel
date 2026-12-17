@@ -452,7 +452,7 @@
                                          border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
   .verdict { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
   /* Fiabilidad de las señales */
-  .bt { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; font-size: 13px;
+  .bt { margin: 14px 0 12px; padding: 10px 12px; border-radius: 10px; font-size: 13px;
         background: color-mix(in srgb, var(--bg) 55%, transparent); border: 1px solid var(--line); }
   .bt-head { font-weight: 600; margin-bottom: 6px; }
   .bt-head .muted { font-weight: 400; font-size: 12px; }
@@ -2110,7 +2110,6 @@ async function runAnalysis(a, btn) {
         <span class="pill ${r.verdict}">${VERDICT_TEXT[r.verdict]}</span>
         <span class="muted">Puntuación ${r.total > 0 ? '+' : ''}${r.total} de ±${MAX_SCORE} · velas cerradas de ${label}</span>
       </div>
-      <div class="bt" id="bt-${a.id}"><span class="muted"><span class="spinner"></span>Calculando la fiabilidad de las señales…</span></div>
       ${chartLegend(a)}
       <div class="chart" id="chart-${a.id}"></div>
       <div class="chart-actions"><button data-expand="${a.id}">⤢ Ampliar gráfico</button></div>
@@ -2123,6 +2122,7 @@ async function runAnalysis(a, btn) {
             <span class="val">${c.value}</span>
           </li>`).join('')}
       </ul>
+      <div class="bt" id="bt-${a.id}"><span class="muted"><span class="spinner"></span>Calculando la fiabilidad de las señales…</span></div>
       <details class="zn" id="zn-${a.id}"${store.get('znCerrado') === '1' ? '' : ' open'}>
         <summary class="zn-head"><b>🎯 Zonas clave ahora</b><span class="zn-sum muted"><span class="spinner"></span>calculando…</span><span class="zn-car" aria-hidden="true">▾</span></summary>
         <div class="zn-body"></div></details>
