@@ -464,6 +464,59 @@
   ul.checks b { font-weight: 600; }
   .sqz-dot { width: 11px; height: 11px; border-radius: 3px; align-self: center; box-shadow: 0 0 0 1px rgba(255,255,255,.18); }
   .info-tag { font-size: 11px; }
+  /* Lector de velas: la última lectura de tu indicador LectorVelas en MT5 (US100 y oro de FTMO, 15M) */
+  .lv { --lv: var(--muted); margin-top: 14px; padding: 12px 14px 10px; border-radius: 12px; font-size: 13px;
+        border: 1px solid color-mix(in srgb, var(--lv) 30%, var(--line));
+        background: linear-gradient(150deg, color-mix(in srgb, var(--lv) 12%, transparent), transparent 55%); }
+  .lv.lv-up { --lv: var(--up); } .lv.lv-down { --lv: var(--down); } .lv.lv-flat { --lv: #94a3b8; }
+  .lv-head { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .lv-head b { color: var(--text); font-weight: 600; font-size: 13px; }
+  .lv-head .lv-when { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .lv-main { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; }
+  .lv-glyph { width: 48px; height: 48px; border-radius: 10px; display: grid; place-items: center;
+              background: color-mix(in srgb, var(--lv) 16%, transparent); }
+  .lv-glyph svg { width: 32px; height: 32px; display: block; overflow: visible; }
+  .lv-name { font-size: 17px; font-weight: 700; line-height: 1.2; }
+  .lv-type { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .lv-tier { font-size: 10px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; padding: 3px 8px; border-radius: 6px;
+             white-space: nowrap; align-self: start; color: var(--lv); background: color-mix(in srgb, var(--lv) 16%, transparent); }
+  .lv-tier.t0 { color: var(--muted); background: rgb(255 255 255 / .06); }
+  .lv-state { display: flex; align-items: center; gap: 7px; margin: 10px 0 0; font-size: 12px; }
+  .lv-state i { font-style: normal; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700;
+                background: rgb(255 255 255 / .08); color: var(--muted); flex: none; }
+  .lv-state.s1 i { background: color-mix(in srgb, var(--up) 22%, transparent); color: var(--up); }
+  .lv-state.s2 i { background: color-mix(in srgb, var(--down) 22%, transparent); color: var(--down); }
+  .lv-state.s0 i { animation: lvPulse 1.6s ease-in-out infinite; }
+  @keyframes lvPulse { 50% { opacity: .45; } }
+  .lv-stat { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: rgb(0 0 0 / .18); }
+  .lv-stat-h { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+  .lv-bar { display: grid; grid-template-columns: 54px 1fr 52px; gap: 8px; align-items: center; font-size: 12px; margin-top: 5px; }
+  .lv-bar span { color: var(--muted); }
+  .lv-bar b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .lv-track { height: 7px; border-radius: 4px; background: rgb(255 255 255 / .07); overflow: hidden; }
+  .lv-track i { display: block; height: 100%; border-radius: 4px; background: var(--lv); }
+  .lv-bar.base .lv-track i { background: rgb(255 255 255 / .28); }
+  .lv-edge { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .lv-edge.pos { color: var(--up); } .lv-edge.neg { color: var(--down); }
+  .lv-meta { margin-top: 8px; font-size: 11px; color: var(--muted); line-height: 1.5; }
+  .lv-levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; margin-top: 10px; }
+  .lv-levels div { padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line); }
+  .lv-levels span { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+  .lv-levels b { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .lv-more { margin-top: 10px; font-size: 12px; line-height: 1.55; }
+  .lv-more summary { cursor: pointer; color: var(--accent); width: fit-content; font-size: 12px; }
+  .lv-more p { margin: 8px 0 0; }
+  .lv-more ul { margin: 6px 0 0; padding-left: 18px; }
+  .lv-more li { margin: 2px 0; }
+  .lv-more h4 { margin: 10px 0 0; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); font-weight: 600; }
+  .lv-recent { display: flex; gap: 6px; overflow-x: auto; margin-top: 10px; padding-bottom: 2px; scrollbar-width: none; }
+  .lv-recent::-webkit-scrollbar { display: none; }
+  .lv-chip { flex: none; display: flex; align-items: center; gap: 5px; font-size: 11px; padding: 3px 8px; border-radius: 999px;
+             border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .lv-chip b { color: var(--text); font-weight: 600; }
+  .lv-chip .up { color: var(--up); } .lv-chip .down { color: var(--down); }
+  .lv-foot { margin-top: 8px; font-size: 11px; color: var(--muted); }
+  .lv-empty { font-size: 12px; color: var(--muted); }
   .val { color: var(--muted); font-variant-numeric: tabular-nums; }
   .tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--accent);
          border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); border-radius: 4px; padding: 0 4px; margin-left: 4px; }
@@ -1374,6 +1427,78 @@ function sqzFromMt5(a, cd) {
   return { name, own: true, info: true, value: fmt(q.squeeze), score: 0,
            color: SQZ_HEX[c], colorName: SQZ_COLOR[c], text: parts.join(' · ') };
 }
+// ===================== LECTOR DE VELAS (tu indicador LectorVelas 2.02 en MT5, 15M) =====================
+// El puente publica la última lectura que deja el indicador tras cada vela cerrada: aquí solo se enseña, no se recalcula.
+const LV_TIER = ['Sin ventaja', 'Prometedor', 'Validado'];
+const LV_STATE = [['⏳', 'Pendiente: lo confirma o lo anula el cierre de la próxima vela'], ['✓', 'Confirmado: la vela siguiente fue a su favor'],
+                  ['✕', 'Anulado: el precio cerró en contra'], ['–', 'Sin definir: la vela siguiente no confirmó ni anuló']];
+const lvEsc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const lvHour = (t) => new Date(t * 1000).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+// Dibujo de 1 a 3 velas: la última, la del patrón, en su color
+function lvGlyph(n, dir) {
+  n = Math.max(1, Math.min(3, n || 1));
+  const w = 8, gap = 4, x0 = (32 - (n * w + (n - 1) * gap)) / 2;
+  return `<svg viewBox="0 0 32 32" aria-hidden="true">${Array.from({ length: n }, (_, i) => {
+    const last = i === n - 1, x = x0 + i * (w + gap), cx = x + w / 2;
+    // las velas de antes, más pequeñas y del color contrario; la del patrón, grande y en su color
+    const col = last ? 'var(--lv)' : (dir > 0 ? 'var(--down)' : 'var(--up)');
+    const [top, bt, bb, bot] = last ? [3, 7, 25, 29] : [9 + i * 2, 12 + i * 2, 20 - i, 23 - i];
+    return `<g style="opacity:${last ? 1 : .55}"><line x1="${cx}" y1="${top}" x2="${cx}" y2="${bot}" style="stroke:${col};stroke-width:1.5;stroke-linecap:round"/>
+      <rect x="${x}" y="${bt}" width="${w}" height="${bb - bt}" rx="1.6" style="fill:${col}"/></g>`;
+  }).join('')}</svg>`;
+}
+function lectorHtml(a) {
+  const d = (mt5Mem[a.id] || {}).data, q = d && d.lector && d.lector['15m'];
+  const box = (cls, inner) => `<section class="lv lv-${cls}" aria-label="Lector de velas">
+    <div class="lv-head"><span aria-hidden="true">🕯</span><b>Lector de velas</b><span class="tag">tuyo</span>${inner.when || ''}</div>${inner.body}</section>`;
+  if (!q) return box('flat', { body: `<div class="lv-empty">${d ? 'No llega de tu MT5: pon tu indicador LectorVelas (2.02 o más) en el gráfico de 15M de este activo.'
+                                                          : 'Esperando los datos de tu MT5…'}</div>` });
+  const v15 = (d.velas || {})['15m'] || [], last15 = v15.length ? v15[v15.length - 1][0] : q.vela;
+  const lag = Math.round((last15 - q.vela) / 900);
+  if (lag > 2) return box('flat', { body: `<div class="lv-empty">Tu lector lleva ${lag} velas sin actualizarse: ¿sigue puesto en el gráfico de 15M?</div>` });
+  const p = q.ultima, ago = (t) => Math.max(0, Math.round((q.vela - t) / 900));
+  const agoTxt = (n) => n === 0 ? 'última vela cerrada' : n === 1 ? 'hace 1 vela' : `hace ${n} velas`;
+  if (!p) return box('flat', { when: `<span class="lv-when">15M</span>`,
+    body: `<div class="lv-empty">Sin patrones que pasen tu filtro en las últimas ${q.analizadas || ''} velas. En cuanto aparezca uno, saldrá aquí.</div>` });
+  const dirCls = p.estado === 2 || p.veredicto === 0 ? 'flat' : p.dir > 0 ? 'up' : 'down';
+  const st = q.ultima.stats, n = ago(p.vela), es = LV_STATE[p.estado] || LV_STATE[0];
+  const pct = (x) => `${fmt(x, 1)} %`;
+  const stat = st ? `<div class="lv-stat">
+      <div class="lv-stat-h"><span>Lo que acertó en el estudio</span>
+        <span class="lv-edge ${st.ventaja > 0 ? 'pos' : st.ventaja < 0 ? 'neg' : ''}">${st.ventaja > 0 ? '+' : st.ventaja < 0 ? '−' : ''}${fmt(Math.abs(st.ventaja), 1)} puntos</span></div>
+      <div class="lv-bar"><span>Acertó</span><div class="lv-track"><i style="width:${Math.min(100, st.acierto)}%"></i></div><b>${pct(st.acierto)}</b></div>
+      <div class="lv-bar base"><span>Al azar</span><div class="lv-track"><i style="width:${Math.min(100, st.azar)}%"></i></div><b>${pct(st.azar)}</b></div>
+      <div class="lv-meta">${st.casos} casos en ${lvEsc(st.donde)} · ${st.p < 0.05 ? 'significativo' : 'puede ser azar'} (p = ${fmt(st.p, 2)})
+        · con stop 1 ATR y objetivo 2 ATR: ${st.r > 0 ? '+' : st.r < 0 ? '−' : ''}${fmt(Math.abs(st.r), 2)} R por operación</div>
+    </div>` : `<div class="lv-meta">Sin datos del estudio para este patrón.</div>`;
+  const lv = [p.confirma != null && [p.dir > 0 ? 'Confirma si cierra sobre' : 'Confirma si cierra bajo', p.confirma],
+              p.invalida != null && ['Se anula en', p.invalida],
+              [p.dir > 0 ? 'Próxima resistencia' : 'Próximo soporte', p.objetivo]].filter(Boolean);
+  const ctx = (p.contexto || '').split('\n').filter(Boolean);
+  const rec = (q.recientes || []).slice(1).map(r => `<span class="lv-chip" title="${lvEsc(r.tipo)} · ${LV_TIER[r.veredicto] || ''} · ${(LV_STATE[r.estado] || LV_STATE[0])[1]}">
+      <span class="${r.veredicto === 0 || r.estado === 2 ? '' : r.dir > 0 ? 'up' : 'down'}">${r.dir > 0 ? '▲' : '▼'}</span><b>${lvEsc(r.nombre)}</b>
+      ${lvHour(r.vela)} ${(LV_STATE[r.estado] || LV_STATE[0])[0]}</span>`).join('');
+  return box(dirCls, {
+    when: `<span class="lv-when">15M · ${agoTxt(n)}</span>`,
+    body: `<div class="lv-main">
+        <div class="lv-glyph">${lvGlyph(p.velas, p.dir)}</div>
+        <div><div class="lv-name">${lvEsc(p.nombre)}</div>
+          <div class="lv-type">${lvEsc(p.tipo)} · ${p.velas} vela${p.velas > 1 ? 's' : ''} · cierre de las ${lvHour(p.vela + 900)}</div></div>
+        <span class="lv-tier t${p.veredicto}" title="${lvEsc(p.veredicto_txt)}">${LV_TIER[p.veredicto] || ''}</span>
+      </div>
+      <div class="lv-state s${p.estado}"><i aria-hidden="true">${es[0]}</i><span>${es[1]}</span></div>
+      ${stat}
+      <div class="lv-levels">${lv.map(([k, v]) => `<div><span>${k}</span><b>${v == null ? '—' : fmt(v, a.id === 'gold' ? 2 : 1)}</b></div>`).join('')}</div>
+      <details class="lv-more"><summary>Qué está pasando y contexto</summary>
+        ${p.que ? `<p>${lvEsc(p.que)}</p>` : ''}
+        ${ctx.length ? `<h4>Contexto</h4><ul>${ctx.map(x => `<li>${lvEsc(x)}</li>`).join('')}</ul>` : ''}
+        ${p.teoria ? `<h4>Lo que dicen los libros</h4><p>${lvEsc(p.teoria)}</p>` : ''}
+        ${p.conclusion ? `<h4>Conclusión del estudio</h4><p>${lvEsc(p.conclusion)}</p>` : ''}
+      </details>
+      ${rec ? `<div class="lv-recent" aria-label="Lecturas anteriores">${rec}</div>` : ''}
+      <div class="lv-foot">De tu indicador en MT5 · probabilidades, no certezas</div>`
+  });
+}
 function squeezeCheck(cd) {
   const q = squeeze(cd), i = cd.c.length - 1, c = q.clr[i], a = q.adx[i], a1 = q.adx[i - 1];
   if (c === null || a === null) return null;
@@ -1804,7 +1929,8 @@ async function runAnalysis(a, btn) {
             <span><b>${c.name}</b>${c.own ? ' <span class="tag">tuyo</span>' : ''}${c.info ? ' <span class="muted info-tag">no suma</span>' : ''}<br><span class="muted">${c.text}</span></span>
             <span class="val">${c.value}</span>
           </li>`).join('')}
-      </ul>`;
+      </ul>
+      ${a.source === 'mt5' ? lectorHtml(a) : ''}`;
     res.classList.add('show');
     getBacktest(a, interval)
       .then(stats => { const el = $('bt-' + a.id); if (el && $('interval').value === interval) el.innerHTML = btHtml(stats, interval, r.verdict); })

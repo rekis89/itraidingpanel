@@ -300,3 +300,12 @@ En `mt5_puente.py`, añade una línea en `SIMBOLOS` con el nombre exacto del sí
   - *git push*: no hay internet o falta entrar en GitHub. Haz una vez `git push` a mano en la carpeta del proyecto.
 - **No llegan los avisos de Telegram:** haz doble clic en `probar_telegram.bat`. Si da error, vuelve a ejecutar `configurar_telegram.bat`. En `salida\puente.log` verás cada aviso enviado (*Aviso enviado por Telegram*) o el error (*Telegram: …*).
 - **La tarjeta dice que tu MT5 no recibe velas nuevas:** MetaTrader está abierto pero desconectado de FTMO. Mira la esquina de abajo a la derecha de MT5.
+
+## Lector de velas en la web
+
+Tu indicador `LectorVelas` (2.02 o más) guarda, cada vez que cierra una vela, su última lectura en
+`%APPDATA%\MetaQuotes\Terminal\Common\Files\itraidingpanel\lector_<símbolo>_M15.json`: el patrón, su veredicto
+(sin ventaja / prometedor / validado), si la vela siguiente lo confirmó, la estadística real del estudio, los niveles,
+el contexto y las 5 lecturas anteriores. El puente lo publica con las velas (`lector` en `us100.json` y `xauusd.json`) y
+la web lo enseña en la caja del US100 y del oro de FTMO, después de «Precio vs EMA 20», sin recalcular nada.
+Se apaga con el parámetro *Guardar la última lectura para el puente* del indicador. Copia de la 2.01 en `copias\indicadores`.

@@ -296,6 +296,31 @@ def leer_squeeze(simbolo, desfase_h):
     return out
 
 
+LECTOR_TF = {"15m": "M15"}   # temporalidades en las que tienes tu Lector de Velas
+
+
+def leer_lector(simbolo, desfase_h):
+    """{tf: lectura} que tu indicador LectorVelas (2.02 o más) deja tras cada vela cerrada: su última lectura
+    con la estadística real del estudio y las anteriores. Solo lee el archivo; horas del servidor a la universal."""
+    out = {}
+    for tf, nombre_tf in LECTOR_TF.items():
+        ruta = SQZ_CARPETA / f"lector_{simbolo}_{nombre_tf}.json"
+        try:
+            d = json.loads(ruta.read_text(encoding="utf-8-sig"))
+        except Exception:
+            continue
+        off = int(desfase_h) * 3600
+        for k in ("escrito", "vela"):
+            if d.get(k):
+                d[k] = int(d[k]) - off
+        for p in [d.get("ultima")] + list(d.get("recientes") or []):
+            if p and p.get("vela"):
+                p["vela"] = int(p["vela"]) - off
+        d["leido"] = int(ruta.stat().st_mtime)
+        out[tf] = d
+    return out
+
+
 def generar():
     """Devuelve {archivo: datos} con todos los símbolos."""
     with MT5_LOCK:
@@ -314,6 +339,7 @@ def generar():
             "desfase_servidor_h": horas,
             "velas": velas[simbolo],
             "squeeze": leer_squeeze(simbolo, horas),     # de tu indicador en MT5 (vacío si no lo tienes puesto)
+            "lector": leer_lector(simbolo, horas),       # de tu Lector de Velas en MT5 (igual)
         }
         for simbolo, archivo in SIMBOLOS.items()
     }
@@ -364,7 +390,7 @@ def _publicar(todos, publicaciones=[0]):
 
 
 def huella(todos):
-    return hashlib.sha1(json.dumps([[d["velas"], d.get("squeeze")] for d in todos.values()]).encode()).hexdigest()
+    return hashlib.sha1(json.dumps([[d["velas"], d.get("squeeze"), d.get("lector")] for d in todos.values()]).encode()).hexdigest()
 
 
 # ---------------------------------------------------------------- avisos por Telegram
