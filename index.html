@@ -2008,8 +2008,9 @@ function verdictHtml(r, label) {
   const cells = Array.from({ length: MAX_SCORE * 2 + 1 }, (_, i) => {
     const v = i - MAX_SCORE, zone = v >= THRESHOLD ? 'buy' : v <= -THRESHOLD ? 'sell' : '';
     return `<i class="${zone}${v === t ? ' on' : ''}" title="${v > 0 ? '+' : ''}${v}"></i>`; }).join('');
+  const ico = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${VD_ICON[r.verdict]}</svg>`;
   return `<div class="verdict ${r.verdict}">
-      <div class="vd-band"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${VD_ICON[r.verdict]}</svg><span>${VERDICT_TEXT[r.verdict]}</span></div>
+      <div class="vd-band">${ico}<span>${VERDICT_TEXT[r.verdict]}</span>${ico}</div>
       <div class="vd-score">
         <div class="vd-top"><b>Puntuación <span>${r.total > 0 ? '+' : ''}${r.total}</span> de ±${MAX_SCORE}</b><span class="muted">velas cerradas de ${label}</span></div>
         <div class="vd-scale" role="img" aria-label="Puntuación ${r.total} en una escala de −${MAX_SCORE} a +${MAX_SCORE}">${cells}</div>
