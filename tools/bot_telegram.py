@@ -568,7 +568,9 @@ def fin_de_pausa(cfg):
     if p and p.get("hasta", 0) <= time.time():
         P.PAUSA.unlink(missing_ok=True)
         P.log("Se acabó la pausa de los avisos.")
-        responder(cfg, "▶️ Se acabó la pausa: vuelven los avisos de señales, eventos, operaciones y del puente.")
+        import plantilla as T
+        responder(cfg, T.mensaje(T.PAUSA, "Avisos", "Se acabó la pausa ✅", [
+            ("🔔", "Vuelven los avisos de señales, eventos, operaciones y del puente.")], T.PUENTE_ORIGEN, "bot"))
 
 
 def escuchar(puente):

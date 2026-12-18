@@ -23,7 +23,8 @@ El puente es un pequeño programa que lee las velas del **US100.cash** y del **X
 | `bot_telegram.py` | Las órdenes del bot (/estado, /precio, /pausa...): el puente las contesta desde otro hilo. |
 | `resumen_semanal.py` | Calcula las señales de la semana y cómo habrían salido. |
 | `configurar_posiciones.bat` | Doble clic: elige la contraseña para ver tus posiciones en el panel (cifradas). Instala el paquete de cifrado si falta. Repítelo para cambiarla. |
-| `avisos_mt5.py` | Lee los avisos que tus MT5 mandan al móvil (Squeeze, lector de velas, robots...) para reenviarlos a Telegram. |
+| `avisos_mt5.py` | Lee los avisos que tus MT5 mandan al móvil (Squeeze, lector de velas, robots...) para reenviarlos a Telegram, ordenados con el formato común. |
+| `plantilla.py` | El formato común de todos los avisos de Telegram (emoji del tipo, activo, qué pasa, datos y pie) y la lista de emojis. |
 | `primera_vela.py` | Calcula la decisión del día de tu robot PrimeraVelaNY (primera vela de Nueva York en el US100), igual que el robot y el panel. |
 | `cierre_dia.py` | Da forma al cierre del día por Telegram (cuentas, operaciones de hoy, límites de FTMO, señales, alineaciones, primera vela NY y eventos de mañana). |
 | `semaforo.py` | Calcula el semáforo del panel (la puntuación de −6 a +6 de cada temporalidad) para los avisos de alineación por Telegram. |
@@ -129,6 +130,24 @@ Sin usar el panel, abre `telegram.json` con el Bloc de notas y edita la parte `"
 - Si falla el envío (por ejemplo, sin internet), lo reintenta en la vuelta siguiente; el panel se sigue actualizando igual.
 - **Para dejar de recibir avisos:** borra `telegram.json`.
 - En un ordenador nuevo, repite estos pasos (puedes usar el mismo bot y el mismo token).
+
+## Cómo se leen los avisos
+
+Todos los avisos (del puente, de tus robots e indicadores y de GitHub) tienen la misma forma (`plantilla.py`):
+
+```
+⚡ US100 · Señal de COMPRA 🟢          ← emoji del tipo de aviso · activo · qué pasa
+📍 IK Bot · vela de 15M recién cerrada  ← los datos, uno por línea, cada uno con su emoji
+💵 Precio 27.228,23
+🛑 Stop 27.008,88 · swing
+🤖 Robots · IK Bot · 12:45              ← de qué cuenta o programa viene, quién lo dice y a qué hora
+```
+
+- **El primer emoji dice qué tipo de aviso es:** ⚡ señal · ⏸️ señal que el robot no opera · 🚦 semáforo alineado · 🧱 zona clave · 🌀 Squeeze · 🟣 VWAP · 🕯️ lector de velas · 🗽 primera vela NY · 📥 operación abierta · ✅ ❌ ⚖️ operación cerrada (ganada, perdida, a cero) · ✂️ cierre parcial · 🛡️ gestión (break even, stop puesto) · 🚀 trailing · 🚨 límites de FTMO y guardián · 🏆 objetivo de FTMO · 📰 noticia · 👁️ Vigilante · 🔌 puente o MT5 parados · 🧠 Gemini · 🔔 prueba · 📲 otros avisos de MT5.
+- **🟢 / 🔴 al final del título:** compra o venta (al alza o a la baja). ⚪: sin dirección o no se opera.
+- **El pie:** 🤖 Robots o ✋ Manual (la cuenta de MT5), 📊 Panel (lo calcula el puente como la web), 🖥️ Puente o ☁️ GitHub.
+- `probar_telegram.bat` te manda un mensaje de prueba con esta misma lista.
+- Los avisos de tus MT5 se reordenan al reenviarlos: tus robots e indicadores no se tocan y al móvil (app de MetaTrader) les siguen llegando igual.
 
 ## Análisis del día y resumen rápido por Telegram
 

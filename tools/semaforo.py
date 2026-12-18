@@ -184,9 +184,11 @@ def lista_es(cosas):
 
 
 def texto(clave, e, tfs, precio_txt, panel):
-    nombre = ACTIVOS[clave]["nombre"]
+    """Aviso de Telegram (HTML, formato común de plantilla.py) de un activo alineado."""
+    import plantilla as T
     compra = e["v"] == "buy"
     puntos = " · ".join(f"{senales.NOMBRE_TF[tf]} {e['tfs'][tf][0]:+d}" for tf in tfs)
-    return (f"{'🟢' if compra else '🔴'} {nombre}: alineado {'al alza ▲' if compra else 'a la baja ▼'}\n"
-            f"{'COMPRA' if compra else 'VENTA'} en {lista_es(senales.NOMBRE_TF[t] for t in tfs)} ({puntos})\n"
-            f"Precio {precio_txt} · Revisa el gráfico antes de operar: {panel}")
+    return T.mensaje(T.SEMAFORO, ACTIVOS[clave]["nombre"], f"Alineado {'al alza' if compra else 'a la baja'} {T.punto(compra)}", [
+        ("📶", f"{'COMPRA' if compra else 'VENTA'} en {lista_es(senales.NOMBRE_TF[t] for t in tfs)} a la vez"),
+        ("🧮", f"Puntos: {puntos}"),
+        ("💵", f"Precio {precio_txt}")], T.PANEL_ORIGEN, "Semáforo", enlace=panel)

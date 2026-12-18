@@ -88,21 +88,23 @@ def _hora(ts):
 
 
 def texto(e):
-    """Mensaje de Telegram (HTML) con la decisión del día."""
-    pie = "<i>🗽 Primera vela NY · US100 · calculada como tu robot PrimeraVelaNY</i>"
+    """Mensaje de Telegram (HTML, formato común de plantilla.py) con la decisión del día."""
+    import plantilla as T
+    pie = (T.PANEL_ORIGEN, "como tu robot PrimeraVelaNY", e.get("decision"))
     if e["fase"] == "sin_vela":
-        return f"⚪ <b>Primera vela NY: hoy no hay vela de las 9:30</b>\nFestivo en EE. UU. o mercado sin datos: el robot no opera.\n{pie}"
+        return T.mensaje(T.PRIMERA_VELA, "US100", "Primera vela: hoy no hay ⚪", [
+            ("💤", "Festivo en EE. UU. o mercado sin datos: el robot no opera.")], *pie)
     lado = "COMPRA" if e["dir"] > 0 else "VENTA"
     minimo = f"{PV['fuerza']:.2f}".replace(".", ",")
     fuerza = f"{e['fuerza']:.2f}".replace(".", ",")
     if e["dir"] == 0:
-        return f"⚪ <b>Primera vela NY: sin dirección</b>\nLa vela cerró justo en la EMA 12: hoy no se opera.\n{pie}"
+        return T.mensaje(T.PRIMERA_VELA, "US100", "Primera vela: sin dirección ⚪", [
+            ("💤", "La vela cerró justo en la EMA 12: hoy no se opera.")], *pie)
+    velas = ("🕯️", f"Cierre de la vela {_precio(e['cierre'])} · EMA 12 {_precio(e['ema'])}")
     if not e["fuerte"]:
-        return (f"⚪ <b>Primera vela NY: {lado.lower()} floja, hoy no se opera</b>\n"
-                f"Fuerza {fuerza} ATR (necesita {minimo})\n"
-                f"Cierre de la vela {_precio(e['cierre'])} · EMA 12 {_precio(e['ema'])}\n{pie}")
-    return (f"{'🟢' if e['dir'] > 0 else '🔴'} <b>Primera vela NY: {lado}</b>\n"
-            f"Señal fuerte: el robot entra ahora · fuerza {fuerza} ATR (mínimo {minimo})\n"
-            f"Cierre de la vela {_precio(e['cierre'])} · EMA 12 {_precio(e['ema'])}\n"
-            f"🛑 Stop {_precio(e['stop'])} ({e['puntos_stop']:.0f} puntos desde el cierre)\n"
-            f"⏰ Cierra la operación a las {_hora(e['salida'])} (hora de España)\n{pie}")
+        return T.mensaje(T.PRIMERA_VELA, "US100", f"Primera vela: {lado.lower()} floja ⚪", [
+            ("💤", f"Hoy no se opera: fuerza {fuerza} ATR y necesita {minimo}"), velas], *pie)
+    return T.mensaje(T.PRIMERA_VELA, "US100", f"Primera vela: {T.lado(e['dir'] > 0, lado + ' fuerte')}", [
+        ("💪", f"Señal fuerte: el robot entra ahora · fuerza {fuerza} ATR (mínimo {minimo})"), velas,
+        ("🛑", f"Stop {_precio(e['stop'])} ({e['puntos_stop']:.0f} puntos desde el cierre)"),
+        ("⏰", f"Cierra la operación a las {_hora(e['salida'])} (hora de España)")], *pie)

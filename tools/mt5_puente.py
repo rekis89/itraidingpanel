@@ -74,6 +74,7 @@ import primera_vela  # noqa: E402
 import semaforo  # noqa: E402
 import cierre_dia  # noqa: E402
 import zonas  # noqa: E402
+import plantilla  # noqa: E402
 
 # Tu MT5 principal (el de los robots). Si ya está abierto, el puente se
 # engancha a él; no abre otra sesión ni cambia de cuenta.
@@ -589,11 +590,8 @@ def avisar(todos):
                     AVISADOS.write_text(json.dumps(hechos), encoding="utf-8")
                     log(f"Aviso sin mandar (en pausa o fuera de horario): {senales.texto_aviso(simbolo, tipo, direccion, motivo, tf)}")
                     continue
-                hora = dt.datetime.fromtimestamp(cierre).strftime("%H:%M")
-                texto = (f"{senales.texto_aviso(simbolo, tipo, direccion, motivo, tf)}\n"
-                         f"Vela de {senales.NOMBRE_TF[tf]} cerrada a las {hora} · precio {precio(ultima[4])}\n"
-                         f"Revisa el gráfico antes de operar: {PANEL}")
-                enviar(cfg, texto)                     # si falla, se reintenta en la próxima vuelta
+                texto = senales.mensaje_aviso(simbolo, tipo, direccion, motivo, tf, cierre, precio(ultima[4]), PANEL)
+                enviar(cfg, texto, html=True)          # si falla, se reintenta en la próxima vuelta
                 hechos[clave] = ultima[0]
                 AVISADOS.write_text(json.dumps(hechos), encoding="utf-8")
                 log(f"Aviso enviado por Telegram: {senales.texto_aviso(simbolo, tipo, direccion, motivo, tf)}")
@@ -659,18 +657,25 @@ def noticias_proximas(conf, ahora, eventos):
 
 
 def texto_noticias(grupo, ahora):
+    """Aviso (HTML) de las noticias de alto impacto que salen a la misma hora."""
     cuando = grupo[0][0]
-    hora = dt.datetime.fromtimestamp(cuando).strftime("%H:%M")
     falta = max(1, round((cuando - ahora) / 60))
-    num = lambda v: v.replace(".", ",") if v else "—"
-    lineas = [f"⚠️ En {falta} min ({hora}), noticia{'s' if len(grupo) > 1 else ''} de alto impacto:"]
+    num = lambda v: plantilla.esc(v.replace(".", ",")) if v else "—"
+    paises = []
+    for _, e in grupo:
+        p = PAIS.get(e["country"], e["country"]).split(" ", 1)[-1]
+        if p not in paises:
+            paises.append(p)
+    lineas = [("🕒", f"Sale a las {dt.datetime.fromtimestamp(cuando):%H:%M}")]
     for _, e in grupo:
         nombre = en_espanol(e["title"])
-        orig = f" ({e['title']})" if nombre != e["title"] else ""
-        lineas.append(f"• {PAIS.get(e['country'], e['country'])}: {nombre}{orig}\n"
-                      f"   Previsión {num(e.get('forecast'))} · Anterior {num(e.get('previous'))}")
-    lineas.append("Suele haber mucha volatilidad en el US100 y el oro: cuidado con las operaciones abiertas.")
-    return "\n".join(lineas)
+        orig = f" <i>({plantilla.esc(e['title'])})</i>" if nombre != e["title"] else ""
+        bandera = PAIS.get(e["country"], e["country"]).split(" ", 1)[0]
+        lineas += [(bandera, f"<b>{plantilla.esc(nombre)}</b>{orig}"),
+                   f"      Previsión {num(e.get('forecast'))} · Anterior {num(e.get('previous'))}"]
+    lineas.append(("💡", "Suele mover mucho el US100 y el oro: cuidado con las operaciones abiertas."))
+    titulo = f"{'Noticias' if len(grupo) > 1 else 'Noticia'} fuerte{'s' if len(grupo) > 1 else ''} en {falta} min"
+    return plantilla.mensaje(plantilla.NOTICIA, " y ".join(paises), titulo, lineas, "📅 Calendario económico", "", ahora)
 
 
 def avisar_noticias():
@@ -688,7 +693,7 @@ def avisar_noticias():
         grupo = [(t, e) for t, e in nuevas if t == cuando]
         silencio = en_silencio(cfg)
         if not silencio:
-            enviar(cfg, texto_noticias(grupo, ahora))
+            enviar(cfg, texto_noticias(grupo, ahora), html=True)
         for _, e in grupo:
             hechos[f"noticia|{e['date']}|{e['country']}|{e['title']}"] = int(cuando)
         log(f"Aviso de noticia {'sin mandar (en pausa o fuera de horario)' if silencio else 'enviado por Telegram'}: "
@@ -709,7 +714,7 @@ def ver_noticias():
         grupo = [(t, e) for t, e in futuras if t == cuando]
         aviso = dt.datetime.fromtimestamp(cuando - conf.get("minutos", 30) * 60)
         print(f"Aviso el {['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'][aviso.weekday()]} {aviso:%d/%m} a las {aviso:%H:%M}:")
-        print("   " + texto_noticias(grupo, cuando - conf.get("minutos", 30) * 60).replace("\n", "\n   ") + "\n")
+        print("   " + re.sub(r"<[^>]+>", "", texto_noticias(grupo, cuando - conf.get("minutos", 30) * 60)).replace("\n", "\n   ") + "\n")
     if not futuras:
         print("No quedan noticias de alto impacto de esas divisas esta semana.")
 
@@ -751,21 +756,27 @@ def vigilar(problema, detalle=""):
             est = {"problema": problema, "desde": ahora, "avisado": False}
         espera = VIG_MT5_MIN * 60 if problema == "mt5" else 0
         if not est["avisado"] and quiero and not en_silencio(cfg) and ahora - est["desde"] >= espera:
-            desde = dt.datetime.fromtimestamp(est["desde"]).strftime("%H:%M")
             if problema == "mt5":
-                texto = (f"⚠️ El puente no puede leer tu MT5 desde las {desde}.\n{detalle}\n"
-                         "Mientras tanto no hay señales ni datos nuevos en el panel. ¿Está MetaTrader 5 abierto?")
+                texto = plantilla.mensaje(plantilla.PUENTE, "MT5", "El puente no puede leerlo 🔴", [
+                    ("🕒", f"Desde las {plantilla.hora(est['desde'])}"),
+                    ("⚠️", plantilla.esc(detalle)),
+                    ("💡", "Mientras tanto no hay señales ni datos nuevos en el panel. ¿Está MetaTrader 5 abierto?")],
+                    plantilla.PUENTE_ORIGEN, "", ahora)
             else:
-                texto = (f"⚠️ Tu MT5 no recibe velas nuevas desde hace más de {VIG_VELAS_MIN} min con el mercado abierto.\n"
-                         "¿Está conectado a FTMO? Mientras tanto no hay señales nuevas.")
-            enviar(cfg, texto)
+                texto = plantilla.mensaje(plantilla.PUENTE, "MT5", "No le llegan velas nuevas 🔴", [
+                    ("🕒", f"Más de {VIG_VELAS_MIN} min sin velas con el mercado abierto"),
+                    ("💡", "¿Está conectado a FTMO? Mientras tanto no hay señales nuevas.")],
+                    plantilla.PUENTE_ORIGEN, "", ahora)
+            enviar(cfg, texto, html=True)
             est["avisado"] = True
             log(f"Aviso de vigilancia enviado por Telegram: {problema}")
     else:
         if est.get("avisado") and quiero and not en_silencio(cfg):
             minutos = round((ahora - est["desde"]) / 60)
-            enviar(cfg, f"✅ Tu MT5 vuelve a funcionar y el puente envía datos de nuevo "
-                        f"(estuvo {minutos // 60} h {minutos % 60} min sin funcionar).")
+            enviar(cfg, plantilla.mensaje(plantilla.PUENTE, "MT5", "Vuelve a funcionar ✅", [
+                ("⏱️", f"Estuvo {minutos // 60} h {minutos % 60} min sin funcionar"),
+                ("💡", "El puente vuelve a mandar datos: señales y panel al día.")],
+                plantilla.PUENTE_ORIGEN, "", ahora), html=True)
             log("Aviso de vigilancia enviado por Telegram: vuelve a funcionar")
         est = {}
     VIGILANCIA.write_text(json.dumps(est), encoding="utf-8")
@@ -921,24 +932,26 @@ def avisos_ftmo(fotos, cfg, ahora=None):
         if h.get("dia") != dia:                         # nuevo día de FTMO: la pérdida diaria empieza de cero
             h = {"dia": dia, "nivel_dia": 0, "nivel_max": h.get("nivel_max", 0), "objetivo": h.get("objetivo", False)}
         div = pos.MONEDA.get(f["divisa"], f["divisa"])
-        cab = f"{f.get('icono', '')} <b>Cuenta {f.get('nombre', cid)}</b> · FTMO {lim['fase']}"
+        sujeto, origen, fuente = f"Cuenta {f.get('nombre', cid)}", plantilla.cuenta(f), f"FTMO {lim['fase']}"
         for clave, usado, queda, suelo, tope, que in (
                 ("nivel_dia", lim["usado_dia"], lim["queda_dia"], lim["suelo_dia"], lim["tope_dia"], "pérdida diaria"),
                 ("nivel_max", lim["usado_max"], lim["queda_max"], lim["suelo_max"], lim["tope_max"], "pérdida máxima")):
             nivel = max([n for n in FTMO_NIVELES if usado >= n], default=0)
             if nivel > h.get(clave, 0):
-                icono = "🚨" if nivel >= 0.9 else "⚠️"
                 extra = "Se reinicia a las 0:00 (hora de España y de Praga)." if clave == "nivel_dia" else \
                         "Es el límite total de la cuenta: si la equidad baja de ahí, FTMO cierra todo y la cuenta se pierde."
-                textos.append(f"{icono} {cab}\nHas gastado el <b>{usado * 100:.0f} %</b> de la {que} ({pos.num(tope)} {div}).\n"
-                              f"Te quedan <b>{pos.num(max(queda, 0))} {div}</b>: la equidad no puede bajar de {pos.num(suelo)} {div} "
-                              f"(ahora {pos.num(f['equidad'])} {div}).\n{extra}")
+                textos.append(plantilla.mensaje(plantilla.FTMO, sujeto,
+                    f"Gastado el {usado * 100:.0f} % de la {que} {'🔴' if nivel >= 0.9 else '🟠'}", [
+                        ("💸", f"Te quedan <b>{pos.num(max(queda, 0))} {div}</b> de {pos.num(tope)} {div}"),
+                        ("📉", f"La equidad no puede bajar de {pos.num(suelo)} {div} (ahora {pos.num(f['equidad'])} {div})"),
+                        ("💡", extra)], origen, fuente, ahora))
             if nivel > h.get(clave, 0) or (clave == "nivel_max" and usado < FTMO_NIVELES[0]):
                 h[clave] = nivel                        # la máxima vuelve a avisar si se recupera y vuelve a caer
         if lim["objetivo"] and lim["ganado"] >= lim["objetivo"] and not h.get("objetivo"):
-            textos.append(f"🎯 {cab}\n¡Objetivo de la {lim['fase']} alcanzado! Ganas {pos.num(lim['ganado'])} {div} "
-                          f"(+{pos.num(lim['ganado'] / lim['inicial'] * 100, 1)} %, el objetivo es {pos.num(lim['objetivo'])} {div}).\n"
-                          f"Revisa en tu panel de FTMO que también cumples los días mínimos de trading.")
+            textos.append(plantilla.mensaje(plantilla.OBJETIVO, sujeto, f"¡Objetivo de la {lim['fase']} alcanzado! 🎉", [
+                ("💰", f"Ganas <b>+{pos.num(lim['ganado'])} {div}</b> (+{pos.num(lim['ganado'] / lim['inicial'] * 100, 1)} %)"),
+                ("🎯", f"El objetivo era {pos.num(lim['objetivo'])} {div}"),
+                ("💡", "Revisa en tu panel de FTMO que también cumples los días mínimos de trading.")], origen, fuente, ahora))
             h["objetivo"] = True
         hechos[cid] = h
     FTMO_AVISOS.write_text(json.dumps(hechos), encoding="utf-8")
@@ -971,7 +984,7 @@ def revisar_posiciones(estado):
     try:
         for texto in avisos_ftmo(fotos, cfg):          # van aparte: no respetan el horario ni /pausa
             enviar(cfg, texto, html=True)
-            log("Aviso de FTMO enviado: " + re.sub(r"<[^>]+>", "", " ".join(texto.splitlines()[:2])))
+            log("Aviso de FTMO enviado: " + plantilla.plano(texto))
     except Exception as e:
         log(f"Límites de FTMO: {e}")
     if avisos and cfg:
@@ -983,7 +996,7 @@ def revisar_posiciones(estado):
             for texto in avisos:
                 try:
                     enviar(cfg, texto, html=True)
-                    log("Aviso de operación enviado: " + re.sub(r"<[^>]+>", "", texto.splitlines()[0]))
+                    log("Aviso de operación enviado: " + plantilla.plano(texto))
                 except Exception as e:
                     log(f"Telegram (operaciones): {e}")
     if clave:
@@ -1113,12 +1126,12 @@ def avisar_alineacion(datos, ahora=None):
         apuntar_alineacion(ahora, a["nombre"], e["v"])
         ultima = velas[tfs[0]][-1]
         txt = semaforo.texto(clave, e, tfs, precio(ultima[4]), PANEL)
-        primera_linea = txt.splitlines()[0]
+        primera_linea = plantilla.plano(txt)
         if en_silencio(cfg):
             log(f"Alineación sin mandar (en pausa o fuera de horario): {primera_linea}")
             continue
         try:
-            enviar(cfg, txt)
+            enviar(cfg, txt, html=True)
             log(f"Alineación enviada por Telegram: {primera_linea}")
         except Exception as ex:                 # se intentará en la próxima vuelta
             memoria.pop(clave, None)
@@ -1136,34 +1149,35 @@ LV_ESTADO = ["pendiente de confirmar", "confirmado", "anulado", "sin definir"]  
 
 
 def texto_zona(nombre, z, Z, lado, vela, velas, sistema, lector):
-    """El aviso de Telegram de una zona clave alcanzada."""
+    """El aviso de Telegram (HTML) de una zona clave alcanzada."""
     res = lado == "r"
     clave = z is (Z["res"] if res else Z["sup"])
     dg = 0 if Z["precio"] > 1000 else 2
     rango = f"{zonas.miles(z['lo'], dg)} – {zonas.miles(z['hi'], dg)}"
-    hora = dt.datetime.fromtimestamp(vela[0] + 300).strftime("%H:%M")
+    cierre = vela[0] + 300
     extremo = f"subió hasta {precio(vela[2])}" if res else f"bajó hasta {precio(vela[3])}"
-    que = ("la resistencia clave" if clave else "una resistencia") if res else ("el soporte clave" if clave else "un soporte")
-    lineas = [f"{'🟡' if res else '🔵'} {nombre} llega a {que} {'★' * z['estrellas']}",
-              f"Zona {rango} · la vela de 5M cerrada a las {hora} {extremo}",
-              f"Por qué: {zonas.por_que(z)}"]
+    que = ("a la resistencia clave" if clave else "a una resistencia") if res else ("al soporte clave" if clave else "a un soporte")
+    lineas = [("📏", f"Zona {rango} · {'⭐' * z['estrellas']}"),
+              ("🕯️", f"La vela de 5M de las {plantilla.hora(vela[0])} {extremo}"),
+              ("💡", f"Por qué es importante: {plantilla.esc(zonas.por_que(z))}")]
     marcos = []
     for tf in ("15m", "1h"):
         p = semaforo.puntuacion(velas.get(tf) or [], sistema, velas.get("4h"))
         if p:
-            marcos.append(f"{senales.NOMBRE_TF[tf]} {({'buy': 'COMPRA', 'sell': 'VENTA'}).get(p[1], 'NEUTRAL')} {p[0]:+d}")
+            marcos.append(f"{senales.NOMBRE_TF[tf]} {plantilla.lado(p[1] == 'buy') if p[1] in ('buy', 'sell') else 'NEUTRAL ⚪'} {p[0]:+d}")
     if marcos:
-        lineas.append("Señal del panel: " + " · ".join(marcos))
+        lineas.append(("📊", "Señal del panel: " + " · ".join(marcos)))
     u = ((lector or {}).get("15m") or {}).get("ultima")
     v15 = velas.get("15m") or []
     if u and u.get("vela") and v15:
         hace = round((v15[-1][0] - u["vela"]) / 900)
         if 0 <= hace <= 8:
             estado = LV_ESTADO[u["estado"]] if isinstance(u.get("estado"), int) and 0 <= u["estado"] < 4 else ""
-            lineas.append(f"Tu lector (15M): {u.get('nombre', '?')}{' · ' + estado if estado else ''}"
-                          f" · {'en la última vela' if hace == 0 else f'hace {hace} vela' + ('s' if hace > 1 else '')}")
-    lineas.append(f"Zona donde es más probable que reaccione, no un muro. Revisa el gráfico antes de operar: {PANEL}")
-    return "\n".join(lineas)
+            lineas.append(("🔎", f"Tu lector (15M): {plantilla.esc(u.get('nombre', '?'))}{' · ' + estado if estado else ''}"
+                                f" · {'en la última vela' if hace == 0 else f'hace {hace} vela' + ('s' if hace > 1 else '')}"))
+    lineas.append(("🧭", "Es donde más probable es que el precio reaccione, no un muro."))
+    titulo = f"Llega {que} {'⬆️' if res else '⬇️'}"
+    return plantilla.mensaje(plantilla.ZONA, nombre, titulo, lineas, plantilla.PANEL_ORIGEN, "Zonas clave", cierre, enlace=PANEL)
 
 
 def avisar_zonas(datos, ahora=None):
@@ -1210,12 +1224,12 @@ def avisar_zonas(datos, ahora=None):
             continue                                  # ya avisada hace poco
         mem["zonas"].append({"lado": lado, "mid": z["mid"], "t": ahora})
         txt = texto_zona(nombre, z, Z, lado, vela, velas, sistema, d.get("lector"))
-        primera = txt.splitlines()[0]
+        primera = plantilla.plano(txt)
         if en_silencio(cfg):
             log(f"Zona clave sin mandar (en pausa o fuera de horario): {primera}")
             continue
         try:
-            enviar(cfg, txt)
+            enviar(cfg, txt, html=True)
             log(f"Zona clave enviada por Telegram: {primera}")
         except Exception as e:                        # se intentará con la próxima vela que llegue
             mem["zonas"].pop()
@@ -1253,9 +1267,9 @@ def revisar_avisos_mt5(carpetas):
     if en_silencio(cfg):
         log(f"{len(nuevos)} aviso(s) de tus MT5 sin mandar (en pausa o fuera de horario).")
         return
-    for c, _, texto, hora in nuevos:
+    for c, g, texto, hora in nuevos:
         try:
-            enviar(cfg, avisos_mt5.formato(texto, c, hora), html=True)
+            enviar(cfg, avisos_mt5.formato(texto, c, hora, g), html=True)
             log(f"Aviso de MT5 reenviado ({c['nombre']}): {texto[:70]}")
         except Exception as e:
             log(f"Telegram (avisos de MT5): {e}")
@@ -1474,8 +1488,10 @@ def analisis_diario(prueba=False, tarea="analisis"):
         if "clave" in str(e):
             estado["intentos"] = ANALISIS_INTENTOS          # con la clave mal no sirve reintentar
         if estado.get("intentos", 0) >= ANALISIS_INTENTOS:
-            enviar(cfg, f"⚠️ No he podido hacer el {nombre} con Gemini: {e}.\n"
-                        f"Puedes pedirlo desde el panel: {PANEL}")
+            enviar(cfg, plantilla.mensaje(plantilla.GEMINI, "Gemini", f"No he podido hacer el {nombre} 🔴", [
+                ("⚠️", plantilla.esc(str(e))),
+                ("💡", f'Puedes pedirlo desde <a href="{PANEL}">el panel</a> o con el bot.')],
+                plantilla.PUENTE_ORIGEN, "Gemini"), html=True)
         estado["error"] = str(e)
         archivo.write_text(json.dumps(estado), encoding="utf-8")
         return
@@ -1579,8 +1595,11 @@ def probar_telegram():
     cfg = config_telegram()
     if not cfg:
         raise SystemExit("Aún no está configurado: ejecuta configurar_telegram.bat.")
-    enviar(cfg, f"🟢 US100: COMPRA del UT Bot (15M) (prueba)\n"
-                f"Así te llegarán los avisos del puente.\nRevisa el gráfico antes de operar: {PANEL}")
+    enviar(cfg, plantilla.mensaje(plantilla.PRUEBA, "Telegram", "Los avisos llegan bien ✅", [
+        ("💡", "Así te llegarán los avisos: el emoji del principio dice qué tipo de aviso es; "
+               "🟢 / 🔴, si es de compra o de venta; y el pie, de qué cuenta o programa viene y a qué hora."),
+        " ", "<b>Qué significa cada emoji</b>"] + [f"{e} {t}" for e, t in plantilla.LEYENDA],
+        plantilla.PUENTE_ORIGEN, "prueba"), html=True)
     print("Mensaje de prueba enviado ✔")
 
 
@@ -1740,7 +1759,8 @@ def main():
             except SystemExit as e:
                 cfg = config_telegram()
                 if cfg and str(e):
-                    enviar(cfg, f"⚠️ {TAREAS[tarea]['nombre'].capitalize()}: {e}")
+                    enviar(cfg, plantilla.mensaje(plantilla.GEMINI, "Gemini", f"No he podido hacer el {TAREAS[tarea]['nombre']} 🔴",
+                                                  [("⚠️", plantilla.esc(str(e)))], plantilla.PUENTE_ORIGEN, "Gemini"), html=True)
             return
     if "--ver-cierre" in sys.argv or "--probar-cierre" in sys.argv:
         cierre_del_dia(prueba=True, ver="--ver-cierre" in sys.argv)

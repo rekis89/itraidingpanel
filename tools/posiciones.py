@@ -314,29 +314,37 @@ def quien(p, sep=" · "):
     return "" if p["robot"] == "a mano" else f"{sep}robot: {p['robot']}"
 
 
-def cabecera(icono, texto, etiqueta):
-    return f"{icono} <b>{texto}</b>" + (f" · {etiqueta}" if etiqueta else "")
+def _origen(p, etiqueta):
+    """Pie de los avisos de operaciones: la cuenta y quién la abrió (el robot o tú a mano)."""
+    return etiqueta or "", "a mano" if p["robot"] == "a mano" else p["robot"]
 
 
 def texto_abierta(p, etiqueta=None):
-    flecha = "🟢" if p["tipo"] == "compra" else "🔴"
-    extra = [f"SL {num(p['sl'])}" if p["sl"] else "sin SL", f"TP {num(p['tp'])}" if p["tp"] else "sin TP"]
-    como = "A mano" if p["robot"] == "a mano" else f"Robot: {p['robot']}"
-    return (cabecera(flecha, f"Operación abierta · {nombre(p['simbolo'])} {p['tipo'].upper()}", etiqueta) + "\n"
-            f"{num(p['lotes'])} lotes a {num(p['entrada'])} · {' · '.join(extra)}\n"
-            f"{como} · {hora(p['abierta'])}")
+    import plantilla as T
+    compra = p["tipo"] == "compra"
+    sl = f"🛑 Stop {num(p['sl'])}" if p["sl"] else "🛑 Sin stop ⚠️"
+    tp = f"🎯 Objetivo {num(p['tp'])}" if p["tp"] else "🎯 Sin objetivo"
+    return T.mensaje(T.ABIERTA, nombre(p["simbolo"]), f"{T.lado(compra)} abierta", [
+        ("💵", f"Entrada {num(p['entrada'])} · 📦 {num(p['lotes'])} lotes"),
+        f"{sl} · {tp}"], *_origen(p, etiqueta), p["abierta"])
 
 
 def texto_cerrada(p, c, divisa, etiqueta=None):
-    icono = "✅" if c["resultado"] > 0 else "❌" if c["resultado"] < 0 else "➖"
-    return (cabecera(icono, f"Operación cerrada · {nombre(p['simbolo'])} {p['tipo'].upper()} · {dinero(c['resultado'], divisa)}", etiqueta) + "\n"
-            f"{num(p['lotes'])} lotes · entrada {num(p['entrada'])} → salida {num(c['salida'])}\n"
-            f"Cerrada {'' if c['motivo'].startswith('a mano') else 'por '}{c['motivo']} a las {hora(c['hora'])} · duró {duracion(c['hora'] - p['abierta'])}{quien(p)}")
+    import plantilla as T
+    r = c["resultado"]
+    emoji, que = (T.GANADA, "GANADA") if r > 0 else (T.PERDIDA, "PERDIDA") if r < 0 else (T.A_CERO, "A CERO")
+    motivo = c["motivo"] if c["motivo"].startswith("a mano") else f"por {c['motivo']}"
+    return T.mensaje(emoji, nombre(p["simbolo"]), f"{que} {dinero(r, divisa)}", [
+        (T.punto(p["tipo"] == "compra"), f"{p['tipo'].upper()} de {num(p['lotes'])} lotes · {num(p['entrada'])} → {num(c['salida'])}"),
+        ("📝", f"Cerrada {T.esc(motivo)} · duró {duracion(c['hora'] - p['abierta'])}")],
+        *_origen(p, etiqueta), c["hora"])
 
 
 def texto_parcial(p, antes, divisa, etiqueta=None):
-    return (cabecera("✂️", f"Cierre parcial · {nombre(p['simbolo'])} {p['tipo'].upper()}", etiqueta) + "\n"
-            f"De {num(antes)} a {num(p['lotes'])} lotes · ahora va {dinero(p['beneficio'], divisa)}{quien(p)}")
+    import plantilla as T
+    return T.mensaje(T.PARCIAL, nombre(p["simbolo"]), f"Cierre parcial de la {T.lado(p['tipo'] == 'compra', p['tipo'].upper())}", [
+        ("📦", f"De {num(antes)} a {num(p['lotes'])} lotes"),
+        ("💰", f"Lo que queda va {dinero(p['beneficio'], divisa)}")], *_origen(p, etiqueta))
 
 
 def texto_lista(cuentas):

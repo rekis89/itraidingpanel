@@ -167,3 +167,18 @@ def texto_aviso(simbolo, tipo, direccion, motivo, tf):
         return f"{'🟢' if compra else '🔴'} {nombre}: {'COMPRA' if compra else 'VENTA'} del Supertrend_XAU ({NOMBRE_TF[tf]})"
     por = "de 13 a 16 h del servidor" if motivo == "hora" else "contra el H4"
     return f"⚪ {nombre}: {'compra' if compra else 'venta'} del Supertrend_XAU que el robot no opera ({por}) ({NOMBRE_TF[tf]})"
+
+
+def mensaje_aviso(simbolo, tipo, direccion, motivo, tf, cierre, precio_txt, panel):
+    """El aviso de Telegram (HTML, con el formato común de plantilla.py) de una señal del panel."""
+    import plantilla as P
+    compra = direccion > 0
+    ind = {"ut": "UT Bot", "st": "Supertrend"}.get(tipo, "Supertrend_XAU")
+    vela = ("📍", f"{ind} · vela de {NOMBRE_TF[tf]} cerrada a las {P.hora(cierre)}")
+    if tipo == "no":
+        por = "es de 13 a 16 h del servidor" if motivo == "hora" else "va contra la tendencia de 4H"
+        return P.mensaje(P.NO_OPERADA, NOMBRE.get(simbolo, simbolo), f"{P.lado(compra)} que el robot no opera",
+                         [vela, ("💵", f"Precio {precio_txt}"), ("💡", f"Tu robot no la opera porque {por}.")],
+                         P.PANEL_ORIGEN, ind, cierre)
+    return P.mensaje(P.SENAL, NOMBRE.get(simbolo, simbolo), f"Señal de {P.lado(compra)}",
+                     [vela, ("💵", f"Precio {precio_txt}")], P.PANEL_ORIGEN, ind, cierre, enlace=panel)

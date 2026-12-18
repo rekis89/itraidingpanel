@@ -55,17 +55,22 @@ def main(archivo_puente, archivo_memoria):
     if minutos > LIMITE_MIN:
         # A cualquier hora, también el fin de semana: el puente publica al menos cada 30 min aunque el mercado esté cerrado
         if not memoria.get('avisado') and quiere and not silencio:
-            telegram('sendMessage', {'chat_id': chat, 'disable_web_page_preview': 'true', 'text':
-                f'🚨 El puente MT5 no envía datos desde las {cuando} (hora de España).\n'
-                '¿Está el ordenador encendido y con internet? Mientras tanto no te llegan señales ni avisos, '
-                f'y el panel no se actualiza.\n{PANEL}'})
+            # Mismo formato que el resto de avisos (tools/plantilla.py): emoji · asunto · qué pasa, datos y pie
+            telegram('sendMessage', {'chat_id': chat, 'disable_web_page_preview': 'true', 'parse_mode': 'HTML', 'text':
+                '🔌 <b>Puente · No envía datos 🔴</b>\n'
+                f'🕒 Desde las {cuando} (hora de España)\n'
+                '💡 ¿Está el ordenador encendido y con internet? Mientras tanto no te llegan señales ni avisos, '
+                f'y <a href="{PANEL}">el panel</a> no se actualiza.\n'
+                f'<i>☁️ Vigilancia en la nube · GitHub · {ahora.astimezone(ES):%H:%M}</i>'})
             memoria = {'avisado': True, 'desde': vivo}
             print('Aviso enviado.')
     elif memoria.get('avisado'):
         if quiere and not silencio:
             caido = round((vivo - memoria.get('desde', vivo)) / 60)
-            telegram('sendMessage', {'chat_id': chat, 'text':
-                f'✅ El puente MT5 vuelve a enviar datos (estuvo parado unas {caido // 60} h {caido % 60} min).'})
+            telegram('sendMessage', {'chat_id': chat, 'parse_mode': 'HTML', 'text':
+                '🔌 <b>Puente · Vuelve a enviar datos ✅</b>\n'
+                f'⏱️ Estuvo parado unas {caido // 60} h {caido % 60} min\n'
+                f'<i>☁️ Vigilancia en la nube · GitHub · {ahora.astimezone(ES):%H:%M}</i>'})
             print('Aviso de vuelta enviado.')
         memoria = {}
     json.dump(memoria, open(archivo_memoria, 'w', encoding='utf-8'))
