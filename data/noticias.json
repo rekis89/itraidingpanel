@@ -1,7 +1,49 @@
 {
- "updated": "2026-12-19T18:52:41Z",
+ "updated": "2026-12-19T21:56:29Z",
  "source": "Google Noticias",
  "items": [
+  {
+   "title": "1 NEKO a BTC - de Neko a Bitcoin Tipo de cambio en vivo",
+   "source": "Bleap",
+   "link": "https://news.google.com/rss/articles/CBMickFVX3lxTE5RRnBydlVPMDdfdjlXNWRVcUlLeFVLelctU3FlbHk4NE8wM1ZBZzlOUlQxT3lfTzB1ZXQycFFrM2RNdzZrQmVuaXRkaXFDZVMzZmhjck0xUVc1UkNWM3pNWjJrcWo2WXRadmJOV3NFSE1fZw?oc=5",
+   "time": "2026-12-19T21:39:23Z",
+   "asset": "btc"
+  },
+  {
+   "title": "Cuánto cuesta la electricidad para minar un Bitcoin, según la calculadora de AnyIndex",
+   "source": "DiarioBitcoin",
+   "link": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxQejBpV19lemRCcnNmZ0I0cXMyNGFqODNwMDR3N19BdlZOY09Ddk9CTFhYSHVuWTUwQ1R1MFVObHVvZVlZUUJ1NXM5SkNlZ2NkanEweWNFYm1nMC1ydFNkd2QtNlVrRUJLU3g3UXptVTlBMmFYanlBY3Y2cEJzbTktOElsSnhlakU5cG5LYXZFRzllalFZT1h6Qk9mUmJwUHJJcU92TTU5VXkwWlc4a1RicVhtSlRSVjR3VXhQamlELTA?oc=5",
+   "time": "2026-12-19T21:25:41Z",
+   "asset": "btc"
+  },
+  {
+   "title": "1 BTC a SI-01 - de Bitcoin a AgenC SI-01 Tipo de cambio en vivo",
+   "source": "Bleap",
+   "link": "https://news.google.com/rss/articles/CBMiaEFVX3lxTFBCWk4wTFlWTWlFclBfZFdIRFVZVV9rLUs1M0k0M0pZTDQ1Z0QzRTd4U3UxSlRVSExMQTVEanFvRWp4RlhBTG4tMTRyOEJlLXB3S0xadjZvMTZncDQtOTVpZVlUSW45QzhC?oc=5",
+   "time": "2026-12-19T20:40:59Z",
+   "asset": "btc"
+  },
+  {
+   "title": "¿Qué es Hashcover? Análisis de la rival cuántica de Bitcoin",
+   "source": "Bitcoin News",
+   "link": "https://news.google.com/rss/articles/CBMingFBVV95cUxNczhfTU80ZEcwYk5IMUZ2MXI0eEljeFl2b3RBMTNYRmplejZ5bm5UTEpoNEtzWS1qbGx1bHBFRlowQ0pkRXRLUTh1eHU3YXg0U2o0d3hRVzFFMXVReUJVaEVBN21QVl92aWpDN24xVURyM3c1Q0x1RzdSWlh4aV9FNHJQR2c3T2EyRkFQSzZSZjRFdWtiTkQ3dzRfZVE2UQ?oc=5",
+   "time": "2026-12-19T20:23:42Z",
+   "asset": "btc"
+  },
+  {
+   "title": "McGlone insiste: el bitcoin caerá a 10.000 dólares en 2027",
+   "source": "Bitcoin News",
+   "link": "https://news.google.com/rss/articles/CBMipgFBVV95cUxQaFBhdWR6TUNTYm52QkNjWWF6aXpJVU40SUNYemFjdUhDeFk2Qm9yeUd0STNZRTZFM2d4QlVYM2hESm1GMkZXQmRlNk9XclFqTndrT2h6YUlrbkZMT3hxMUducWs4Y2RQaV9KVUUxVGJPUFQ2UzA0Q3E5WEhQd0VoZE1qUWs0Q01WSDhUNWg4WXRMU2Eyc0xKWVNwRTFnVFFaYjdMbXlR?oc=5",
+   "time": "2026-12-19T20:23:39Z",
+   "asset": "btc"
+  },
+  {
+   "title": "Tasas de financiación cripto caen un 75% en el cuarto trimestre: Bitcoin toca 41.000 dólares",
+   "source": "Merca2.es",
+   "link": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNVTFaS1RTMVhSY0Y0cEVOdS05dTBjQ0RaNndmYTdHNUU2azhqc05ySWhNNGliWG9WRFZIX0xlNU1KYUJ3RWZBR2hVbkhZZzhzc28xRlA5dHFobTYtcWg1YjN3dzdnTEtVTkhBbXpTNklqLUJweTNYV25haF9oQTJBOQ?oc=5",
+   "time": "2026-12-19T20:02:30Z",
+   "asset": "btc"
+  },
   {
    "title": "Oro en Colombia hoy: Cotización del gramo, precios de compra y venta para este 19 de diciembre",
    "source": "Infobae",
@@ -10,53 +52,11 @@
    "asset": "gold"
   },
   {
-   "title": "Acciones del sector cripto cierran un año brutal entre ciberataques, temores por la IA y tensión política",
-   "source": "Bloomberg Línea",
-   "link": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxPSkJOOTVWcndqOXhnbnBNbVZsbnNydmt2NGt5QmtmX3M0X1VISFBmcWJTUVR6TWUwdmpVY0JaVWI0YzhXaF9tMjdDdC1uQjQ2QXBaYktFUkdkWHp1TGFESXdUYlU1NVdGc1Z2V0JaeVM4bUE5bGlibTZtY0VJWUVWNk1iVnllUVhGVlRVMk90Sk1CS0dxSmdtOUhLUDlsbnNvVHJxTFdwT3JDT1p6V2lJeTZoY1BtTDdQRWdvT0FwY2ZJUlFiZnRETGFRMjkwakJXQ2l3b011MGRULUEtWFHSAfIBQVVfeXFMT0NiQWRBX21ib1JRc21tYlpBV0Vidl9YNVJfaWVsTmlvR3BzaVM2VWFKNnhZQi05TWlMbHVTY0dIYTZTY0p4WWVpNXJyNXVnUF85RzhpRm1MVXAwZ2ZDMExuNkhuWUdWQ0Y5MzdNNXZHTjl2M3c0TmZSNnBBeHNfTkl1bmYzMHZ1cE9CZmtFZ0RfYldFU2JUV1RDSmdVQWh1VG05azdhZVZrZkdJRDR1Tm51cEowZ2diRkxkSWZkWkl2N2gzWUwxQ2ZYRk9qMm5sNGtXYlVMVjNNVEZiUmVYMmJJQzN1dXc2dllGR1NTdURGeFE?oc=5",
-   "time": "2026-12-19T17:23:38Z",
-   "asset": "btc"
-  },
-  {
-   "title": "El precio de Bitcoin supera los 47.000 dólares mientras las esperanzas de un rally navideño apuntan a los 50.000 dólares",
-   "source": "CoinMarketCap",
-   "link": "https://news.google.com/rss/articles/CBMihwFBVV95cUxPMWRzZmFaNU9rY21CMzFvS3BkT21vM0JtYWJTRG1MLV8tRk8wWnp3cm5uTWR0Nm9pazUxWWlIbzFITkF0UHRtTFRMOVQzUFdPb19ibzF6TjdKZEJXenBTak1ZMjhpQzZZYW9WZV9fUzRkVFU0d2phQktMdVZZN0pKLTU5VWZuS2s?oc=5",
-   "time": "2026-12-19T17:15:00Z",
-   "asset": "btc"
-  },
-  {
-   "title": "BTC rebota un 0,74% el 19 de diciembre de 2026, pero sigue bajo sus SMA clave",
-   "source": "DiarioBitcoin",
-   "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxONHFpT2o2Q3JVR3M2TmpoTFQ5UmVmdS1sNXYyeTRfckF3V2xMOXpQeWtMbWx4YldIc1Z0b0dpcDJ2ZndYRXZmZE9xOHRLa000dmRsYjhicG5ad2FRalJBQTZmcVR5S3J3dndITTFrbkxVSWdINEJYSnBKTWtISVhTYjhjTWJXUnZMc2dTREVfeS1Fa0NRXzFXNHZxZndyNXI3NGNqenlFRktrNExPMEdEejh4VlY?oc=5",
-   "time": "2026-12-19T17:05:43Z",
-   "asset": "btc"
-  },
-  {
    "title": "Anthropic supera los 2 billones de dólares en Wall Street tras repunte de sus acciones",
    "source": "Potosinoticias.com",
    "link": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxQWHAzMk1KV3JLMklVeVFqOW1FU2I2cjJsRzNBVUh3OUlDUVZuMmdWNTNCZTlkak8wVzJXMUtHZVZrU0k2T0RYb0xxUEVNLVkza3hlX0F6QUdaeXo3bXdmSEJqSXpNUXRldDNiNHVXbzNkZ2lNVFFrWndRU09KbUJQeTVBeFVibGdDV1pEZS1xMXRwaGpiNU5xNUREb2xiM19ZM3FORjRHdVE0Y1Y3cnRPUVdzVGsxTmZUYzlteDVxd3Nmd00?oc=5",
    "time": "2026-12-19T17:02:47Z",
    "asset": "nasdaq"
-  },
-  {
-   "title": "Bitcoin: cotización actual, cuánto vale hoy y cómo cambia al 19 de diciembre",
-   "source": "La Nación",
-   "link": "https://news.google.com/rss/articles/CBMixgFBVV95cUxNRC1OZDBxb3g3RlM0MGNzb3c2MEJMcnJGVUNXc25tVkFrWVBHbFd1TnNrZEx6WHBYaFZoUlpiTWhnLTR5QV81WWlGQUhaQzUxcmZ5TFNXWkluN09wVzdhUU4xUHpkQ3lwNlVJbGNYZ0ZXOWJ6Nk5VdlpQeV90Vk9IdjVxcnk2Vm5wd1RjNTdqNWdqSzJrMEVHOGoza2ZNLXVnbHR5Umd1UmNWSlZrdUxyLVF4X203aXZOSENHeFczeGFtTXRWTlE?oc=5",
-   "time": "2026-12-19T17:00:00Z",
-   "asset": "btc"
-  },
-  {
-   "title": "¿Qué es Hashcover? Análisis de la rival cuántica de Bitcoin",
-   "source": "Bitcoin News",
-   "link": "https://news.google.com/rss/articles/CBMingFBVV95cUxNczhfTU80ZEcwYk5IMUZ2MXI0eEljeFl2b3RBMTNYRmplejZ5bm5UTEpoNEtzWS1qbGx1bHBFRlowQ0pkRXRLUTh1eHU3YXg0U2o0d3hRVzFFMXVReUJVaEVBN21QVl92aWpDN24xVURyM3c1Q0x1RzdSWlh4aV9FNHJQR2c3T2EyRkFQSzZSZjRFdWtiTkQ3dzRfZVE2UQ?oc=5",
-   "time": "2026-12-19T16:51:57Z",
-   "asset": "btc"
-  },
-  {
-   "title": "Luxor despliega Stratum V2 para frenar el secuestro de hashrate de Bitcoin",
-   "source": "CriptoNoticias",
-   "link": "https://news.google.com/rss/articles/CBMipgFBVV95cUxNSTZCdnVReGEzbHZoM2x1M1pGNjY0SXdFb3FSOVdhaGtWMmJKWWw0UVRTQ2V1U1FTc2E4bU9nXzM0NkZIMkM5Y1RPTFR2d1lSR0hOMW5IdG9IS0x0eVFoSVNjakV0SkdiMlE0WnBqY29oaHZGYTUyaFhaMzc5dGFQVXBxOUJvX3R4SDNpNkktSm5La2RycDFuTXpjMHZfanhYMG1kUHRR?oc=5",
-   "time": "2026-12-19T16:39:30Z",
-   "asset": "btc"
   },
   {
    "title": "CNBC: Las acciones de Anthropic suben un 12,8%, su capitalización de mercado supera los 2,07 billones de dólares antes de entrar en el Nasdaq-100.",
