@@ -1,41 +1,97 @@
 {
- "updated": "2026-12-20T00:35:46Z",
+ "updated": "2026-12-20T05:41:48Z",
  "source": "Google Noticias",
  "items": [
   {
-   "title": "La minería de Bitcoin entra en zona de mínimos históricos",
-   "source": "La Razón Digital Bolivia",
-   "link": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxOX04zLUVmbmxpZ01ReFV3NE9yODhmWVRfdU1HRjF3U0Q4c3JFSDJuSlpSanFKbGdmOTJGM0tPdkgwQzZhOUR4a1VZc1p6ZTc1TU00UXNZcjRfOU5pQTEyeHdBVDd1ZEtPcFA3cHRBaW5RZWkzSGF0bEhEYjF3UXFyaDduZkZZWnZ4RUl2TnYwX3c2SnRUUXlyMWhxbzl2WV90a1o3OUc4bU1zQQ?oc=5",
-   "time": "2026-12-20T00:33:05Z",
+   "title": "1 BTC a ABF - de Bitcoin a American Bitcoin Fund Tipo de cambio en vivo",
+   "source": "Bleap",
+   "link": "https://news.google.com/rss/articles/CBMiXkFVX3lxTFA0THVaRDhPYW1GVFlwZXNLWnhqSGsyUnlFX0xSRl8zNjBTWGFfQ090UFEwN2tyWVBocHJFNUEySFg1MnUwQmd3dTUySGhmdDFyOERNSE9lLUNEekVwTVE?oc=5",
+   "time": "2026-12-20T05:18:45Z",
    "asset": "btc"
   },
   {
-   "title": "1 POPPY a BTC - de Justice For Poppy a Bitcoin Tipo de cambio en vivo",
-   "source": "Bleap",
-   "link": "https://news.google.com/rss/articles/CBMidkFVX3lxTFBKM0RDRndKUFhZQTZJRGNwSHNpZ1NFNDVzSldqWDd0RU1YYXp0bEZ2R0FlSS1jbHYwTVdEY1l2WEtlRHE1VlFua3lfYW9wSmNObVZnOGx5VUhheHB0Wjh6eGJ4M0hlbXM4QV9lSGZvZzBhYkcwalE?oc=5",
-   "time": "2026-12-20T00:21:48Z",
+   "title": "Anthropic supera los 2 billones de dólares en capitalización bursátil un mes después de su salida a bolsa en el Nasdaq.",
+   "source": "Vietnam.vn",
+   "link": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPMG8zZ3JCLWFhcXVrNnFzZV9ReGhacHNHMlB5bmlFYkN5a3FBMHRDUFRXQ2pjRzZiajB0b0FGbDh1MG02VUEyV2tIWkp1SF9HLWVVME5iVGh6UHliNzN5UXYwX2xRTzdWRlRkYnljSHZiVi1zZWIxaDFHclNwNDltVEQ3M3JEcXd6aUpfdWd3eWJzT1R4?oc=5",
+   "time": "2026-12-20T05:13:17Z",
+   "asset": "nasdaq"
+  },
+  {
+   "title": "Bitcoin BTC cae con volumen débil y señales mixtas el 20 de diciembre de 2026",
+   "source": "DiarioBitcoin",
+   "link": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxOSGRSUzFuMEo0b21rV2QySUxONnh1Q0ZfNi1TUWh1bXp2X252SEhCMjFfT0NGMndCYTJCb2l3bWxWTFFSdzZZMUw4OEM4di0tSkhRdUt4QXNtTnRraU93d2JCN1Q4cUlnU3NrT2hCbWluSHZGQzNwTVpPUEJCRlRKam1ySXBTZjZuWG5CVExITWtPcmpOV2UxU3hTVktKREdVcE1Ia1VNMWpRV1J1bFctTkFrS0d5RjJs?oc=5",
+   "time": "2026-12-20T05:05:53Z",
    "asset": "btc"
+  },
+  {
+   "title": "Anthropic llega al Nasdaq 100 con un alza de casi el 90% y Técnicas Reunidas vuelve al Ibex",
+   "source": "Cinco Días",
+   "link": "https://news.google.com/rss/articles/CBMi7AFBVV95cUxOclNwdUMzUFE0eGNrbGFNeFk3NmdJMDBFVzNxV0w2VTZKdTJpcXZ1bkU2ZDZ1bHFhZndRUFVvUEk3YUhSaS1hV1ZncUFmNkgzdVluMzQyQ0xKNE1NWkdNOWFURXRjR3BDUjk5YVRDSElGZzRIVHFNMkJKODJvN05pTF9GVV9GaVg1UWR0MHppRE5nUkg4MDMyd0xRdmlCeENJejAwN21GYnBIOG1mUnVGRWtVSHZ4QWswRkZiVGYwRGVGTEx1bThmMGJablVJM2V0NnROZ0wzUXltR0JUUWJSTzNNVTBnYVBpVFZPQ9IBgAJBVV95cUxOSW9CdjdSa1JZS05BUmdSTkYtUG5VcEJLbVo3UXJSSVRIOERQWjl1WTZpbndEVVJBSVUyNzVMTWxGc1VlUEd1V1NGUkpVTUNheFRiSDNKZ3NCSHJpV3ctREwxNnZsZ1JoQXZXTnlxQ1RDRVlUVk4xcGFhN2ROalNQQUJYNjJaZnFyaWpTZnNRY1ExMWxpamR6dHpUWjBRMk5BUzJ0bVRzaFhDQmEwUkJpbEFBd3JHNFZFTGxxTHJ2Qi1sYUlMa0ZzWGNqSUtONi1kNl9FMXhNX3pBYk5kcUxjQnlFZnlCX2RicDRXbHl3dFZyZW41VDVfRzlvbldyRWRS?oc=5",
+   "time": "2026-12-20T04:30:01Z",
+   "asset": "nasdaq"
+  },
+  {
+   "title": "1 BTC a XQC - de Bitcoin a The Prompter Tipo de cambio en vivo",
+   "source": "Bleap",
+   "link": "https://news.google.com/rss/articles/CBMic0FVX3lxTFBxVFZTNmYzc0pOWGtIT194SE1wLTFvTmduZHlZVHE0THBITUpDMUdsQk5zd3NjR3BQMTJCak5adnFRVzQ2b29Zd0tQWnZoUFQwT1hqY1dSUDZuQVlzd1JJVU10WXoxZ19FOFpEal9LNFR5djg?oc=5",
+   "time": "2026-12-20T04:23:36Z",
+   "asset": "btc"
+  },
+  {
+   "title": "La trampa de los beneficios récord que trae de cabeza a Wall Street",
+   "source": "Finanzas.com",
+   "link": "https://news.google.com/rss/articles/CBMikAFBVV95cUxONFJWdE9uY0ZueDZvRXJ6bFVQZG10bW12amNVVWNnNEpPS1c1UUl4S181ZnUxTFUyZnlSNnVmVXhodUxXdVRpUkZtMjUyMnNkUENRbEk3MllQbFFBYWw2X0hPVWZGUUF4N3Y5czM0U1UtXzZJQTZpYVItWjQxc1B1NzRBUzgtS0haNEdGd01ra3nSAZYBQVVfeXFMTzNhOWQtSVJkNUdzZWNaSGlIVWZXYWtUSGFDZ1pjNklUVy1QWWxyT3A4UENaaG9ONVNydGtIc3RFSElNUVJvR3BjdC1YVkp3TWk2MGJTcHZkUFY1cWVRVzY4Y2hHY3AxNEFselduczVycWIwNkt2YWxCb185OEZhQVhUNnBOQ0k2NTdNNDQ1SUtadzlIbi1B?oc=5",
+   "time": "2026-12-20T03:55:00Z",
+   "asset": "nasdaq"
   },
   {
    "title": "Bitcoin: 10 mayores obstáculos y factores favorables hacia 2027",
    "source": "Bitcoin News",
    "link": "https://news.google.com/rss/articles/CBMiogFBVV95cUxNa3ZGX0hHdTZYNm5kVldWSU5sZXR3MTg1TlFvY1F4Sm1DZVF1UTVrbWxtcEIteUVMTlNDZzJWcW5NMEkyVzFQeHhWbmROTDhPRHBQY2JWb3dSN2VUeVprS05OdDN1VDRpaGx2eUhVY3NoR3lGSTZiUUttSmpKRHVMVmd3RlRISUVCc1JNSUM0R1BsWFMwMWdUckt6ZzEtd2lSUGc?oc=5",
-   "time": "2026-12-19T23:36:17Z",
+   "time": "2026-12-20T03:45:55Z",
    "asset": "btc"
   },
   {
-   "title": "Bitcoin BTC repunta con cautela mientras persiste la presión bajista: 19 de diciembre de 2026",
-   "source": "DiarioBitcoin",
-   "link": "https://news.google.com/rss/articles/CBMizAFBVV95cUxPRFNRNm9QNUlpajkyZnVRZ1YwRWlkQndEdjdhVy1sREZvbEdzaWZ6TlZLUWNnM3VKSDU4aVZ3RG0wV1B6c1hyZkdEUmphdktDVzA5SE1ycmFyTHV0TUFUOXhsNWlFOHhGYU1tSUVBOVBpell6YnNzTDlMZjJoeHBPYXFrblZ0NFY4akNaU1owQW5lRXVjQVdQejB2eWpYYlRhRTBEOHpZQVRBSFZEdVM1VDUyWEc4RFdkU1RYSXBzYzZreVV0REp1UHdPeW4?oc=5",
-   "time": "2026-12-19T23:05:44Z",
+   "title": "Invertir con IA: el fenómeno que está transformando la inversión minorista en Wall Street",
+   "source": "Forbes Argentina",
+   "link": "https://news.google.com/rss/articles/CBMivwFBVV95cUxQbThKWjRYT3N3MG0zd3BpUS16RmVKWldnZ29iWkJHZnB5VFZGVl83R2NSQzJVQU9fSGpQTXlld2U0cDlUWHJUaG5kUHVSVmRLVWZLcWtxbk43bUx4enhMVlNVNTBLVnI1YmpySjNxQUR1VjRmS240VnFRdzZQRy0xZHRlTUlfekFMNWhjTTF2ZDFheU1KZmsyYVVqNmhqeWMtNVJzNDE5VGtPM2hyeWd4WVZSRjd1TGd0VkVKbWJOZ9IBxAFBVV95cUxNZWxrbFpvcklRTENUNl9XS3BfVnNFMXdRTS1ENDRxVTJKd2JoWU1nb2E0eGh3WUdMQll6N2gyX2FtMkJDWHJFTTR2UTRqMVdSSTRTQjByajhYTGlVdUMybmZUZWMwMWktRmFyLXF0MUxmVHE3LVRoY3AyTS0wOGhfdXJodTFVblJpdDl5Y1VJUUppVFlnbldXUm9aRDUtWGRPMkxvTzZwX1NTR0ZkWk9vRVFSbXVBcHQ2Ym1UYVNwR1ZLMGdY?oc=5",
+   "time": "2026-12-20T03:22:24Z",
+   "asset": "nasdaq"
+  },
+  {
+   "title": "Precio del Bitcoin hoy (43.508 €) · BTC en tiempo real e histórico",
+   "source": "Euribor.com.es",
+   "link": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE04V0lzY0ZEUzU5dGxxUnR0WnVJZ3dCenVCdEE4OGFSYTZTdnlqMjJlSE9zaHVMaUF5Zzc5RU1GMWRwMGVrWmRHM0plTUM4bnZuTzcwag?oc=5",
+   "time": "2026-12-20T03:11:53Z",
    "asset": "btc"
   },
   {
-   "title": "Bitcoin: cotización actual, cuánto vale hoy y cómo cambia al 19 de diciembre",
-   "source": "La Nación",
-   "link": "https://news.google.com/rss/articles/CBMixgFBVV95cUxNRC1OZDBxb3g3RlM0MGNzb3c2MEJMcnJGVUNXc25tVkFrWVBHbFd1TnNrZEx6WHBYaFZoUlpiTWhnLTR5QV81WWlGQUhaQzUxcmZ5TFNXWkluN09wVzdhUU4xUHpkQ3lwNlVJbGNYZ0ZXOWJ6Nk5VdlpQeV90Vk9IdjVxcnk2Vm5wd1RjNTdqNWdqSzJrMEVHOGoza2ZNLXVnbHR5Umd1UmNWSlZrdUxyLVF4X203aXZOSENHeFczeGFtTXRWTlE?oc=5",
-   "time": "2026-12-19T23:00:00Z",
+   "title": "Predicción del precio de Bitcoin 2023-2031",
+   "source": "Changelly",
+   "link": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE81dG5aU3dxNlA3Rlp0THphYW9hZzNMRGZHZGFIMHdENXhpeG1Vdi1FdGdHb1phR0pvdkFkSUpQQzVjUk5veTZGUGxvYUE0STlraVFzUWxLYl9GU1c0bGc?oc=5",
+   "time": "2026-12-20T02:34:46Z",
    "asset": "btc"
+  },
+  {
+   "title": "Wall Street apuesta por recuperación de bolsas chinas tras caída de 2026",
+   "source": "Investing.com México - Finanzas, Bolsa y Forex",
+   "link": "https://news.google.com/rss/articles/CBMixwFBVV95cUxNbWVzTkYwLUZJeFRkUHNlb0lRazhXYTQtUE9VNFlpSmJEYzBRM3pTQjhlZjlVa1Nqd1M1X1d6LU5TeU5FR3Zva0ZhUWdWYTV6ZGZ3R0YtQVF0VnR6b1BDaHl0VFhmZTF3enBOdWs0eVdqOGhGREc1cVVDc1o5WThqX2pJWVZpZVNzYzhyWE5LQjhGNlB2MzlfWDhieS1HU3VYNlZLYzdwNGdtOFVrd2ZhTmRYTTFLdWtMajVOeVFteW9YcjV4d3BJ?oc=5",
+   "time": "2026-12-20T01:52:12Z",
+   "asset": "nasdaq"
+  },
+  {
+   "title": "Wall Street apuesta por la recuperación de las acciones chinas tras el batacazo de 2026",
+   "source": "Investing.com España",
+   "link": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxNQi0za1loeWVlQlVtOW5yWVp5LTRhaTkzdUxPNk9PcWVXYU9kVFhvdS1EMzFWcFhGWVFMWG1VcmJpVTBCckRqb1RjekdPd0JZTVZHR2Q3Zmtoay13T3RRb0EwTnVfTm5kYlF2QTFwb1dtWVBxUTR4SFNhM0ZEVGRSR2pRUEpuU0JIbXc4NnFGYl9iTl9yTWZCRXpwOGk1MjI0QVJJbVlpalNNdGIxcVdISjF5T20tdTNxMENXSWNIVjJxZGR0SHRXSWx3c2o0TWZBNVhjRE5JbWw?oc=5",
+   "time": "2026-12-20T01:45:00Z",
+   "asset": "nasdaq"
+  },
+  {
+   "title": "Precios del oro hoy, 20 de diciembre: Los lingotes de oro SJC se mantienen sin cambios, el precio del oro DOJI disminuye en 500.000 VND/onza.",
+   "source": "Vietnam.vn",
+   "link": "https://news.google.com/rss/articles/CBMipgFBVV95cUxOWTR1NnlnOXlITEZ2VkRXNEpHYWZTRmNhV2ZYVXNPenF6QUktVTh0TnJSNlYzdExIUDRzU0V0TTFNSmVFbzNBLTNxQl9yNjEzTWU3WjFWaW4wZTdtOWU1ajUxVmlYcEFSWjZzZmpoSjlWTXdWeWkzcVJOSFFYSk1fUTQxYWdCWmtZNzM4eE1IS0Npc3AwTDJvX1JGMjB5V19lUmlUSkhn?oc=5",
+   "time": "2026-12-20T01:23:11Z",
+   "asset": "gold"
   },
   {
    "title": "Precio del oro hoy (20 de diciembre): El oro cae por segunda semana consecutiva.",
@@ -45,60 +101,11 @@
    "asset": "gold"
   },
   {
-   "title": "1 DYOR a BTC - de Do Your Own Research a Bitcoin Tipo de cambio en vivo",
-   "source": "Bleap",
-   "link": "https://news.google.com/rss/articles/CBMie0FVX3lxTFAzLVRGWnNOTzRHZ0s5dWlqTzhGajYtSXpBcGFOalpfdlVFeXd5M3RrNXYwc0JCNFNMblY2VVFfdC1uaFlJR3pEa01wM010QmthMVpUR0R0VnRKZEFEbkV0SXFybGhFalRDNWZyeHJWR0ZEOFR1Vk9EaVBhdw?oc=5",
-   "time": "2026-12-19T22:31:07Z",
-   "asset": "btc"
-  },
-  {
-   "title": "¿Por qué importa Nvidia? El gigante de la IA es un Wall Street y de la economía de Estados Unidos",
-   "source": "Clarin.com",
-   "link": "https://news.google.com/rss/articles/CBMirAFBVV95cUxQaEdYZUw4UGVpLWRfeDRZckpEZ1pfNkhvODhaeldFT2lrR2JQSWhqZnU4Ymp3bEE1YXVLcWU1cHk3eHN1bWFwSDUxcG15R3JXNTVhbEt4eExiUHg2VVRlSTdjNk52dXFzamd3dU9NUk5LUHZNUHd0S3MzZ1NDNW9lX0R5bTlHLTdNVTAxNm10eFp4eTBVY0xOMm9EZjBZQkJPWWNCb2dBVWo3S3VH?oc=5",
-   "time": "2026-12-19T21:53:15Z",
-   "asset": "nasdaq"
-  },
-  {
-   "title": "Anthropic supera los 2 billones de dólares en Wall Street",
-   "source": "Tribunanoticias",
-   "link": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNUDg4RVhHVFBvd2l4VTRCT004NHlTWlF1NWdrYzlfLVd1eDRGbE9rQTJ1b05NRXJMekhsem1ZSmtmSUVVb25GUVZBYVpYM09mc3B4OEV6aTQwOWl6eXA2UFBYVkFRNWszTmZhRE9GVF9YNnlIQXdrbDE3ZWxoVjhJeg?oc=5",
-   "time": "2026-12-19T21:11:15Z",
-   "asset": "nasdaq"
-  },
-  {
-   "title": "Nvidia, el gigante que sostiene a Wall Street y domina la era digital",
-   "source": "Diario El Día de La Plata",
-   "link": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxNQkFGYlR3N25tY1BrWE5fbU8xREY3NU1UdUN6d2R4dE9oVndydEhMaHQ2YXkybFd4QmhBUE13TkpMaGpQNTFpZmFubDdBR1hDeTA0c3JWb3Q1eHFDMW8tMmlOaGRETzAxQjh5VGxnYmNtMFFjUWZCR0lETWlEcHk3c0JVSGFWWDVBcVBGb1g4LTZ1YTJlR3d0YkFWeHZHRjJERFNXUDFzOVJRMkdVUE5zOUxLMXVmc2NzUFBuRkJPVFRCZkw1YXdydW9PZkFib2dlRW03bXh4Yno?oc=5",
-   "time": "2026-12-19T19:22:56Z",
-   "asset": "nasdaq"
-  },
-  {
    "title": "Oro en Colombia hoy: Cotización del gramo, precios de compra y venta para este 19 de diciembre",
    "source": "Infobae",
    "link": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxQeC1WdGI1WTc1RWNMWVI5bU1GOGs1N2FNdnY5ODBqRk9XWFlxMlZKUjVjM0cwZXY4NTdqZXdmN2xPMU9zQ0ZLZGVxMko4VzBXaXpwclJ5SFVoM0dNTmFxN3hyOEdOcDhCWDlUS3IxT1RPQS1jTy04ZmhXS1BkVzJORW5KbFE4YUpnUkxBT2x2RUloaHQ4NVEzRjRRY1M0b3g3UkJ5ZG83d1psOEZWZndVcGs5X0ZvRTVCVThxbFpweFdHbXEtN3BSMG5iZVhtQjRaMWFZ0gHuAUFVX3lxTFAyNWhRTGF1WVVRZHlweU1MWWw5a0gtOS1UbDdQdjFrdFVXNjB5SXIwamFVWncwbzhVdl9vd0N6QmllVVJuNkk4OXJNa2xUT3FQRENnZXFFcnJ6QUZuUDlzeW85LTJpVlJzRFhXUkJvYWFEamhpSHpfY1lfUDNRb1dGSFZGZXlObWNfazRGZ3M2RXg3Wkdzb1BMUVV4ZUp3a1lyZXQ4RDVoS09GOWVHVUJYRGhDak1QX2EwQVFoQ1ozWnViNVU3SENfTTNDb0YtR1BzOWdncTU0QmNHcXFnelBnS05qYTB4d09hak9DaXc?oc=5",
    "time": "2026-12-19T18:01:00Z",
    "asset": "gold"
-  },
-  {
-   "title": "Wall Street cierra la semana al alza: el S&P 500 supera los 7.300 puntos y la volatilidad se desploma",
-   "source": "IFM Noticias",
-   "link": "https://news.google.com/rss/articles/CBMitwFBVV95cUxONV96ZVRPQUxlOEJSNDI0ODdqNkIyMU5tQnZYZ0FFZjU3V25USGEtcGZrUUpxZmxSZ0RHYVlCbno2RjJnSHNwSzJoQ0F5dUZ5TFVucmJRNTFjeF9CZ3Z5N0JncENXeFhINVgtUjZfR0w2cGlGd3AzT25GV0lBdW1zMzE0bndlTi1fTWc3SjhINHhWTDJPWU5EYUR5QzNQSGxtMFFlSWlUd3FfTXpnMzNMbUViUjNUbXc?oc=5",
-   "time": "2026-12-19T17:41:49Z",
-   "asset": "nasdaq"
-  },
-  {
-   "title": "Anthropic supera los 2 billones de dólares en Wall Street tras repunte de sus acciones",
-   "source": "Potosinoticias.com",
-   "link": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxQWHAzMk1KV3JLMklVeVFqOW1FU2I2cjJsRzNBVUh3OUlDUVZuMmdWNTNCZTlkak8wVzJXMUtHZVZrU0k2T0RYb0xxUEVNLVkza3hlX0F6QUdaeXo3bXdmSEJqSXpNUXRldDNiNHVXbzNkZ2lNVFFrWndRU09KbUJQeTVBeFVibGdDV1pEZS1xMXRwaGpiNU5xNUREb2xiM19ZM3FORjRHdVE0Y1Y3cnRPUVdzVGsxTmZUYzlteDVxd3Nmd00?oc=5",
-   "time": "2026-12-19T17:02:47Z",
-   "asset": "nasdaq"
-  },
-  {
-   "title": "Invertir con IA: el fenómeno que está transformando la inversión minorista en Wall Street",
-   "source": "Forbes Argentina",
-   "link": "https://news.google.com/rss/articles/CBMivwFBVV95cUxQbThKWjRYT3N3MG0zd3BpUS16RmVKWldnZ29iWkJHZnB5VFZGVl83R2NSQzJVQU9fSGpQTXlld2U0cDlUWHJUaG5kUHVSVmRLVWZLcWtxbk43bUx4enhMVlNVNTBLVnI1YmpySjNxQUR1VjRmS240VnFRdzZQRy0xZHRlTUlfekFMNWhjTTF2ZDFheU1KZmsyYVVqNmhqeWMtNVJzNDE5VGtPM2hyeWd4WVZSRjd1TGd0VkVKbWJOZ9IBxAFBVV95cUxNZWxrbFpvcklRTENUNl9XS3BfVnNFMXdRTS1ENDRxVTJKd2JoWU1nb2E0eGh3WUdMQll6N2gyX2FtMkJDWHJFTTR2UTRqMVdSSTRTQjByajhYTGlVdUMybmZUZWMwMWktRmFyLXF0MUxmVHE3LVRoY3AyTS0wOGhfdXJodTFVblJpdDl5Y1VJUUppVFlnbldXUm9aRDUtWGRPMkxvTzZwX1NTR0ZkWk9vRVFSbXVBcHQ2Ym1UYVNwR1ZLMGdY?oc=5",
-   "time": "2026-12-19T16:43:46Z",
-   "asset": "nasdaq"
   },
   {
    "title": "Un dólar hasta en 20.50 este sábado 19 de diciembre: consulta cuánto cuestan las divisas y los metales preciosos en México",
@@ -108,24 +115,17 @@
    "asset": "gold"
   },
   {
+   "title": "1 DEXCHECK a XAUT - de dexcheck a Tether Gold Tipo de cambio en vivo",
+   "source": "Bleap",
+   "link": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE54LXAwY1pyTDVvbTAyTEpFTUtCYnlhSjVEUXNsVjFQcWE3WmNzQUZTclJDdGE2TGNTZHpHMDQxVGxUbkt3QmkwZ01WUENrd2dtSEFPT2ZiajJBR1hTYlVFZ19GQUN0UQ?oc=5",
+   "time": "2026-12-19T14:22:38Z",
+   "asset": "gold"
+  },
+  {
    "title": "Australia mezcla galio y luz solar y consigue extraer oro, plata y platino con un 99,8% de pureza de los móviles viejos",
    "source": "El Confidencial",
    "link": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxQSkhSQXNuY3dFVEVmLUJYSTRQNWlhazlBUXZCa1djY2Q5SEt4eVhYcDhxdDgxcTRPQmhKSWFWSFF3YnF3U3hMRWJOM0pvOHZxVDNOeVNQcVZjWkYxcnBDQmdWTXZJQ05BNDFfSGduV0tneHpkVHpOcnp5cDdNLXFqLUpvYTdCWXRWV0ZFb3oyLWVmMng1R0FiUGV3cXl5aVRpUlpjQ21CcEtfV290b2t5ekp4LXRPUFhndEhlWEJtRHE5cmRYSWJYZEdSR3RrV19oQmpLcmx6QQ?oc=5",
    "time": "2026-12-19T12:03:00Z",
-   "asset": "gold"
-  },
-  {
-   "title": "La producción de oro se desploma en Durango; crece la de plata",
-   "source": "El Siglo de Durango",
-   "link": "https://news.google.com/rss/articles/CBMipwFBVV95cUxObTY2X0NHb0lBTlY0VjBNMTJsSUlsd2pFX3hILVZodVI2emt4aU1Va0FrTm1YTVhBNWNzNERiSFR6X1BGbHpHVi1ORk9iZlNZY3daR1lYcGNIVU9NTU1lcWd5ZVhuU1BwS0l5ODJJNElwQ2RnWmxCZGd6Z1R1ZnNsV2Z4QjVPVThBOWVyZG9Dem5qclpOdXE3MDFKT0I2Wm1EWWthNDFMQQ?oc=5",
-   "time": "2026-12-19T10:03:32Z",
-   "asset": "gold"
-  },
-  {
-   "title": "Precio del oro hoy $3,657: PCE a continuación tras segunda pérdida semanal",
-   "source": "FinanceFeeds",
-   "link": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxQWWpWSE01Z01KSkRBRGp6UlB0b3BtcmJRNDgwVG05WTk5MUZjOTY1VkxSSTBpcnllTlFuQ2oxNUx6WWo3dF9LWDJFYzJDc09lQzdFWi1RN1RENm5BWnN3RTZwZy1VZkVvYURlVHpBNEM4SU1UdDFKT0hEcHcwT3J6blU3VU5LQUY1?oc=5",
-   "time": "2026-12-19T09:10:04Z",
    "asset": "gold"
   }
  ]
