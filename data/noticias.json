@@ -1,90 +1,111 @@
 {
- "updated": "2026-12-22T21:30:21Z",
+ "updated": "2026-12-23T01:41:12Z",
  "source": "Google Noticias",
  "items": [
   {
-   "title": "Bitcoin enfrenta un vencimiento de opciones de 11.500 millones de USD en Navidad con una amplia ventaja bajista",
-   "source": "BitFinanzas",
-   "link": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxQY20zTEd3SmNBMV9Oa3JMTnBrV1c2bGw1SWpqS05NVlRONGpBaDdzNTVOWll2Q2tiRzhJYmFhQmpNU1U3Z2VrWjQzbUVLMVVWZ0s4Tk1wMW5FSWp2MWZhcHRySzVUTVV2WG5FNlJURlJiVmJuUzh4ZFBMQnQ4X2ZXRVk1ZFJzcE93dDhHaDNwMnEyTmwzTmJHakNjeE1FbDFicEZMRkhPNHcwS01sbUtGOUNaV042SkRKMEROMmI4ZFdKRlljaU1XNUJqUUYyRVFlamc?oc=5",
-   "time": "2026-12-22T21:23:44Z",
-   "asset": "btc"
-  },
-  {
-   "title": "Nasdaq 100: La venta masiva de acciones de chips pone a prueba la racha alcista de cuatro días del mercado bursátil",
-   "source": "FXEmpire",
-   "link": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxQYnJteWJ1anJQLVItOXJJZm9wdmRObXhpdElaNjRZMnR0ZVFSR21JY2VZYjkzS21Da0VyVXRpdmFWdmg0RTlFVm05ZlFrN3REb1pKOWJHNlhXYVFWbDdZSDFTRUdpVjJ3ZVFRYmRpQmVaSENfcm9hNGRDcWVkbURKNDhTUWRRdFlnS2xMV0VlcHVEUGFxdU1KXy1RSGhMZlE1TnRsSUxjdkRuOHlxMWFyNG9YWUQwdF9qRnJBRTVKMUtKc1ZoaUc0Smw4YzdCY1hMeDRpVHdEdw?oc=5",
-   "time": "2026-12-22T21:19:37Z",
+   "title": "Bolsa mexicana avanza 1.43% y supera los 70 mil 600 puntos pese a pérdidas en Wall Street",
+   "source": "Periódico Zócalo",
+   "link": "https://news.google.com/rss/articles/CBMitgFBVV95cUxNaUs0NnVZOElMV3lHWnpqUXdpTS1fLVJaSXlXcHI1TWJSaTluanhtS1l4VDBIMGdCNnFfMDgwSHU0eUNrN0hCZHdIa21OVlZxYzJhQUhnSVhDQ3dibUh2WWNhQW4tODhDeXBHUHVvRU00blBZLUEtTDc2TmJuVXRGcEY2YzRDbzh4ZlRoYkVRb1VKajNLVHRYdXplLWhOY0lmdDhfU1JDWVpOeHBKdlJuaVZQY1RZdw?oc=5",
+   "time": "2026-12-23T01:18:28Z",
    "asset": "nasdaq"
   },
   {
-   "title": "Grayscale dice que la solución cuántica de Bitcoin requiere 4 pasos; el último podría ser el más difícil",
-   "source": "BeInCrypto",
-   "link": "https://news.google.com/rss/articles/CBMifkFVX3lxTE1IaWZ1QlNQX0NTcjc3eEY4UF9SWVZlTThHZzVRS3RzN2VrQ1RwX0huVGduVkRPSDMtd0drOXVyM3VRTnZFVm42cXV1MU1PUWRuNF81TUtRQzdNb2o2OHk0SWRCT3o3V0Fua05KTjk1b19Xdk45YWF6dTA0Sy1JUQ?oc=5",
-   "time": "2026-12-22T20:57:30Z",
+   "title": "Bitcoin supera los $49,000 tras investigación de Anthropic sobre computación cuántica",
+   "source": "Investing.com México - Finanzas, Bolsa y Forex",
+   "link": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxNN3B0TnA3SmdKM0VOT0dtZVdUQ0M1YzJKWG45ZmZXSWxRRzh6cnFNZGZMUmh3VGtDYTBUMmlsTlJoUFJRQ19PdXBQcjNWQ00tQ3FNNXE2Vzd3SENOVHdYSjgyZXlRNHh6NWZCeS1jMmJWR3hFeGJxS3VCVmFVZHJObml2TXNBWHlIMG9YOTluY3Qyd29Hanc5VUdTVDBBb0JLWjFyelNsQUJZd25zZHpYV0FXTmNmNkQ2Wml6TVF0Qk9RRmdaMTZPeENLRWVfRDhqUDJISEZxcFo?oc=5",
+   "time": "2026-12-23T01:12:45Z",
    "asset": "btc"
   },
   {
-   "title": "Bitcoin se desploma casi un 50% en su peor año desde 2022 y los inversores se preparan para 2027",
-   "source": "Forbes Argentina",
-   "link": "https://news.google.com/rss/articles/CBMisgFBVV95cUxNSHNWd1RJMXF0OVBoX2pWeTJpaDBJOVhZXzEwOGtsSy1mM2xPelVzcUdEOTZIT2thd1JHX0FPZGViRTMzOE83N1lHQXJJbFJNUDlTUHFlTEphZTNVdzB3ZmJMdzVtdTJoNTV2aGhZOVNFV2YxTjV2eVlQMnJ4NmM4c1pyMVlSU2xzclFlUF9ZRTIzWGp0eWU5NzZoaENBQUlWdE8tYXhtaGVWN3IyRlJDR2Nn0gG3AUFVX3lxTE9sTEFWT0RTYkswMk04TkZPQmZiRDF1OFBqZkRTWXM5MjVVUmlaUTBkczFfeXpCcTktSkd1NDBoY0VvMHloOWlkR0sxeXZJOC01NUJnSnJqc2VkdG5OWGE5V1UxZFUxZGowSG53cXhfUFlPSDkzbHo0X2VDWVE1NEVtVnlqVzk5OVEyMXduMTVtc195Y2lJcnN2SXBYYkR0dmExeG1ieTl1bGdKd2V6czhuZ3EyVEZXUQ?oc=5",
-   "time": "2026-12-22T20:15:00Z",
-   "asset": "btc"
-  },
-  {
-   "title": "El Nasdaq cae un 1.1% mientras las acciones de chips bajan por el proyecto de ley de exportación de China.",
-   "source": "Quartz",
-   "link": "https://news.google.com/rss/articles/CBMibkFVX3lxTE5lWlhaRVJtVjA2dGIwTnhUNlNfYUEyOFNrbC1ib0p6a3dBNi1YczdESXBJX1hvamR3YVRZZDQ5OHYzVXE0eDhFUUd4a01qYnI5cDBmUXRKMTNaeEJaV25BSkc0RFBJeWRIMUpvMExn?oc=5",
-   "time": "2026-12-22T20:11:58Z",
+   "title": "Anthropic cae un 8,47% en su primer día en el Nasdaq 100",
+   "source": "재경일보",
+   "link": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE1EcGxjRkN6S3VoaVQ1V3hmSUdGVEYtaVBDdURtcDBCM25yMmZQVlZoSHZPb3JrWV9scEhkbjhPNThibEo3X2k3WVFzRkw5a1lHYkVXQXpmbGZla3J5aElnU3Z3?oc=5",
+   "time": "2026-12-23T01:10:13Z",
    "asset": "nasdaq"
   },
   {
-   "title": "ETF de bitcoin pierden 217 millones; salidas de diciembre rozan 2.000 millones",
-   "source": "Bitcoin News",
-   "link": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxOTGZIRHR2NTItSUFtaU9XemxKVlpNOE9rQ2lEcWxZeFBwMEdTcF9DZmlYai1MZzV4WC1pOEE2Uk9UZmdIMnYzbkg0eW5DUHJqUi1oMllBVHFsUG4yVjBkUnA4aVQwTUNYMFZZLS05VzRrUjlOazVpcmlCRHU2QzJOeHpWekZwT21jZVVtYjJjaGxJWkItcGpxSGRWT2VBWXVJb2w3cVhlXzNIbEVoR09rd1hOX2pKX01z?oc=5",
-   "time": "2026-12-22T20:00:56Z",
+   "title": "Bitcoin supera los 49.000 dólares tras investigación de Anthropic sobre amenazas cuánticas",
+   "source": "Investing.com España",
+   "link": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxNSlpnZ0EtNGRxRWZwcWZqT3A3NjhXZ3RIX3JHd1d1dVd3dlo1VWdoZWVWSG9qLWw1Tm5JQnhhZ2w0MU5kdUo1TmtJeHVrdGRqX3RQRl9tY2Y4WFZnQ0N5aHp5NHVhZ3lnaFU2SU9WaWR2bFV3WmQyMFBwWXRBRzIzeldWMnhVazFPdHZNSlB0dWNVRW9ZcDQ1MllQeGoyemNMLWt0M3RvMkJjaWd1enJFd0c4TWpwMElRMllVS1lHNVFCVXY1Q2lfbzNiQmduUkdOdzYyTXRkM0VvNmgwTC03Uw?oc=5",
+   "time": "2026-12-23T01:08:00Z",
    "asset": "btc"
   },
   {
-   "title": "Actualización del Bitcoin: ¿El BTC se estanca cerca de los 45,000 dólares?",
-   "source": "Forex.com",
-   "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxQM2d0TEh5b015SFY1TlFZdkMzRlliR1BrWk9rS2RLRVRSMmFVdGM3elRRd3VsWktiU0c2TWtyX0pDT2hZNXRXNm9wdlcyZmhmdDh6UDNFXzJmcmMxcjVEUnByVzRhLUotT21scXlGNmhxNGdxRDhoQk9xQjhLYnVKaVNQQ0VkTEJPQW4tRlhyc0wycUJFQnlUTUU2QU5tdDFWOUgySnREMjVrVGpYdEVmMTRhbDDSAcABQVVfeXFMUHdzX0VNRDB5UE95TzJ0THFjNjdPMVJpWGlPM2pOM1YxQVdnc3lGaGR3SmFULU1FR0hxMXpCTTNGWHdEQ3cwSWNXRkhkX3lVTnFIZUdnOGhxeTJhSFBKb0VRWVpIaFRqdTBXcHFFTl9XTGF2WUlfMmZZaWswYUszVmdCTzcxTkxlbzJsaXNXOWdNRXVQUG5LLUQ3ZFRlUjdGaHgxTlBvRWMtT2NFRXNZWWFranZTMEFDRFhQQVNUNElL?oc=5",
-   "time": "2026-12-22T19:36:42Z",
+   "title": "Anthropic publica las notas poscuánticas de Claude sobre Bitcoin y Zcash",
+   "source": "Unite.AI",
+   "link": "https://news.google.com/rss/articles/CBMilgFBVV95cUxQeUN1NXViNW5lWFgzRlY0STFWOGo3S3g3bkowdzBiOWxRZm1wZmttc3JSODBGZy1TWVllR0h4S2JlVmh0Q1F2dExwLVNEXzNnRFBPSTlROWM3QWx2XzNhX2YyTXpZNk1WcjdXTW9VamI3aTFzdHg0TDNaZ2JHM3hwVVpiTDlvUWRkTDZHaENzXzNfYzJoNkE?oc=5",
+   "time": "2026-12-23T01:02:05Z",
    "asset": "btc"
   },
   {
-   "title": "¿Encontró Bitcoin la clave contra la amenaza cuántica?",
-   "source": "BitFinanzas",
-   "link": "https://news.google.com/rss/articles/CBMigwFBVV95cUxNV1VKTGNDMmtzd3cwc0lwaWVrZTlqcFJhcDN2MUpTdTB1X2tnUTJTQWRVbnhRMGpuUEppTlkwTGdBNHEwQ1h6Z2lkRWxqblAzY3lrYmZWa2lzdUN2UndpdEJ3dEljVjIwc1pacmhSbzItR0pjX3RkSEJqbmN5a2ZmMlV4MA?oc=5",
-   "time": "2026-12-22T19:30:00Z",
+   "title": "Wall Street cae, normativa de exportación de chips de EE. UU. presiona las acciones tecnológicas",
+   "source": "IDNFinancials",
+   "link": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxOY19UTFFOLUxFUGJsdFN1UV9uQ1R3S2Q3UnBRWVBuQm9ob1RYN3E0d3BKOGVXdDRuY25nX2Y4NFBPQm15V1lpWkZuOWpGTlBPQTYwUXAtQUFHOW5ZNlhZalBTNWpNdVBBdnp2WTFxNHZaWnNxQ00waDZXb3ppdXYzTkV1NFNIZ2tJZTVEaVkzWU43Z25zX3lEYUxsa3I5aldKS3JYY040NGR1T0xwQW5oelNJMnRFM0JiVXFoRUt1UVVCLTdoTWNpMy05MFNoNmh0LWFHenI0eUhRVXlyb2U3MQ?oc=5",
+   "time": "2026-12-23T00:30:00Z",
+   "asset": "nasdaq"
+  },
+  {
+   "title": "El precio mundial del oro se debilita mientras el mercado prevé que The Fed suba los tipos de interés",
+   "source": "IDNFinancials",
+   "link": "https://news.google.com/rss/articles/CBMi6wFBVV95cUxPeFZNUXpIclB0b2w2blA2Vm5ZOG8wNkFmZFdZZ1ZkTmdMeUZNcmFUNVVscjM1bUhwdVBZLVZFc0FKLVNJMVJ5LURFSzZnbVQxY1B5dUtXbmJmYVVoSFNROEtFYUFqX01HUVF0OUVDYkdNdm1sbjR4M2E0c194c01kdGVwUG5CVnlpWmhzWWVacDhuUEJlYk1WMG5DbmpHRHl3cmxaQWNMc0VjWEJNMlAtYVA5eHVMN3pvVm5la216TzNBRjgya1ltUC1QbVBOZlp0cHlLQkl5cWFlSVVRaW5TU0Y5S0FQbDF1eUlJ?oc=5",
+   "time": "2026-12-23T00:25:00Z",
+   "asset": "gold"
+  },
+  {
+   "title": "El precio de Bitcoin sube 10% tras una ola de liquidaciones cripto de 600 millones de dólares",
+   "source": "Yahoo",
+   "link": "https://news.google.com/rss/articles/CBMihgFBVV95cUxNWWtZRnhuQ0RHOVdxU0VJUkdYREJneUZmdDZUTmFFbnpUbFBHQTQ2TTJFVklIVGRaZVMyMllfSFJfcG5WeHRVcy1fWVZOaGpqeVE5MllZdnJsNDJVUzQtQTdCcVQ5TUhSdS1nZldSQUJKelF5N0dMemZYamNka3MtMVlDdF83QQ?oc=5",
+   "time": "2026-12-22T23:55:03Z",
    "asset": "btc"
   },
   {
-   "title": "Mercados durante las fiestas: cómo será la operatoria en la Bolsa local y en Wall Street este fin de año",
+   "title": "¿Por qué sube Bitcoin hoy? Detrás del repunte de $4,000 antes de un vencimiento de opciones de $12 mil millones",
+   "source": "investingLive",
+   "link": "https://news.google.com/rss/articles/CBMi5AFBVV95cUxNMkZhbXN6a1U1TkJhZjJGZlA4M0drdHlnWE9wblR2VWJkNEZTdVlCT3pBR1J4QWtwZ2preUthZ2VBMnE4YWxGNFVSUWYtLWxyTE4tZGhTdnE2Q2stcFJWS1Y2NUVicE1tVEtlZTExbFdTbHoyMUlOSzUxYkN6ZW1ZSl9EcmdpWjFwQUM4LVNHUEU1Vm54cFBtSEhNLS1RZkhvQTRJbUhDVnRlR1d0ZU82OGpkckphRDBiRWExdlJ3OER1U0t3SnJlS0U3ZENzRHEtZGY1U3ZTaThSbkZXV1BFaXlnenQ?oc=5",
+   "time": "2026-12-22T23:42:25Z",
+   "asset": "btc"
+  },
+  {
+   "title": "Wall Street cierra rojo tras la aprobación de controles a exportación de chips",
+   "source": "El Informador",
+   "link": "https://news.google.com/rss/articles/CBMizAFBVV95cUxQdHdITDlwZnhZSDBfMm96SnFCNnB3V0x6bTFJSENUWXBXaFJ3cFNLRnFzUHc5MngxdWFUZmhVMXJLamowbExJZjRBMnotMnk5V0U5UW5yLWxJX19jLVlpOXgwUW9rREtlaWEtbkpIdDJFM09kRjViRkxrMTB0ZzBQTFFKcExFNVBGVXBXX1VpWE51TFNXN0ozdy1fdUNSWkRIc2x1YUF1bVNSb1NpVnpGSDA0bVlPTlpudXpEa0ZCaDgtNjdpWFNTeEVTUEzSAdIBQVVfeXFMT0tVWjRfQ2l5M3lJbC1kZG1BUHpTVjV6RHVaYWNsN0lNMUlJajdGRE83XzcwcVlWWmpQd1RYV21JOXl2SjFZZWlDdGpMbmtZRmtwVzViS29MVUJHT3lTbU5BM05wM2MtUU02NFM5ODJndjM2WHpFNTNGcDZOMWtVWTNJVkRuSnUtd3liRjNKN1JvQ2Z4Mks4ejNoQVJlc0RLT2xSaVhMNTVvOGYzNmRHUFE5Z1BuN1V1ZTVpZUpueUVYbEVFd0hSNDdoTUtwdnp2YWt3?oc=5",
+   "time": "2026-12-22T23:40:22Z",
+   "asset": "nasdaq"
+  },
+  {
+   "title": "Bitcoin Cash (BCH) avanza 2,53% el 22 de diciembre de 2026, pero sigue bajo sus medias largas",
+   "source": "DiarioBitcoin",
+   "link": "https://news.google.com/rss/articles/CBMixwFBVV95cUxQdDBSOFZ1VWR5SnZrbFBTU2JjU0FsMDd2Rkl4S2kxV2J2TmpzbEpxM0ZyR3RYN292NENSUVc1cXVYTk5abldESnYzRFE4X24zSVZxRzJEZ0c5c3ppUEhvTG9NN3pTX0NGS1NKMnd5cnNUTktxMWVfRF9hVVVDcEZMNXRRYzZsN1VTTVIyY2ZVeU9pdDlMNkpvblk0Wk9YMmV3bm1RM3JyYXFTZ3RrM05VX0JYc0Z5V0llOGtvbHQ3SG1BZWRsbEVV?oc=5",
+   "time": "2026-12-22T23:24:58Z",
+   "asset": "btc"
+  },
+  {
+   "title": "Precio del bitcoin y del oro en 2027: cuánto pueden subir según Citi, Goldman Sachs y JPMorgan",
+   "source": "Revista Mercado",
+   "link": "https://news.google.com/rss/articles/CBMirAFBVV95cUxNZjdHcmxYSzZwY19qY3lCd1pxNmtmRUZXWDFyN1pYY0ExcmlZQUJsOW5OZTFkZkNMVnpmQ1g2TWNNeGY0d3JpTHR4M2RZdkI1YXJDSXdIdklQazZlVnhKQVhLUFFmeXh3U09fTHViQTkzN1JmRG5URjN0OHFiUk5CUkZDSnZnRUhCY04zbk13RndFMkw5MHVWR0lvZ3JhX1NiZ1gzRUFiZ3p2VDFo?oc=5",
+   "time": "2026-12-22T22:33:49Z",
+   "asset": "gold"
+  },
+  {
+   "title": "Wall Street derrapó tras restricciones de EEUU a la exportación de chips: ¿adiós al rally navideño?",
    "source": "Ambito",
-   "link": "https://news.google.com/rss/articles/CBMixgFBVV95cUxPOXgza2pqSWtHZ3RDMktrc3UtZk5IbGpRVFVhOHF3X3lhY3MyN1pXYnZMZmZDUE9Oa1BFaFh5VnVWcmgwem8tNUhLZUYyMndSV29SWTRybENWQVlFRXpncXVXS1RNYmNnQWQ0TlZ1dTdRVGhkNnhYOHRueEJoeUcxbjNmcHMzVVBNOW1jMm9Tb01RM1JKQTNaZFBrOHVkbUs5YkphenowZTZrTUl4ZktidWlBaEZJbGFodWE0UFBLOHRiVUtkVVHSAcsBQVVfeXFMTWQ0eEg3STdLamFKbHNvaDZWbm1ERDhnSGdaR2ZjZWtpZDBKYzN6cDlWYW9LS1I5MXdlUFNtbmwyd1NscWVaNHVEdW16UEFnUHN4Y0Fyd3pOZ0pyZ0dtNktEQV9ERTVsSGNhZUtOXzNONnExZGhYVUZIcUpsOURkRjZFRWlKTlVnV1BxT2NlUmpWSG1UcWxKS0N0cm90ZGpYOUlBTXowbEhxR0loU1hOUDBvbWVzMUVnMEtlT25mU01hQVh5Rk14Nk9ESTg?oc=5",
-   "time": "2026-12-22T19:12:00Z",
+   "link": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxNR3ktTnludlo4YjVwZmhpLVg5Y0h0QmxLX0ZSRUZ6d0NxWUxlVG5udHBDblQ3TEQ5U050clF5SDJfQVAyOHhpazFaa2p1Z3dXdUltVmNKOG9aenlNZUVyVFRLR3lhU3B5N3IyeG4tZzNzS0o5TjBHeUdiSU5mMnNuQnZ5TEdQc3NOaUx4Yk1XbHpaRmRmdU5fQnEwOHlNRUFvcUEwNmZ1ckIyVjUxNkE2eDg0aXhVQl9qa244alFVWHN3OVVLY003azZha3JHU1RxY1J2WFZjQWFCdXhYcVltQXFn0gHnAUFVX3lxTE5pNjFpbFBqZjZTSTFIamhteDdOdlhkdjJNOEJpdTRjQ1NSZGUtSEJFODA4Y3M1UmR0cERELTdfUWtkVk5nY25KOG4wanJCTWxFQzNjaGVPT2gtaVgwbmZuV2RPaUNYdnEzLVhZazA2YXBNUmM3TkFNUmFLVmZtZXl3NEdoV2F4Ni0telFFUXVjSmVjYUNJWjdZYTFoeTJRcDRJWFBRWDlTTWhwcERFLVBZQmZYTGV4VzRKd1k3bW9NWFNSbGx1bU9pbHhzU09MYVFYemdjWlN6NXMxbEtrV092dlM2UjA4MA?oc=5",
+   "time": "2026-12-22T22:27:00Z",
    "asset": "nasdaq"
   },
   {
-   "title": "BMV avanza a contracorriente de Wall Street impulsada por Gentera",
-   "source": "Xpectro",
-   "link": "https://news.google.com/rss/articles/CBMikgFBVV95cUxQN1ktSk5kVHRIdW5NSS1ZV1F2RmdiNG1keFptSlJqU0I3bmN3RXdJbmdDVGc1UGp1ZTZCSldWS3FVcW9SMVMwNVZ0cEx0SE1QLU50d2NFYjlZa0wtdEl5SnRzcjNoY3p4dU9BZTBsdkFHXzNUcUFwS3pkY3hrMlRKYm5JV19IT2pTWklUYnYxZlFDQQ?oc=5",
-   "time": "2026-12-22T18:52:00Z",
+   "title": "El riesgo país se acercó a los 800 puntos, mientras las acciones de las empresas argentinas subieron casi un 4% en Wall Street",
+   "source": "TN",
+   "link": "https://news.google.com/rss/articles/CBMi9gFBVV95cUxNT3hUNVJrWmY1c0UwTHROS1o5dnhWYmFlYURteDQ1ajVFT3JxUzdaT01IRnpsTW41UGRWdV9fUE5QVVhVVlhSdGlCeW9nMXEyNC1nUkVJY3ZWRld3WWlfYXZVeHBQSzhLa3lYUXNWRGhneDFQRzlHQTlfaUtUOUNtZW9UUWVSMnhjelFudnRveEluRlh5U0haS3M0U05ONzdJODQ0MU5ILURnVWVHR2dsQm9wVHgtWmhnVzVpYzdyMVN0a0VjRDR0UVdKdzU5SEk2OG5qU19NS0EtMmVPUU5UWERlcmRubmtxRm5ubEw1elc1SW5ib0HSAYoCQVVfeXFMTThFcmctZmZTdGlkOWZuV2tleEFxOEtoWXFVaHpfWVdWaTJ4Z05LN3E4NERxX0N5aXozNWlJTkI5OGlIWFU5Z3VOcGdEX1Zid1VZc1p1bDlEWjcxOWRINGtaNDNUd3ZxZVRYYUdubTZSczhoOWIwQU1xUUhxaVpXcGV2MFpZU3lhQnpEU0piWGJTM3lMUXJJclJBcEJtMnRLaXo2TUVIVHdXODV2NkFwZlVTbUVNUWJpVDBlWlhMd0dLMjlfN2JlY0V5SzBVVlBDWlc4RVNkdWNXMW16ZjZCaENRSmZJNk1kNFQ5OFNLWUlzYkhzaWtrb1k0RkRpcURvQS1OcEJOTmRtd3c?oc=5",
+   "time": "2026-12-22T22:24:21Z",
    "asset": "nasdaq"
   },
   {
-   "title": "Las acciones de Anthropic caen tras debutar en el Nasdaq-100 en medio de restricciones a los chips de IA.",
-   "source": "Quartz",
-   "link": "https://news.google.com/rss/articles/CBMie0FVX3lxTE15aW15RzhlNnRKZWY0VWp5bnJjb3JJTnJ4OWE2b19BZW5PTUdnWDRQR2pjWV9ad1YyLXZGRkZtd2M0MTVfVlhHVldGbUxzcnhqNWtWVnlMMDZvanJYcFZlMGVOUUxRX3lwTVNMZTdwR3hIdGd6bTR0YkJfUQ?oc=5",
-   "time": "2026-12-22T18:51:56Z",
-   "asset": "nasdaq"
-  },
-  {
-   "title": "Clave para los Cedear: llegan dos semanas icónicas para Wall Street, ¿cómo aprovecharlas?",
-   "source": "El Cronista",
-   "link": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxObjFLN0dBbjhKTnJneWxqaUQzUzFGSUM3UXlrREEzYUsta2p2OTVMbVJKdnBKSnJsRzYzajdSdEJSYkVsd0h5WE9WTlRWck9hNWltczlIeDh6R3dwUkNsS3lLbHVYeS1KZ0M4MHNVLTBXZXZkNGpIQ2VfYUNGVnNlMk1iZU9KZ3p2WGI5OUFYOVRPSWV3alpqRmJfaUFjT1NtZTV1Z2dvMUt6UUl1bEpRSDN3cnJpQmJjZVROWF9YUFdRSllHajdGSdIB4wFBVV95cUxQQmNrUWNpaDl0YkprUkJyakJSTnFSaGhjWXRyeF9vWFdLaTYyR2ZyczlGR3ZQczZnZEdlOENuTW5BYmQxOVg4REphd0VOYzljRmo2Rk5MYkZ1dWpsRjQxZkZGVmllaUl1RzdsQUVoeDFrd1V5SXhBMkt2VFdUNGJib0lqbWc4eXAySFNBQ3RadnZmaS1iR2lDSFFJSlBLTVk0UjR5c3RTRGw2NUlhQ0UyM1hDc1NmVUYtOGxQYlFGYks0ZFJreU84RFFKS0xqWDdmTEhhZWhhMk5fbV8teHF3Y3hBWQ?oc=5",
-   "time": "2026-12-22T18:10:05Z",
-   "asset": "nasdaq"
+   "title": "Previsión del precio del oro (XAU/USD): Una corrección más profunda pone el foco en un soporte clave",
+   "source": "FXEmpire",
+   "link": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxPS1pzZXRXTlo5RHFhMDl1alpoaGtfQ1ctVDRWUHpSRm5qbkUtbFI0dl9YY0EtRE91LUxzVjJ2UjhTVDJVcEF1cjZqalNHUXA5S09sdjE3VFNwaEhZOE1Ta0tKQTFjbFE5MTJyamNoWlFSV0IxNkRwRS1JMEpFeU9Nd1ZnWG5ESzJpQnZhaVAxR2JPZXpUeGZKcTV3b1hmTk9lOHlWVVo5SXkxeHdQVS1tZDA5anh6UlpXdmxvcFRRLUU0N1BDTGdlV0FOTzR1WlMzSU14a3A3c2xQY0x0dlIw?oc=5",
+   "time": "2026-12-22T22:14:33Z",
+   "asset": "gold"
   },
   {
    "title": "Boliden añade oro y plata con bajas emisiones de carbono a su cartera de metales de transición verdes",
@@ -105,27 +126,6 @@
    "source": "Forex.com",
    "link": "https://news.google.com/rss/articles/CBMipwFBVV95cUxNOUpnQ2NLdW9ldzlOZHhYQVNJanpjclBFd290Vk0xcWU5Um9SVW5YYWRUeGFCT3dRN3lLNExzcDdDdFNBRkRHMk8tdlk3blJLOGFkZ09TMnNBcEYtX3pnUUo0SWMwbDFiNEIzM2VwM2J5b2lUdnp4amZESVk4N3Fka3RPaE9UWjlycFlMLWRraEZnNTZ6dFBNWjZtanNOQXJRc3pxNVREd9IBswFBVV95cUxPdHhXV20yeWZWLTF6ZGZUa1U2R2FXT0ZCV2lxMm9nUHNZT04wbWZySjhjQ1k3TGJzdDV1a0dtbWFIcmxVWnpZVXVPSm8zNFRELTJabnoxdERHVEVrTkUzZER3V2hrTmhBVUJlVFFvYzNtQms0Q05nOXNaazV1Wml1T0pqRm16SWp6TXppZE5tOGg1TmRMWGlrYUxtZ1hKN01EV3pENDlIbjJqZ2hEUFRLaDFtWQ?oc=5",
    "time": "2026-12-22T15:24:52Z",
-   "asset": "gold"
-  },
-  {
-   "title": "Un dólar hasta en 20.60 pesos; cotización en bancos, mercado interbancario y precios del oro y la plata este martes 22 de diciembre",
-   "source": "Sociedad Noticias",
-   "link": "https://news.google.com/rss/articles/CBMigAJBVV95cUxPRy1HX0pjU1RsaHVuZC10cENRQzR5a2lHYWVyanNOYnBxZjFLU1lqbDZfNjVsY3VNdGZyVVpYellyZ2FoUHpydG5BWE1IblY4RDdWUFdpMGdMQ0dhRFQwMlY5UkF5RkNScXJhcHpNMFctMi04Sm1HdVc3QzdNSzRzUkl0bk9pNW51NXVGR3RCN2dKQmJQMHdORVBQV3RsR2NIazZ6bEVRYTNqSy03aXdJMkVwcXM3SUFlbmFTSDhwSGxveW4tQllGcDJreURIdmVFaUpLSE5KYnV5RjlWZ2cyX2NlUVJ4Z2RfY0RGUU5qOVRLYmRPYnpKV3NhX004bE51?oc=5",
-   "time": "2026-12-22T13:33:43Z",
-   "asset": "gold"
-  },
-  {
-   "title": "Precio del oro cae por debajo de US$ 3.600 y toca mínimo de tres semanas",
-   "source": "Rumbo Minero",
-   "link": "https://news.google.com/rss/articles/CBMiowFBVV95cUxOVFZ3ZzhvT3NKRW9mSk9ueUM3cXRNREpyR1VwTUpXcmxEWmJVN0I1b0JnZzJVc3RxLXAxTG51NnE4cmh2VXpMeUZiQ3FsVUNXUjdkNjZUWDBJX2J2czEtSnhTTDhoUmIxQ0NsY2dDV0lRSVVCOUEwQnZ0c1RzZWtwT0NhcWl6MXlDNU5UclZhZ3F1S3VSWU9NcFVxZnRVUi0zNFRj?oc=5",
-   "time": "2026-12-22T13:12:19Z",
-   "asset": "gold"
-  },
-  {
-   "title": "Precio del oro hoy 3.596 $: Por debajo de 3.600 $ mientras el bono a 10 años supera el 5%",
-   "source": "FinanceFeeds",
-   "link": "https://news.google.com/rss/articles/CBMijAFBVV95cUxOeGFxaTQzbkVkMHREYVphZGFIRmlqOWpiTG1NU01LajVPQzJLZjRScHdmbHdBQUgwU1Q5LUFObWFGd3ZGYTBxWEs3eEhScXcwc0VqenduUkRUbnlBa0UtMF9jd2lFQjgxRnZVYW10YjMwVWcwaldWZktDcG0zTHk2U3U2S0x1dlZzMWIyOQ?oc=5",
-   "time": "2026-12-22T12:24:32Z",
    "asset": "gold"
   }
  ]
