@@ -4,7 +4,8 @@ Puente MT5 -> iTraidingPanel
 Lee las velas del US100.cash y del XAUUSD de tu MetaTrader 5 principal (FTMO)
 y las publica en la rama "datos-mt5" del repositorio, de donde las lee el panel.
 
-SOLO LEE: no envía órdenes, no cierra ni cambia nada y no toca tus robots.
+SOLO LEE: no cierra ni cambia nada y no toca tus robots. La única excepción es operar.py: abre en la
+cuenta manual la orden que tú confirmes en Telegram, y solo si has puesto el modo real (/operar real).
 Lo que se publica a la vista son las velas de estos símbolos.
 
 Tus posiciones (opcional, ver posiciones.py): cada 30 s mira, en tus dos cuentas

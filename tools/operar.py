@@ -1,16 +1,21 @@
 """
-Botones de COMPRA y VENTA de la web, sobre la cuenta ✋ Manual. MODO PRUEBA: NO ABRE NADA.
+Botones de COMPRA y VENTA de la web, sobre la cuenta ✋ Manual.
 
 Recorrido: en la web eliges activo, lado y lote -> se abre Telegram con la orden preparada -> el bot te la enseña
-con el riesgo -> pulsas Confirmar -> tu ordenador le pregunta a MetaTrader si la aceptaría (order_check) y te lo dice.
-En este archivo no está la instrucción de abrir operaciones (order_send): aunque confirmes, no se abre nada.
+con el riesgo -> pulsas Confirmar -> tu ordenador la vuelve a revisar y, según el modo:
+- MODO PRUEBA (el de fábrica): solo le pregunta a MetaTrader si la aceptaría (order_check). No abre nada.
+- MODO REAL: la abre (order_send, en _enviar, y solo ahí). Lo activas y lo quitas tú en Telegram: /operar real y
+  /operar prueba. Se guarda en salida/operar_real.json (solo en este ordenador).
+Nunca abre nada sin que pulses Confirmar en esa orden, y nunca repite un envío por su cuenta.
 
 - Solo la cuenta «manual» de CUENTAS (mt5_puente.py). Se comprueba la carpeta del MetaTrader antes de cada paso:
   nunca se usa el de los robots.
-- La orden iría sin stop y como manual (magic 0): el stop y la gestión los ponen tus gestores (UTBot_Gestor en el
-  US100 y Supertrend_XAU_Gestor en el oro). Aquí ese stop solo se ESTIMA, con sus mismas cuentas, para saber el riesgo.
+- La orden va como manual (magic 0) y ya con su stop, calculado con las mismas cuentas que tus gestores (UTBot_Gestor
+  en el US100 y Supertrend_XAU_Gestor en el oro). Desde ahí la llevan ellos: break even, trailing, objetivo y cierre.
+- No abre en contra de lo que tengan tus robots en su cuenta: FTMO no quiere posiciones opuestas entre cuentas.
 - Lote automático: el que arriesga RIESGO_AUTO % del capital inicial, como los botones de tus gestores.
 """
+import json
 import math
 import re
 import secrets
@@ -28,6 +33,8 @@ MARGEN_MAX = 0.5               # parte del margen libre que puede usar una opera
 CADUCA = 45                    # segundos para confirmar
 VIEJA = 60                     # una orden que tardó más que esto en llegar no se atiende
 DESVIO = 300                   # deslizamiento máximo, en puntos (InpDeviationPoints)
+HECHO = (10008, 10009, 10010)  # respuestas de MetaTrader que dicen que sí (colocada, hecha, hecha en parte)
+EN_DUDA = (10011, 10012, 10031)  # error al procesar, sin respuesta a tiempo o sin conexión: pudo abrirse o no
 
 ACTIVOS = {"us100": {"simbolo": "US100.cash", "gestor": "UTBot_Gestor"},
            "gold": {"simbolo": "XAUUSD", "gestor": "Supertrend_XAU_Gestor"}}
@@ -40,6 +47,23 @@ _pendiente = {}                # la orden que espera tu confirmación (solo una 
 
 class NoSePuede(Exception):
     """Motivo, en cristiano, por el que no se puede hacer la orden."""
+
+
+def es_real(P):
+    """¿Está activado el modo real? Ante cualquier duda, prueba."""
+    try:
+        return json.loads((P.SALIDA / "operar_real.json").read_text(encoding="utf-8")).get("real") is True
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def _poner_modo(P, real):
+    ruta = P.SALIDA / "operar_real.json"
+    if real:
+        ruta.write_text(json.dumps({"real": True, "desde": int(time.time())}), encoding="utf-8")
+    else:
+        ruta.unlink(missing_ok=True)
+    P.log("Operar desde Telegram: " + ("MODO REAL activado." if real else "modo prueba."))
 
 
 # ---------------------------------------------------------------- stop que pondría el gestor
@@ -101,7 +125,7 @@ def stop_linea(d, h, l, c, bid, ask, paso, dec):
     return _redondear(precio - d * distancia, d, paso, dec)
 
 
-# ---------------------------------------------------------------- cuentas y comprobaciones (solo lectura)
+# ---------------------------------------------------------------- cuentas y comprobaciones
 
 def _bajar(lotes, info):       # al escalón de abajo del símbolo, o 0 si no llega al mínimo
     paso = info.volume_step
@@ -116,13 +140,47 @@ def _cuenta_manual(P):
     return c
 
 
-def preparar(P, activo, d, lotes=None):
-    """Mira la cuenta manual y devuelve la orden calculada, o lanza NoSePuede con el motivo. No envía nada."""
+def _lado_robots(P, s):
+    """Lados (1 compra, -1 venta) que tienen abiertos tus robots en ese activo, o None si no se puede mirar. Solo lee."""
+    try:
+        P.conectar_cuenta(P.TERMINAL)
+    except Exception:
+        return None
+    try:
+        abiertas = P.mt5.positions_get(symbol=s)
+        return None if abiertas is None else {1 if p.type == P.mt5.POSITION_TYPE_BUY else -1 for p in abiertas}
+    finally:
+        P.mt5.shutdown()
+
+
+def _enviar(mt5, peticion):
+    """LA ÚNICA LÍNEA QUE ABRE OPERACIONES. Un solo intento; después mira si la posición está de verdad en la cuenta."""
+    r = mt5.order_send(peticion)
+    codigo, posicion = (r.retcode if r else None), None
+    if codigo is None or codigo in HECHO or codigo in EN_DUDA:
+        for _ in range(10):                           # antes no había ninguna de este activo: si hay una, es esta
+            posicion = next(iter(mt5.positions_get(symbol=peticion["symbol"]) or ()), None)
+            if posicion:
+                break
+            time.sleep(0.5)
+        if not posicion:
+            return {"estado": "duda"}
+        return {"estado": "abierta", "precio": posicion.price_open, "lotes": posicion.volume, "stop": posicion.sl}
+    return {"estado": "rechazada", "motivo": f"{r.comment} ({codigo})"}
+
+
+def preparar(P, activo, d, lotes=None, tope=None, enviar=False):
+    """Mira la cuenta manual y devuelve la orden calculada, o lanza NoSePuede con el motivo. Solo con enviar=True
+    (y si MetaTrader la acepta) la abre. tope: con el lote automático, no pasar del que ya confirmaste."""
     a, c, mt5 = ACTIVOS[activo], _cuenta_manual(P), P.mt5
     s, nombre = a["simbolo"], T.activo(a["simbolo"])
     if not P.MT5_LOCK.acquire(timeout=20):
         raise NoSePuede("El puente está ocupado. Prueba otra vez en unos segundos.")
     try:
+        robots = _lado_robots(P, s)
+        if robots and -d in robots:
+            raise NoSePuede(f"Tus robots tienen una {'venta' if d > 0 else 'compra'} abierta del {nombre} en su cuenta. "
+                            "FTMO no quiere posiciones opuestas entre cuentas.")
         try:
             P.conectar_cuenta(c["terminal"])
         except RuntimeError:
@@ -162,7 +220,7 @@ def preparar(P, activo, d, lotes=None):
             inicial = float((c.get("ftmo") or {}).get("inicial") or cta.balance)
             auto = lotes is None
             if auto:
-                lotes = _bajar(inicial * RIESGO_AUTO / 100 / por_lote, info)
+                lotes = _bajar(min(inicial * RIESGO_AUTO / 100 / por_lote, tope or math.inf), info)
                 if not lotes:
                     raise NoSePuede(f"Ni con el lote mínimo el riesgo cabe en el {T.num(RIESGO_AUTO, 1)} %.")
             elif lotes <= 0 or abs(_bajar(lotes, info) - lotes) > 1e-9:
@@ -185,11 +243,19 @@ def preparar(P, activo, d, lotes=None):
             relleno = (mt5.ORDER_FILLING_FOK if info.filling_mode & 1 else mt5.ORDER_FILLING_IOC if info.filling_mode & 2
                        else mt5.ORDER_FILLING_RETURN)
             peticion = {"action": mt5.TRADE_ACTION_DEAL, "symbol": s, "volume": float(lotes), "type": tipo, "price": entrada,
-                        "deviation": DESVIO, "magic": 0, "comment": "web", "type_time": mt5.ORDER_TIME_GTC, "type_filling": relleno}
+                        "sl": float(stop), "deviation": DESVIO, "magic": 0, "comment": "web", "type_time": mt5.ORDER_TIME_GTC, "type_filling": relleno}
             r = mt5.order_check(peticion)             # solo pregunta: no abre nada
-            return {"activo": activo, "nombre": nombre, "d": d, "lotes": lotes, "auto": auto, "entrada": entrada, "stop": stop,
+            vale = bool(r) and r.retcode == 0
+            envio = None
+            if enviar and vale:
+                try:
+                    envio = _enviar(mt5, peticion)
+                except Exception as e:                # pudo llegar a abrirse: nunca decir que no
+                    P.log(f"Orden real: fallo al enviar o comprobar ({e}).")
+                    envio = {"estado": "duda"}
+            return {"envio": envio, "robots": robots, "activo": activo, "nombre": nombre, "d": d, "lotes": lotes, "auto": auto, "entrada": entrada, "stop": stop,
                     "riesgo": riesgo, "pct": riesgo / inicial * 100, "divisa": cta.currency, "gestor": a["gestor"], "cuenta": c,
-                    "vale": bool(r) and r.retcode == 0, "motivo": (r.comment if r else str(mt5.last_error()))}
+                    "vale": vale, "motivo": (r.comment if r else str(mt5.last_error()))}
         finally:
             mt5.shutdown()                            # solo cierra el enlace con Python; MT5 sigue abierto
     finally:
@@ -212,58 +278,105 @@ def _datos(o):
     puntos = abs(o["entrada"] - o["stop"])
     return [("📦", f"Lote {T.num(o['lotes'])}" + (" · automático" if o["auto"] else "")),
             ("💵", f"Precio {T.num(o['entrada'])}"),
-            ("🛑", f"Stop hacia {T.num(o['stop'])} · a {T.num(puntos, 1 if puntos < 100 else 0)} puntos · lo pone tu gestor"),
+            ("🛑", f"Stop hacia {T.num(o['stop'])} · a {T.num(puntos, 1 if puntos < 100 else 0)} puntos"),
             ("💶", f"Riesgo aproximado {pos.dinero(o['riesgo'], o['divisa'], False)} ({T.num(o['pct'])} %)")]
 
 
-def _aviso(titulo, lineas, sujeto="Operar"):
-    return T.mensaje(T.ORDEN, sujeto, titulo, lineas, "✋ Manual", "modo prueba")
+def _aviso(P, titulo, lineas, sujeto="Operar"):
+    return T.mensaje(T.ORDEN, sujeto, titulo, lineas, "✋ Manual", "MODO REAL" if es_real(P) else "modo prueba")
+
+
+def _pedir_modo(P, real):
+    """/operar real pide confirmación; /operar prueba lo quita en el acto."""
+    _pendiente.clear()
+    if not real:
+        _poner_modo(P, False)
+        return _aviso(P, "Modo prueba puesto 🧪", ["Aunque confirmes una orden, no se abre nada.",
+                                                  "Lo que ya tuvieras abierto sigue igual."]), None
+    if es_real(P):
+        return _aviso(P, "El modo real ya está puesto", ["Para quitarlo: <code>/operar prueba</code>"]), None
+    clave = secrets.token_hex(4)
+    _pendiente.update(id=clave, hasta=time.time() + CADUCA, modo=True)
+    return (_aviso(P, "¿Activas el modo real? ⚠️", [
+                ("🛒", "Cada orden que confirmes <b>se abrirá de verdad</b> en tu cuenta manual."),
+                ("🛑", "Irá con su stop, y después la llevará tu gestor si está en su gráfico."),
+                ("🧪", "Para volver a la prueba: <code>/operar prueba</code>")]),
+            [[("✅ Activar modo real", f"!operar ok {clave}"), ("✖️ Dejarlo en prueba", f"!operar no {clave}")]])
 
 
 def atender(P, arg):
     """/operar, «us100 c auto», «ok <id>» o «no <id>» -> (texto, botones)."""
-    p = (arg or "").lower().replace(",", ".").split()
+    p, real = (arg or "").lower().replace(",", ".").split(), es_real(P)
     if not p:
-        return (_aviso("¿Qué quieres probar?", ["Con el lote automático. Para elegir el lote: <code>/operar us100 compra 0,10</code>.",
-                                                ("🧪", "Modo prueba: no se abre nada.")]), MENU)
+        return (_aviso(P, "¿Qué quieres hacer?", ["Con el lote automático. Para elegir el lote: <code>/operar us100 compra 0,10</code>.",
+                                                 ("⚠️", "<b>Modo real:</b> lo que confirmes se abre. Para quitarlo: <code>/operar prueba</code>") if real else
+                                                 ("🧪", "Modo prueba: no se abre nada. Para abrir de verdad: <code>/operar real</code>")]), MENU)
+    if p in (["real"], ["prueba"]):
+        return _pedir_modo(P, p[0] == "real")
     if p[0] in ("ok", "no") and len(p) == 2:
         return _responder(P, p[0] == "ok", p[1])
     p[0] = {"oro": "gold", "xauusd": "gold", "nasdaq": "us100"}.get(p[0], p[0])
     lado = {"c": 1, "compra": 1, "comprar": 1, "v": -1, "venta": -1, "vender": -1}.get(p[1] if len(p) > 1 else "")
     lote = p[2] if len(p) > 2 else "auto"
     if p[0] not in ACTIVOS or not lado or len(p) > 3 or not (lote == "auto" or re.fullmatch(r"\d{1,3}(\.\d{1,2})?", lote)):
-        return _aviso("No entiendo esa orden", ["Prueba así: <code>/operar us100 compra 0,10</code>"]), MENU
+        return _aviso(P, "No entiendo esa orden", ["Prueba así: <code>/operar us100 compra 0,10</code>"]), MENU
     _pendiente.clear()
     try:
         o = preparar(P, p[0], lado, None if lote == "auto" else float(lote))
     except NoSePuede as e:
-        return _aviso("No se puede ahora ⚠️", [("💡", T.esc(e))], T.activo(ACTIVOS[p[0]]["simbolo"])), None
+        return _aviso(P, "No se puede ahora ⚠️", [("💡", T.esc(e))], T.activo(ACTIVOS[p[0]]["simbolo"])), None
     if not o["vale"]:
-        return _aviso("MetaTrader no la aceptaría ❌", _datos(o) + [("💡", T.esc(o["motivo"]))], o["nombre"]), None
+        return _aviso(P, "MetaTrader no la aceptaría ❌", _datos(o) + [("💡", T.esc(o["motivo"]))], o["nombre"]), None
     clave = secrets.token_hex(4)
-    _pendiente.update(id=clave, hasta=time.time() + CADUCA, orden=o, lotes=None if o["auto"] else o["lotes"])
-    return (_aviso(f"¿Confirmas la {T.lado(lado > 0)}?", _datos(o) + [
-                ("⏳", f"Tienes {CADUCA} segundos"), ("🧪", "<b>Modo prueba:</b> aunque confirmes, no se abre nada.")], o["nombre"]),
-            [[("✅ Confirmar", f"!operar ok {clave}"), ("✖️ Cancelar", f"!operar no {clave}")]])
+    _pendiente.update(id=clave, hasta=time.time() + CADUCA, orden=o, real=real, lotes=None if o["auto"] else o["lotes"])
+    return (_aviso(P, f"¿Confirmas la {T.lado(lado > 0)}?", _datos(o)
+                   + ([("🤖", "No he podido mirar si tus robots van en contra: su MetaTrader no responde.")] if o["robots"] is None else [])
+                   + [("⏳", f"Tienes {CADUCA} segundos"),
+                      ("⚠️", "<b>MODO REAL: si confirmas, se abre.</b>") if real else
+                      ("🧪", "<b>Modo prueba:</b> aunque confirmes, no se abre nada.")], o["nombre"]),
+            [[("✅ Abrir de verdad" if real else "✅ Confirmar", f"!operar ok {clave}"), ("✖️ Cancelar", f"!operar no {clave}")]])
 
 
 def _responder(P, si, clave):
     if _pendiente.get("id") != clave:                 # ya usada, sustituida por otra, o el puente se reinició
-        return _aviso("Esa orden ya no vale", ["Prepara otra desde la web o con /operar."]), None
+        return _aviso(P, "Esa orden ya no vale", ["Prepara otra desde la web o con /operar."]), None
     pend = dict(_pendiente)
     _pendiente.clear()                                # de un solo uso: pulsar dos veces no la repite
-    o = pend["orden"]
+    if pend.get("modo"):                              # era el botón de activar el modo real
+        if not si or time.time() > pend["hasta"]:
+            return _aviso(P, "Sigue el modo prueba 🧪", ["No se ha cambiado nada."]), None
+        _poner_modo(P, True)
+        return _aviso(P, "Modo real activado ⚠️", ["Desde ahora, lo que confirmes se abre en tu cuenta manual.",
+                                                   "Para quitarlo: <code>/operar prueba</code>"]), MENU
+    o, real = pend["orden"], pend["real"]
     if not si:
-        return _aviso("Cancelada ✖️", ["No se ha hecho nada."], o["nombre"]), None
+        return _aviso(P, "Cancelada ✖️", ["No se ha hecho nada."], o["nombre"]), None
     if time.time() > pend["hasta"]:
-        return _aviso("Ha caducado ⏳", [f"Pasaron más de {CADUCA} segundos y el precio puede ser otro. Prepara otra."], o["nombre"]), None
+        return _aviso(P, "Ha caducado ⏳", [f"Pasaron más de {CADUCA} segundos y el precio puede ser otro. Prepara otra."], o["nombre"]), None
     try:
-        o = preparar(P, o["activo"], o["d"], pend["lotes"])      # se vuelve a mirar todo con el precio de ahora
+        # se vuelve a mirar todo con el precio de ahora; solo se envía si el modo real estaba puesto al preparar y ahora
+        o = preparar(P, o["activo"], o["d"], pend["lotes"], tope=o["lotes"], enviar=real and es_real(P))
     except NoSePuede as e:
-        return _aviso("No se puede ahora ⚠️", [("💡", T.esc(e))], o["nombre"]), None
-    P.log(f"Orden de prueba ({o['nombre']}, {'compra' if o['d'] > 0 else 'venta'}, {o['lotes']:.2f} lotes): "
-          + ("MetaTrader la aceptaría" if o["vale"] else f"no la aceptaría ({o['motivo']})") + ". No se ha abierto nada.")
+        return _aviso(P, "No se puede ahora ⚠️", [("💡", T.esc(e))], o["nombre"]), None
+    que = f"({o['nombre']}, {'compra' if o['d'] > 0 else 'venta'}, {o['lotes']:.2f} lotes)"
     if not o["vale"]:
-        return _aviso("MetaTrader no la aceptaría ❌", _datos(o) + [("💡", T.esc(o["motivo"]))], o["nombre"]), None
-    return _aviso(f"Prueba correcta · {T.lado(o['d'] > 0)}", _datos(o) + [
-        ("✅", "MetaTrader aceptaría esta orden."), ("🧪", "<b>No se ha abierto nada.</b>")], o["nombre"]), None
+        P.log(f"Orden {que}: MetaTrader no la acepta ({o['motivo']}). No se ha abierto nada.")
+        return _aviso(P, "MetaTrader no la acepta ❌", _datos(o) + [("💡", T.esc(o["motivo"])), ("✖️", "No se ha abierto nada.")], o["nombre"]), None
+    e = o["envio"]
+    if e is None:
+        P.log(f"Orden de prueba {que}: MetaTrader la aceptaría. No se ha abierto nada.")
+        return _aviso(P, f"Prueba correcta · {T.lado(o['d'] > 0)}", _datos(o) + [
+            ("✅", "MetaTrader aceptaría esta orden."), ("🧪", "<b>No se ha abierto nada.</b>")], o["nombre"]), None
+    P.log(f"Orden REAL {que}: {e['estado']}" + (f" ({e['motivo']})" if e.get("motivo") else "") + ".")
+    if e["estado"] == "rechazada":
+        return _aviso(P, "MetaTrader la ha rechazado ❌", [("💡", T.esc(e["motivo"])), ("✖️", "No se ha abierto nada.")], o["nombre"]), None
+    if e["estado"] == "duda":
+        return _aviso(P, "No sé si se ha abierto ⚠️", [("👀", "<b>Mira tu MetaTrader manual antes de repetirla.</b>"),
+                                                       ("💡", "MetaTrader no lo ha confirmado y no veo la operación.")], o["nombre"]), None
+    lineas = [("📦", f"Lote {T.num(e['lotes'])}"), ("💵", f"Entrada {T.num(e['precio'])}")]
+    if e["stop"]:
+        o = {**o, "entrada": e["precio"], "stop": e["stop"]}
+        lineas += [("🛑", f"Stop en {T.num(e['stop'])}"), _datos(o)[3], ("🛡️", f"Ahora la lleva {o['gestor']}, si está en su gráfico.")]
+    else:
+        lineas += [("🚨", "<b>Ha quedado SIN STOP.</b> Mira tu MetaTrader y pónselo ya si tu gestor no lo hace.")]
+    return _aviso(P, f"{T.lado(o['d'] > 0)} abierta ✅", lineas, o["nombre"]), None

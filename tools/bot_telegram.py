@@ -45,7 +45,7 @@ COMANDOS = [
     ("resumen", "Resumen rápido con Gemini, ahora"),
     ("semanal", "Resumen semanal de las señales, ahora"),
     ("cierre", "Cierre del día (cuentas, señales y mañana), ahora"),
-    ("operar", "Comprar o vender en la cuenta manual (modo prueba)"),
+    ("operar", "Comprar o vender en la cuenta manual"),
     ("panel", "Enlace a tu panel"),
     ("chat", "Tu número de chat"),
     ("ayuda", "Qué puedo hacer"),
@@ -60,7 +60,7 @@ MENU = [
     [("📊 Estado", "estado"), ("💰 Precios", "precio")],
     [("💼 Posiciones", "posiciones"), ("📈 Señales", "senales")],
     [("📅 Eventos", "eventos"), ("🗓 Semanal", "semanal")],
-    [("🌙 Cierre del día", "cierre"), ("🛒 Operar (prueba)", "operar")],
+    [("🌙 Cierre del día", "cierre"), ("🛒 Operar", "operar")],
     [("📰 Análisis", "analisis"), ("⚡ Resumen", "resumen")],
     [("⏸ Pausa", "pausa"), ("▶️ Reanudar", "reanudar")],
     [("⚙️ Ajustes", "ajustes")],
@@ -512,7 +512,7 @@ def o_cierre(cfg, arg):
 
 
 def o_operar(cfg, arg):
-    return operar.atender(P, arg)      # modo prueba: no abre nada (ver operar.py)
+    return operar.atender(P, arg)      # solo abre con el modo real puesto y tras confirmar (ver operar.py)
 
 
 ORDENES = {c: globals()[f"o_{c}"] for c, _ in COMANDOS}

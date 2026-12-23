@@ -181,7 +181,7 @@
   .pos-warn { color: #fcd34d; font-size: 12px; margin-bottom: 6px; }
   .pos-lock .settings { margin-top: 6px; }
   .pos-lock p { margin: 0; font-size: 13px; }
-  /* Comprar o vender en la cuenta manual (modo prueba): prepara la orden y la confirmas en Telegram */
+  /* Comprar o vender en la cuenta manual: prepara la orden y la confirmas en Telegram */
   .op-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px; border-radius: 14px; border: 1px solid color-mix(in srgb, #a855f7 22%, var(--line));
             background: linear-gradient(160deg, color-mix(in srgb, #a855f7 9%, transparent), transparent 45%); }
   .op-row { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; font-size: 14px; }
@@ -874,7 +874,7 @@
   <section class="panel min" id="opCard" aria-labelledby="opTitle" hidden>
     <div class="panel-head">
       <h2 id="opTitle">🛒 Operar · cuenta manual</h2>
-      <span class="op-test">🧪 Modo prueba: no abre nada</span>
+      <span class="op-test">📲 Se confirma en Telegram</span>
       <button class="qs-toggle" id="opToggle" aria-expanded="false" aria-controls="opBox" title="Ver los botones de operar">
         <span class="qs-toggle-txt">Ver</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -889,8 +889,9 @@
       <div class="op-go"><a class="buy" data-op-side="c" target="_blank" rel="noopener">COMPRAR<small></small></a><a class="sell" data-op-side="v" target="_blank" rel="noopener">VENDER<small></small></a></div>
       <p class="muted" id="opAcierto" hidden>Según el semáforo de 15M. «Acertar» es ganar lo mismo que arriesgas antes de tocar el stop; medido con 20 meses
         de velas de tu MetaTrader (hasta diciembre de 2026). <b>Orienta poco:</b> ir a favor es casi cara o cruz, e ir en contra, algo peor.</p>
-      <p class="muted">Se abre Telegram: pulsa <b>Iniciar</b> y tu bot te enseña el precio, el riesgo y dónde pondría el stop tu gestor.
-        Tienes 45 segundos para confirmar.</p>
+      <p class="muted">Se abre Telegram: pulsa <b>Iniciar</b> y tu bot te enseña el precio, el riesgo y el stop.
+        Tienes 45 segundos para confirmar. El mensaje dice si estás en <b>modo prueba</b> (no abre nada) o en <b>modo real</b>;
+        se cambia en Telegram con <b>/operar real</b> y <b>/operar prueba</b>.</p>
     </div>
   </section>
 
@@ -3837,7 +3838,7 @@ $('tgTest').addEventListener('click', async () => {
   catch (e) { $('tgStatus').textContent = 'No se ha podido: ' + e.message + '.'; }
 });
 
-// ---- Operar en la cuenta manual (MODO PRUEBA: tools/operar.py no abre nada) ----
+// ---- Operar en la cuenta manual (tools/operar.py; el modo prueba o real se elige en Telegram) ----
 // Los botones son enlaces a tu bot con la orden escrita: t.me/<bot>?start=op-us100-c-0p10. Confirmas en Telegram.
 let opAs = store.get('op_as') === 'gold' ? 'gold' : 'us100', opFijo = store.get('op_fijo') === '1', opBot = null;
 // Aciertos de cada 100 según el semáforo de 15M de ese momento: a favor de tu botón, mixto o en contra. Medido el 23/12/2026

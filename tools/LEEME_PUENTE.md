@@ -2,7 +2,7 @@
 
 El puente es un pequeño programa que lee las velas del **US100.cash** y del **XAUUSD** de tu MetaTrader 5 (FTMO) y las publica cada 5 minutos en la rama `datos-mt5` del repositorio. Las tarjetas del US100 y del oro de la web las leen de ahí.
 
-- **Solo lee.** No envía órdenes, no cierra ni cambia nada y no toca tus robots. A la vista solo publica precios; tus posiciones, si lo activas, van **cifradas** (ver [Tus posiciones](#tus-posiciones-de-ftmo)).
+- **Solo lee.** No cierra ni cambia nada y no toca tus robots. Única excepción: la orden que confirmes tú en Telegram con el modo real puesto (ver [Comprar y vender desde la web](#comprar-y-vender-desde-la-web)). A la vista solo publica precios; tus posiciones, si lo activas, van **cifradas** (ver [Tus posiciones](#tus-posiciones-de-ftmo)).
 - Solo funciona mientras el ordenador y MT5 están encendidos. Si se paran, las tarjetas lo indican en amarillo.
 - **Nunca abre MetaTrader.** Si cierras MT5 (por ejemplo, para parar los robots), el puente espera sin tocarlo y vuelve a publicar cuando lo abras.
 - Si una lectura se quedara colgada más de 3 minutos, el puente se reinicia solo.
@@ -21,7 +21,7 @@ El puente es un pequeño programa que lee las velas del **US100.cash** y del **X
 | `probar_analisis.bat` | Doble clic: pide ya el análisis del día a Gemini y te lo manda por Telegram (gasta 1 consulta). |
 | `probar_semanal.bat` | Doble clic: te manda ya el resumen semanal de las señales por Telegram. |
 | `bot_telegram.py` | Las órdenes del bot (/estado, /precio, /pausa...): el puente las contesta desde otro hilo. |
-| `operar.py` | Los botones de comprar y vender de la web, sobre la cuenta manual. **Modo prueba: no abre nada.** |
+| `operar.py` | Los botones de comprar y vender de la web, sobre la cuenta manual. De fábrica en modo prueba: no abre nada. |
 | `resumen_semanal.py` | Calcula las señales de la semana y cómo habrían salido. |
 | `configurar_posiciones.bat` | Doble clic: elige la contraseña para ver tus posiciones en el panel (cifradas). Instala el paquete de cifrado si falta. Repítelo para cambiarla. |
 | `avisos_mt5.py` | Lee los avisos que tus MT5 mandan al móvil (Squeeze, lector de velas, robots...) para reenviarlos a Telegram, ordenados con el formato común. |
@@ -181,7 +181,7 @@ Con el puente encendido, le escribes al bot y te contesta tu ordenador en 1 o 2 
 | `/reanudar` | Quita la pausa antes de tiempo. |
 | `/analisis`, `/resumen` | Los pide ya a Gemini (1 consulta cada uno). |
 | `/semanal` | El resumen semanal de las señales, ya. |
-| `/operar` | Prueba una compra o venta en la cuenta manual, sin abrir nada: `/operar us100 compra 0,10`, o con los botones (lote automático). |
+| `/operar` | Compra o vende en la cuenta manual: `/operar us100 compra 0,10`, o con los botones (lote automático). `/operar real` y `/operar prueba` cambian de modo. |
 | `/panel`, `/chat`, `/ayuda` | Enlace al panel, tu número de chat y la lista de órdenes. |
 
 - Solo contesta a tu chat (el de `telegram.json`); si otra persona encuentra el bot, no le responde.
@@ -189,13 +189,16 @@ Con el puente encendido, le escribes al bot y te contesta tu ordenador en 1 o 2 
 - La pausa se guarda en `salida\pausa.json`. Los botones 🔄 actualizan el mismo mensaje.
 - Mientras el puente escucha al bot, «Buscar mi chat» del panel y `configurar_telegram.bat` no pueden leer los mensajes del bot (Telegram solo deja a uno): para saber tu número, escribe `/chat`.
 
-## Comprar y vender desde la web (modo prueba)
+## Comprar y vender desde la web
 
 La tarjeta **🛒 Operar · cuenta manual** del panel solo aparece en los navegadores donde has puesto tu bot (☰ Ajustes → Telegram). Eliges US100 u oro y el lote, pulsas COMPRAR o VENDER, se abre Telegram y pulsas *Iniciar*. El bot te enseña precio, stop y riesgo, y tienes 45 segundos para confirmar.
 
-- **No abre nada.** Al confirmar, tu ordenador le pregunta a MetaTrader si aceptaría la orden (`order_check`) y te lo dice. La instrucción de abrir no está en el programa.
+- **Modo prueba (el de fábrica):** al confirmar, tu ordenador le pregunta a MetaTrader si aceptaría la orden (`order_check`) y te lo dice. No abre nada.
+- **Modo real:** al confirmar, la abre. Se activa con `/operar real` (pide confirmación) y se quita con `/operar prueba`. Queda guardado en `salida\operar_real.json`, solo en este ordenador. Cada mensaje del bot dice en qué modo estás.
+- **Un solo intento.** Si MetaTrader no contesta claro, el bot dice «No sé si se ha abierto»: mira MetaTrader antes de repetir.
+- **No abre en contra de tus robots:** si tienen abierta una operación contraria del mismo activo en su cuenta, no te deja. Las normas de FTMO prohíben posiciones opuestas entre cuentas para manipular. Al revés no se puede evitar: un robot podría abrir después en contra de la tuya.
 - **Solo la cuenta ✋ Manual.** Antes de cada paso se comprueba qué MetaTrader contesta; si no es el manual, se para.
-- **El stop** lo pondrían tus gestores. El bot lo calcula antes con sus mismas reglas para saber el riesgo. Si cambias los ajustes de los gestores, hay que cambiarlos también en `operar.py`.
+- **El stop** va dentro de la orden, calculado con las mismas reglas que tus gestores. Después la llevan ellos (break even, trailing, objetivo y cierre), si están en su gráfico y con Algo Trading en verde. Si cambias los ajustes de los gestores, hay que cambiarlos también en `operar.py`.
 - **Lote automático:** arriesga como mucho el 0,4 % del capital inicial. **Lote a mano:** no deja pasar del 1 % (`RIESGO_MAX` en `operar.py`).
 - **No deja seguir** si ya hay una operación del mismo activo en la cuenta manual, si Algo Trading está apagado, si el mercado está cerrado, si falta margen o si el stop te acercaría a los límites de FTMO.
 - **Indicadores a favor o en contra:** cada botón dice si el semáforo de 15M va con él y cuántas veces de cada 100 se acertó en casos parecidos (ganar lo mismo que se arriesga antes de tocar el stop). Medido el 23/12/2026 con 20 meses de velas: a favor 51 (US100) y 52 (oro); mixtos 49; en contra 46 y 45. No es una predicción: a favor es casi cara o cruz. No cuenta comisiones ni la gestión posterior. Los números están fijos en `OP_ACIERTO` (`index.html`).

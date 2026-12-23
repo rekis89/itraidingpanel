@@ -41,7 +41,7 @@ LEYENDA = [
     (PUENTE, "El puente o MT5 dejan de funcionar (o vuelven)"),
     (GEMINI, "Análisis con Gemini (cuando falla)"),
     (PAUSA, "Fin de la pausa de los avisos"),
-    (ORDEN, "Orden de compra o venta desde la web (modo prueba)"),
+    (ORDEN, "Orden de compra o venta desde la web"),
     (PRUEBA, "Mensaje de prueba"),
     (OTRO, "Otros avisos de tus MT5"),
 ]
