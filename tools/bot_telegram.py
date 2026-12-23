@@ -6,7 +6,7 @@ sin parar (espera larga de 25 s: contesta en 1-2 segundos y apenas gasta). Solo 
 chat (el de telegram.json): si otra persona encuentra el bot, no le responde nada.
 
 Órdenes: /menu /estado /precio /posiciones /senales /eventos /ajustes /pausa /reanudar /analisis /resumen
-/semanal /cierre /panel /chat /ayuda. También valen sin barra y con tildes (p. ej. «señales 1h»).
+/semanal /cierre /operar /panel /chat /ayuda. También valen sin barra y con tildes (p. ej. «señales 1h»).
 """
 import datetime as dt
 import html
@@ -20,6 +20,7 @@ import unicodedata
 from pathlib import Path
 
 import analisis_diario as ad
+import operar
 import posiciones as pos
 import resumen_semanal as rs
 import senales
@@ -44,6 +45,7 @@ COMANDOS = [
     ("resumen", "Resumen rápido con Gemini, ahora"),
     ("semanal", "Resumen semanal de las señales, ahora"),
     ("cierre", "Cierre del día (cuentas, señales y mañana), ahora"),
+    ("operar", "Comprar o vender en la cuenta manual (modo prueba)"),
     ("panel", "Enlace a tu panel"),
     ("chat", "Tu número de chat"),
     ("ayuda", "Qué puedo hacer"),
@@ -58,7 +60,7 @@ MENU = [
     [("📊 Estado", "estado"), ("💰 Precios", "precio")],
     [("💼 Posiciones", "posiciones"), ("📈 Señales", "senales")],
     [("📅 Eventos", "eventos"), ("🗓 Semanal", "semanal")],
-    [("🌙 Cierre del día", "cierre")],
+    [("🌙 Cierre del día", "cierre"), ("🛒 Operar (prueba)", "operar")],
     [("📰 Análisis", "analisis"), ("⚡ Resumen", "resumen")],
     [("⏸ Pausa", "pausa"), ("▶️ Reanudar", "reanudar")],
     [("⚙️ Ajustes", "ajustes")],
@@ -509,6 +511,10 @@ def o_cierre(cfg, arg):
     return None, None
 
 
+def o_operar(cfg, arg):
+    return operar.atender(P, arg)      # modo prueba: no abre nada (ver operar.py)
+
+
 ORDENES = {c: globals()[f"o_{c}"] for c, _ in COMANDOS}
 
 
@@ -521,15 +527,18 @@ def entender(texto):
     if not m:
         return None, ""
     orden = sin_tildes(m.group(1).split("@")[0].lower())
+    enlace = operar.leer_enlace(m.group(2).strip()) if orden == "start" else None
+    if enlace:                                             # viene de los botones de compra y venta de la web
+        return "operar", enlace
     orden = ALIAS.get(orden, orden)
-    if orden in ORDENES and (t.startswith("/") or not m.group(2) or orden in ("pausa", "senales", "eventos")):
+    if orden in ORDENES and (t.startswith("/") or not m.group(2) or orden in ("pausa", "senales", "eventos", "operar")):
         return orden, m.group(2).strip()
     return (None, t) if t.startswith("/") else (None, "")
 
 
 def atender(cfg, u):
     """Contesta a un mensaje o a un botón pulsado."""
-    editar = None
+    editar, edad = None, 0
     if "callback_query" in u:
         q = u["callback_query"]
         try:
@@ -543,7 +552,8 @@ def atender(cfg, u):
     else:
         m = u.get("message") or {}
         chat, texto = (m.get("chat") or {}).get("id"), m.get("text", "")
-        if time.time() - m.get("date", time.time()) > ANTIGUO:
+        edad = time.time() - m.get("date", time.time())
+        if edad > ANTIGUO:
             return                                         # orden vieja (el ordenador estaba apagado)
     if str(chat) != str(cfg["chat_id"]):
         P.log(f"Mensaje al bot de otro chat ({chat}): no se contesta.")
@@ -553,6 +563,9 @@ def atender(cfg, u):
         if not texto.strip():
             return
         responder(cfg, f"No entiendo «{html.escape(texto[:50])}». Pulsa un botón o escribe /ayuda.", MENU)
+        return
+    if orden == "operar" and arg and edad > operar.VIEJA:
+        responder(cfg, "⏳ Esa orden ha tardado demasiado en llegar y no la atiendo. Prepara otra desde la web o con /operar.")
         return
     try:
         respuesta, filas = ORDENES[orden](cfg, arg)

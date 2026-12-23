@@ -21,6 +21,7 @@ El puente es un pequeño programa que lee las velas del **US100.cash** y del **X
 | `probar_analisis.bat` | Doble clic: pide ya el análisis del día a Gemini y te lo manda por Telegram (gasta 1 consulta). |
 | `probar_semanal.bat` | Doble clic: te manda ya el resumen semanal de las señales por Telegram. |
 | `bot_telegram.py` | Las órdenes del bot (/estado, /precio, /pausa...): el puente las contesta desde otro hilo. |
+| `operar.py` | Los botones de comprar y vender de la web, sobre la cuenta manual. **Modo prueba: no abre nada.** |
 | `resumen_semanal.py` | Calcula las señales de la semana y cómo habrían salido. |
 | `configurar_posiciones.bat` | Doble clic: elige la contraseña para ver tus posiciones en el panel (cifradas). Instala el paquete de cifrado si falta. Repítelo para cambiarla. |
 | `avisos_mt5.py` | Lee los avisos que tus MT5 mandan al móvil (Squeeze, lector de velas, robots...) para reenviarlos a Telegram, ordenados con el formato común. |
@@ -180,12 +181,24 @@ Con el puente encendido, le escribes al bot y te contesta tu ordenador en 1 o 2 
 | `/reanudar` | Quita la pausa antes de tiempo. |
 | `/analisis`, `/resumen` | Los pide ya a Gemini (1 consulta cada uno). |
 | `/semanal` | El resumen semanal de las señales, ya. |
+| `/operar` | Prueba una compra o venta en la cuenta manual, sin abrir nada: `/operar us100 compra 0,10`, o con los botones (lote automático). |
 | `/panel`, `/chat`, `/ayuda` | Enlace al panel, tu número de chat y la lista de órdenes. |
 
 - Solo contesta a tu chat (el de `telegram.json`); si otra persona encuentra el bot, no le responde.
 - Si el ordenador estaba apagado, no hace caso de las órdenes de hace más de 10 minutos.
 - La pausa se guarda en `salida\pausa.json`. Los botones 🔄 actualizan el mismo mensaje.
 - Mientras el puente escucha al bot, «Buscar mi chat» del panel y `configurar_telegram.bat` no pueden leer los mensajes del bot (Telegram solo deja a uno): para saber tu número, escribe `/chat`.
+
+## Comprar y vender desde la web (modo prueba)
+
+La tarjeta **🛒 Operar · cuenta manual** del panel solo aparece en los navegadores donde has puesto tu bot (☰ Ajustes → Telegram). Eliges US100 u oro y el lote, pulsas COMPRAR o VENDER, se abre Telegram y pulsas *Iniciar*. El bot te enseña precio, stop y riesgo, y tienes 45 segundos para confirmar.
+
+- **No abre nada.** Al confirmar, tu ordenador le pregunta a MetaTrader si aceptaría la orden (`order_check`) y te lo dice. La instrucción de abrir no está en el programa.
+- **Solo la cuenta ✋ Manual.** Antes de cada paso se comprueba qué MetaTrader contesta; si no es el manual, se para.
+- **El stop** lo pondrían tus gestores. El bot lo calcula antes con sus mismas reglas para saber el riesgo. Si cambias los ajustes de los gestores, hay que cambiarlos también en `operar.py`.
+- **Lote automático:** arriesga como mucho el 0,4 % del capital inicial. **Lote a mano:** no deja pasar del 1 % (`RIESGO_MAX` en `operar.py`).
+- **No deja seguir** si ya hay una operación del mismo activo en la cuenta manual, si Algo Trading está apagado, si el mercado está cerrado, si falta margen o si el stop te acercaría a los límites de FTMO.
+- Cada confirmación vale una sola vez, y una orden que llega con más de 1 minuto de retraso no se atiende.
 
 ## Resumen semanal de las señales
 

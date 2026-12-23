@@ -181,6 +181,24 @@
   .pos-warn { color: #fcd34d; font-size: 12px; margin-bottom: 6px; }
   .pos-lock .settings { margin-top: 6px; }
   .pos-lock p { margin: 0; font-size: 13px; }
+  /* Comprar o vender en la cuenta manual (modo prueba): prepara la orden y la confirmas en Telegram */
+  .op-box { display: grid; gap: 12px; padding: 14px; border-radius: 14px; border: 1px solid color-mix(in srgb, #a855f7 22%, var(--line));
+            background: linear-gradient(160deg, color-mix(in srgb, #a855f7 9%, transparent), transparent 45%); }
+  .op-row { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; font-size: 14px; }
+  .op-row > .muted:first-child { width: 48px; }
+  .op-pick { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .op-pick button { border: 0; border-radius: 0; min-height: 40px; background: transparent; color: var(--muted); }
+  .op-pick button[aria-pressed="true"] { background: color-mix(in srgb, #a855f7 28%, transparent); color: var(--text); font-weight: 600; }
+  .op-row input { width: 84px; min-height: 40px; box-sizing: border-box; font-variant-numeric: tabular-nums; }
+  .op-go { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .op-go a { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 12px; font-weight: 700; letter-spacing: .3px;
+             text-decoration: none; color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
+             background: color-mix(in srgb, var(--c) 16%, transparent); transition: background-color .2s; }
+  .op-go a:hover { background: color-mix(in srgb, var(--c) 28%, transparent); }
+  .op-go a.buy { --c: var(--up); } .op-go a.sell { --c: var(--down); }
+  .op-go a:not([href]) { opacity: .4; cursor: not-allowed; }
+  .op-test { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; color: #fcd34d; background: rgb(252 211 77 / .14); white-space: nowrap; }
+  .op-box p { margin: 0; font-size: 12px; line-height: 1.5; }
   /* Estadísticas de tus operaciones (historial cifrado, como las posiciones) */
   .st-ctrl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
   .st-seg { display: inline-flex; padding: 3px; border-radius: 10px; background: rgb(255 255 255 / .05); gap: 2px; }
@@ -844,6 +862,24 @@
       <span class="muted" id="posMeta"></span>
     </div>
     <div id="posBody"></div>
+  </section>
+
+  <section class="panel" id="opCard" aria-labelledby="opTitle" hidden>
+    <div class="panel-head">
+      <h2 id="opTitle">🛒 Operar · cuenta manual</h2>
+      <span class="op-test">🧪 Modo prueba: no abre nada</span>
+    </div>
+    <div class="op-box">
+      <div class="op-row"><span class="muted">Activo</span>
+        <div class="op-pick" role="group" aria-label="Activo"><button data-op-as="us100">US100</button><button data-op-as="gold">Oro</button></div></div>
+      <div class="op-row"><span class="muted">Lote</span>
+        <div class="op-pick" role="group" aria-label="Tipo de lote"><button data-op-lot="auto">Automático</button><button data-op-lot="fijo">Elegirlo</button></div>
+        <input id="opLot" type="text" inputmode="decimal" autocomplete="off" aria-label="Lote" placeholder="0,10" maxlength="6">
+        <span class="muted" id="opHint" role="status"></span></div>
+      <div class="op-go"><a class="buy" data-op-side="c" target="_blank" rel="noopener">COMPRAR</a><a class="sell" data-op-side="v" target="_blank" rel="noopener">VENDER</a></div>
+      <p class="muted">Se abre Telegram: pulsa <b>Iniciar</b> y tu bot te enseña el precio, el riesgo y dónde pondría el stop tu gestor.
+        Tienes 45 segundos para confirmar.</p>
+    </div>
   </section>
 
   <section class="panel" id="statCard" aria-labelledby="statTitle" hidden>
@@ -3762,6 +3798,7 @@ $('tgSave').addEventListener('click', () => {
   if (t) store.set('tg_token', t); else store.del('tg_token');
   if (c) store.set('tg_chat', c); else store.del('tg_chat');
   $('tgStatus').textContent = t && c ? 'Guardado ✔' : t || c ? 'Guardado, pero faltan el token o el chat.' : 'Borrado';
+  opInit();
 });
 $('tgFind').addEventListener('click', async () => {
   const t = $('tgToken').value.trim();
@@ -3786,6 +3823,36 @@ $('tgTest').addEventListener('click', async () => {
   try { await tgCall('sendMessage', t, { chat_id: c, text: '✅ iTraidingPanel: desde aquí te llegarán el análisis del día y el resumen rápido.' }); $('tgStatus').textContent = 'Mensaje de prueba enviado ✔'; }
   catch (e) { $('tgStatus').textContent = 'No se ha podido: ' + e.message + '.'; }
 });
+
+// ---- Operar en la cuenta manual (MODO PRUEBA: tools/operar.py no abre nada) ----
+// Los botones son enlaces a tu bot con la orden escrita: t.me/<bot>?start=op-us100-c-0p10. Confirmas en Telegram.
+let opAs = store.get('op_as') === 'gold' ? 'gold' : 'us100', opFijo = store.get('op_fijo') === '1', opBot = null;
+function opPaint() {
+  document.querySelectorAll('[data-op-as]').forEach(b => b.setAttribute('aria-pressed', b.dataset.opAs === opAs));
+  document.querySelectorAll('[data-op-lot]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.opLot === 'fijo') === opFijo));
+  $('opLot').hidden = !opFijo;
+  const raw = $('opLot').value.trim().replace(',', '.'), ok = !opFijo || (/^\d{1,3}(\.\d{1,2})?$/.test(raw) && +raw > 0);
+  $('opHint').textContent = !opFijo ? 'arriesga como mucho el 0,4 %' : ok ? '' : raw ? 'Escribe un lote como 0,10' : 'Escribe el lote';
+  document.querySelectorAll('[data-op-side]').forEach(a => {
+    if (ok && opBot) a.href = `https://t.me/${opBot}?start=op-${opAs}-${a.dataset.opSide}-${opFijo ? raw.replace('.', 'p') : 'auto'}`;
+    else a.removeAttribute('href');
+  });
+}
+async function opInit() {   // solo se ve en los navegadores donde has puesto tu bot (Ajustes → Telegram)
+  const { token, chat } = tgCfg();
+  opBot = null; $('opCard').hidden = true;
+  if (!token || !chat) return;
+  try {
+    const u = (await tgCall('getMe', token)).username || '';
+    if (tgCfg().token !== token || !/^\w{3,32}$/.test(u)) return;
+    opBot = u; $('opCard').hidden = false; opPaint();
+  } catch (e) { /* sin conexión con Telegram: no se enseña */ }
+}
+document.querySelectorAll('[data-op-as]').forEach(b => b.addEventListener('click', () => { opAs = b.dataset.opAs; store.set('op_as', opAs); opPaint(); }));
+document.querySelectorAll('[data-op-lot]').forEach(b => b.addEventListener('click', () => {
+  opFijo = b.dataset.opLot === 'fijo'; store.set('op_fijo', opFijo ? '1' : '0'); opPaint(); if (opFijo) $('opLot').focus();
+}));
+$('opLot').addEventListener('input', opPaint);
 
 // ---- Avisos de Telegram del puente MT5 ----
 // La web los guarda en un mensaje fijado del chat con el bot; el puente (tools/mt5_puente.py) lo lee cada 5 min.
@@ -4295,6 +4362,7 @@ initMatrix();   // pinta lo guardado al momento; cada activo se actualiza en cua
 initEvents();
 initNews();
 loadPositions();
+opInit();
 setInterval(() => { if (!document.hidden) loadPositions(); }, 60 * 1000);
 // Actualizaciones automáticas (en pausa mientras la pestaña está oculta, para no gastar consultas)
 setInterval(() => { if (!document.hidden) refreshAll(); }, AUTO_REFRESH_MIN * 60 * 1000);

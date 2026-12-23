@@ -18,7 +18,7 @@ SENAL, NO_OPERADA, SEMAFORO, ZONA, SQUEEZE, VWAP, LECTOR, PRIMERA_VELA = "⚡", 
 ABIERTA, GANADA, PERDIDA, A_CERO, PARCIAL = "📥", "✅", "❌", "⚖️", "✂️"
 GESTION, TRAILING, FTMO, OBJETIVO = "🛡️", "🚀", "🚨", "🏆"
 NOTICIA, VIGILANTE, PUENTE, PRUEBA, OTRO = "📰", "👁️", "🔌", "🔔", "📲"
-GEMINI, PAUSA = "🧠", "⏯️"
+GEMINI, PAUSA, ORDEN = "🧠", "⏯️", "🛒"
 
 LEYENDA = [
     (SENAL, "Señal de compra o venta (robots, indicadores y panel)"),
@@ -41,6 +41,7 @@ LEYENDA = [
     (PUENTE, "El puente o MT5 dejan de funcionar (o vuelven)"),
     (GEMINI, "Análisis con Gemini (cuando falla)"),
     (PAUSA, "Fin de la pausa de los avisos"),
+    (ORDEN, "Orden de compra o venta desde la web (modo prueba)"),
     (PRUEBA, "Mensaje de prueba"),
     (OTRO, "Otros avisos de tus MT5"),
 ]

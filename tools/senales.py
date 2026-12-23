@@ -67,10 +67,15 @@ def ut_bot(h, l, c, key, n):
 
 def super_trend(h, l, c, n, mult):
     """Tendencia del Supertrend por vela: +1 alcista, -1 bajista, 0 sin datos."""
+    return super_trend_bandas(h, l, c, n, mult)[0]
+
+
+def super_trend_bandas(h, l, c, n, mult):
+    """(tendencia, banda de abajo, banda de arriba) por vela."""
     atr = atr_rma(h, l, c, n)
     up = dn = None
     trend = 1
-    tendencia = [0] * len(c)
+    tendencia, bajas, altas = [0] * len(c), [None] * len(c), [None] * len(c)
     for i in range(len(c)):
         if atr[i] is None:
             continue
@@ -88,8 +93,8 @@ def super_trend(h, l, c, n, mult):
         elif trend == 1 and c[i] < up1:
             trend = -1
         up, dn = u, d
-        tendencia[i] = trend
-    return tendencia
+        tendencia[i], bajas[i], altas[i] = trend, u, d
+    return tendencia, bajas, altas
 
 
 def _columnas(velas):
