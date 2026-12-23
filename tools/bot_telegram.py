@@ -276,7 +276,8 @@ def o_posiciones(cfg, arg):
             return "⚠️ No puedo leer tus MetaTrader ahora mismo (¿están abiertos?).", [[("🔄 Reintentar", "!posiciones"), ("☰ Menú", "menu")]]
         hora = max(f["hora"] for f in fotos.values() if f)
         viejo = f"\n\n<i>MT5 no responde: es lo último que leí, a las {cuando(hora)}.</i>"
-    return pos.texto_lista(P.lista_cuentas(fotos)) + viejo, [[("🔄 Actualizar", "!posiciones"), ("☰ Menú", "menu")]]
+    cerrar = [] if viejo else operar.botones_cerrar(fotos)      # ❌ por cada operación de la cuenta manual
+    return pos.texto_lista(P.lista_cuentas(fotos)) + viejo, cerrar + [[("🔄 Actualizar", "!posiciones"), ("☰ Menú", "menu")]]
 
 
 def estado_indicadores(d, tf):
@@ -512,7 +513,7 @@ def o_cierre(cfg, arg):
 
 
 def o_operar(cfg, arg):
-    return operar.atender(P, arg)      # solo abre con el modo real puesto y tras confirmar (ver operar.py)
+    return operar.atender(P, arg)      # solo abre o cierra con el modo real puesto y tras confirmar (ver operar.py)
 
 
 ORDENES = {c: globals()[f"o_{c}"] for c, _ in COMANDOS}

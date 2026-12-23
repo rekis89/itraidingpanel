@@ -2,7 +2,7 @@
 
 El puente es un pequeño programa que lee las velas del **US100.cash** y del **XAUUSD** de tu MetaTrader 5 (FTMO) y las publica cada 5 minutos en la rama `datos-mt5` del repositorio. Las tarjetas del US100 y del oro de la web las leen de ahí.
 
-- **Solo lee.** No cierra ni cambia nada y no toca tus robots. Única excepción: la orden que confirmes tú en Telegram con el modo real puesto (ver [Comprar y vender desde la web](#comprar-y-vender-desde-la-web)). A la vista solo publica precios; tus posiciones, si lo activas, van **cifradas** (ver [Tus posiciones](#tus-posiciones-de-ftmo)).
+- **Solo lee.** No cierra ni cambia nada y no toca tus robots. Única excepción: abrir o cerrar en la cuenta manual lo que confirmes tú en Telegram con el modo real puesto (ver [Comprar y vender desde la web](#comprar-y-vender-desde-la-web)). A la vista solo publica precios; tus posiciones, si lo activas, van **cifradas** (ver [Tus posiciones](#tus-posiciones-de-ftmo)).
 - Solo funciona mientras el ordenador y MT5 están encendidos. Si se paran, las tarjetas lo indican en amarillo.
 - **Nunca abre MetaTrader.** Si cierras MT5 (por ejemplo, para parar los robots), el puente espera sin tocarlo y vuelve a publicar cuando lo abras.
 - Si una lectura se quedara colgada más de 3 minutos, el puente se reinicia solo.
@@ -195,6 +195,7 @@ La tarjeta **🛒 Operar · cuenta manual** del panel solo aparece en los navega
 
 - **Modo prueba (el de fábrica):** al confirmar, tu ordenador le pregunta a MetaTrader si aceptaría la orden (`order_check`) y te lo dice. No abre nada.
 - **Modo real:** al confirmar, la abre. Se activa con `/operar real` (pide confirmación) y se quita con `/operar prueba`. Queda guardado en `salida\operar_real.json`, solo en este ordenador. Cada mensaje del bot dice en qué modo estás.
+- **Cerrar con la ❌:** `/posiciones` trae un botón ❌ por cada operación de la cuenta manual, y también lo lleva el mensaje que sale al abrir una. Te enseña cómo va y pide confirmar; la cierra entera. Sigue el mismo modo: en modo prueba no cierra nada. Las de los robots no se pueden cerrar desde aquí.
 - **Un solo intento.** Si MetaTrader no contesta claro, el bot dice «No sé si se ha abierto»: mira MetaTrader antes de repetir.
 - **No abre en contra de tus robots:** si tienen abierta una operación contraria del mismo activo en su cuenta, no te deja. Las normas de FTMO prohíben posiciones opuestas entre cuentas para manipular. Al revés no se puede evitar: un robot podría abrir después en contra de la tuya.
 - **Solo la cuenta ✋ Manual.** Antes de cada paso se comprueba qué MetaTrader contesta; si no es el manual, se para.

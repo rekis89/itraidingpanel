@@ -6,7 +6,10 @@ con el riesgo -> pulsas Confirmar -> tu ordenador la vuelve a revisar y, según 
 - MODO PRUEBA (el de fábrica): solo le pregunta a MetaTrader si la aceptaría (order_check). No abre nada.
 - MODO REAL: la abre (order_send, en _enviar, y solo ahí). Lo activas y lo quitas tú en Telegram: /operar real y
   /operar prueba. Se guarda en salida/operar_real.json (solo en este ordenador).
-Nunca abre nada sin que pulses Confirmar en esa orden, y nunca repite un envío por su cuenta.
+Nunca abre ni cierra nada sin que pulses Confirmar en esa orden, y nunca repite un envío por su cuenta.
+
+Cerrar: el botón ❌ de /posiciones (o del aviso al abrir) cierra entera una operación de la cuenta manual, con la misma
+confirmación y el mismo modo prueba o real (_cerrar). Las de los robots no se pueden cerrar desde aquí.
 
 - Solo la cuenta «manual» de CUENTAS (mt5_puente.py). Se comprueba la carpeta del MetaTrader antes de cada paso:
   nunca se usa el de los robots.
@@ -153,6 +156,25 @@ def _lado_robots(P, s):
         P.mt5.shutdown()
 
 
+def _comprobar(mt5, c):
+    """Con el enlace ya hecho: que conteste el MetaTrader manual, conectado y con Algo Trading. Devuelve la cuenta."""
+    term, cta = mt5.terminal_info(), mt5.account_info()
+    if not term or not cta:
+        raise NoSePuede("Tu MetaTrader manual no responde.")
+    if Path(term.path) != Path(c["terminal"]).parent:              # nunca el de los robots
+        raise NoSePuede("El MetaTrader que ha contestado no es el manual. No sigo.")
+    if not term.connected:
+        raise NoSePuede("Tu MetaTrader manual no está conectado a FTMO.")
+    if not term.trade_allowed or term.tradeapi_disabled or not cta.trade_expert or not cta.trade_allowed:
+        raise NoSePuede("Algo Trading está apagado (o no permitido) en tu MetaTrader manual.")
+    return cta
+
+
+def _relleno(mt5, info):
+    return (mt5.ORDER_FILLING_FOK if info.filling_mode & 1 else mt5.ORDER_FILLING_IOC if info.filling_mode & 2
+            else mt5.ORDER_FILLING_RETURN)
+
+
 def _enviar(mt5, peticion):
     """LA ÚNICA LÍNEA QUE ABRE OPERACIONES. Un solo intento; después mira si la posición está de verdad en la cuenta."""
     r = mt5.order_send(peticion)
@@ -165,7 +187,7 @@ def _enviar(mt5, peticion):
             time.sleep(0.5)
         if not posicion:
             return {"estado": "duda"}
-        return {"estado": "abierta", "precio": posicion.price_open, "lotes": posicion.volume, "stop": posicion.sl}
+        return {"estado": "abierta", "ticket": int(posicion.ticket), "precio": posicion.price_open, "lotes": posicion.volume, "stop": posicion.sl}
     return {"estado": "rechazada", "motivo": f"{r.comment} ({codigo})"}
 
 
@@ -186,15 +208,7 @@ def preparar(P, activo, d, lotes=None, tope=None, enviar=False):
         except RuntimeError:
             raise NoSePuede("Tu MetaTrader manual está cerrado o no responde. Ábrelo y prueba otra vez.") from None
         try:
-            term, cta = mt5.terminal_info(), mt5.account_info()
-            if not term or not cta:
-                raise NoSePuede("Tu MetaTrader manual no responde.")
-            if Path(term.path) != Path(c["terminal"]).parent:      # nunca el de los robots
-                raise NoSePuede("El MetaTrader que ha contestado no es el manual. No sigo.")
-            if not term.connected:
-                raise NoSePuede("Tu MetaTrader manual no está conectado a FTMO.")
-            if not term.trade_allowed or term.tradeapi_disabled or not cta.trade_expert or not cta.trade_allowed:
-                raise NoSePuede("Algo Trading está apagado (o no permitido) en tu MetaTrader manual.")
+            cta = _comprobar(mt5, c)
             if not mt5.symbol_select(s, True):
                 raise NoSePuede(f"El {nombre} no está disponible en tu MetaTrader manual.")
             if mt5.positions_get(symbol=s):
@@ -240,10 +254,8 @@ def preparar(P, activo, d, lotes=None, tope=None, enviar=False):
             margen = mt5.order_calc_margin(tipo, s, lotes, entrada)
             if margen is None or margen > cta.margin_free * MARGEN_MAX:
                 raise NoSePuede("No hay margen libre suficiente para ese lote.")
-            relleno = (mt5.ORDER_FILLING_FOK if info.filling_mode & 1 else mt5.ORDER_FILLING_IOC if info.filling_mode & 2
-                       else mt5.ORDER_FILLING_RETURN)
             peticion = {"action": mt5.TRADE_ACTION_DEAL, "symbol": s, "volume": float(lotes), "type": tipo, "price": entrada,
-                        "sl": float(stop), "deviation": DESVIO, "magic": 0, "comment": "web", "type_time": mt5.ORDER_TIME_GTC, "type_filling": relleno}
+                        "sl": float(stop), "deviation": DESVIO, "magic": 0, "comment": "web", "type_time": mt5.ORDER_TIME_GTC, "type_filling": _relleno(mt5, info)}
             r = mt5.order_check(peticion)             # solo pregunta: no abre nada
             vale = bool(r) and r.retcode == 0
             envio = None
@@ -260,6 +272,88 @@ def preparar(P, activo, d, lotes=None, tope=None, enviar=False):
             mt5.shutdown()                            # solo cierra el enlace con Python; MT5 sigue abierto
     finally:
         P.MT5_LOCK.release()
+
+
+# ---------------------------------------------------------------- cerrar
+
+def _cerrar(mt5, peticion, desfase):
+    """LA ÚNICA LÍNEA QUE CIERRA OPERACIONES. Un solo intento; después mira si la posición sigue en la cuenta."""
+    ticket = peticion["position"]
+    r = mt5.order_send(peticion)
+    codigo = r.retcode if r else None
+    espera = codigo is None or codigo in HECHO or codigo in EN_DUDA
+    quedan = None
+    for _ in range(10 if espera else 1):
+        quedan = mt5.positions_get(ticket=ticket)     # None = no contesta; vacío = ya no está
+        if quedan is not None and not quedan:
+            res = None
+            for _ in range(6):                        # el resultado tarda un poco en salir en el historial
+                res = pos.cierre(mt5, ticket, desfase)
+                if res:
+                    break
+                time.sleep(0.5)
+            return {"estado": "cerrada", "resultado": res}
+        if espera:
+            time.sleep(0.5)
+    if quedan and quedan[0].volume < peticion["volume"] - 1e-9:
+        return {"estado": "parte", "lotes": quedan[0].volume}
+    return {"estado": "duda"} if espera else {"estado": "rechazada", "motivo": f"{r.comment} ({codigo})"}
+
+
+def preparar_cierre(P, ticket, enviar=False):
+    """Mira una operación abierta de la cuenta manual y devuelve cómo va. Solo con enviar=True la cierra (entera)."""
+    c, mt5 = _cuenta_manual(P), P.mt5
+    if not P.MT5_LOCK.acquire(timeout=20):
+        raise NoSePuede("El puente está ocupado. Prueba otra vez en unos segundos.")
+    try:
+        try:
+            P.conectar_cuenta(c["terminal"])
+        except RuntimeError:
+            raise NoSePuede("Tu MetaTrader manual está cerrado o no responde. Ábrelo y prueba otra vez.") from None
+        try:
+            cta = _comprobar(mt5, c)
+            abiertas = mt5.positions_get(ticket=ticket)
+            if abiertas is None:
+                raise NoSePuede("Tu MetaTrader manual no me dice qué operaciones tienes. Prueba otra vez.")
+            if not abiertas:
+                raise NoSePuede("Esa operación ya no está abierta en tu cuenta manual.")
+            p = abiertas[0]
+            s, nombre, d = p.symbol, T.activo(p.symbol), 1 if p.type == mt5.POSITION_TYPE_BUY else -1
+            mt5.symbol_select(s, True)
+            info, tick = mt5.symbol_info(s), mt5.symbol_info_tick(s)
+            desfase = P.desfase_servidor_horas() * 3600
+            if not info or not tick or not tick.bid or time.time() - (tick.time - desfase) > 120:
+                raise NoSePuede(f"El mercado del {nombre} está cerrado o no llegan precios: ahora no se puede cerrar.")
+            peticion = {"action": mt5.TRADE_ACTION_DEAL, "position": int(ticket), "symbol": s, "volume": float(p.volume),
+                        "type": mt5.ORDER_TYPE_SELL if d > 0 else mt5.ORDER_TYPE_BUY, "price": tick.bid if d > 0 else tick.ask,
+                        "deviation": DESVIO, "magic": int(p.magic), "comment": "telegram", "type_time": mt5.ORDER_TIME_GTC,
+                        "type_filling": _relleno(mt5, info)}
+            r = mt5.order_check(peticion)             # solo pregunta: no cierra nada
+            vale, envio = bool(r) and r.retcode == 0, None
+            if enviar and vale:
+                try:
+                    envio = _cerrar(mt5, peticion, desfase)
+                except Exception as e:                # pudo llegar a cerrarse: nunca decir que no
+                    P.log(f"Cierre real: fallo al enviar o comprobar ({e}).")
+                    envio = {"estado": "duda"}
+            return {"ticket": int(ticket), "nombre": nombre, "d": d, "lotes": p.volume, "entrada": p.price_open, "ahora": peticion["price"],
+                    "va": float(p.profit) + float(p.swap), "divisa": cta.currency, "envio": envio, "vale": vale,
+                    "motivo": (r.comment if r else str(mt5.last_error()))}
+        finally:
+            mt5.shutdown()
+    finally:
+        P.MT5_LOCK.release()
+
+
+def boton_cerrar(nombre, d, lotes, ticket):
+    return (f"❌ Cerrar {nombre} · {T.lado(d > 0)} {T.num(lotes)}", f"operar x {ticket}")
+
+
+def botones_cerrar(fotos):
+    """Una fila con ❌ por cada operación abierta de la cuenta manual (las de los robots, no). fotos: P.leer_posiciones()."""
+    f = (fotos or {}).get("manual")
+    return [[boton_cerrar(T.activo(p["simbolo"]), 1 if p["tipo"] == "compra" else -1, p["lotes"], p["ticket"])]
+            for p in (f or {}).get("posiciones", [])]
 
 
 # ---------------------------------------------------------------- conversación con el bot
@@ -304,8 +398,65 @@ def _pedir_modo(P, real):
             [[("✅ Activar modo real", f"!operar ok {clave}"), ("✖️ Dejarlo en prueba", f"!operar no {clave}")]])
 
 
+def _datos_cierre(o):
+    return [("📦", f"Lote {T.num(o['lotes'])}"), ("💵", f"Entrada {T.num(o['entrada'])} · ahora {T.num(o['ahora'])}"),
+            ("💶", f"Va {pos.dinero(o['va'], o['divisa'])}")]
+
+
+def _pedir_cierre(P, ticket):
+    """El botón ❌: enseña cómo va la operación y pide confirmar."""
+    _pendiente.clear()
+    real = es_real(P)
+    try:
+        o = preparar_cierre(P, ticket)
+    except NoSePuede as e:
+        return _aviso(P, "No se puede cerrar ⚠️", [("💡", T.esc(e))], "Cerrar"), None
+    if not o["vale"]:
+        return _aviso(P, "MetaTrader no la cerraría ⚠️", _datos_cierre(o) + [("💡", T.esc(o["motivo"]))], o["nombre"]), None
+    clave = secrets.token_hex(4)
+    _pendiente.update(id=clave, hasta=time.time() + CADUCA, cierre=o, real=real)
+    return (_aviso(P, f"¿Cierras la {T.lado(o['d'] > 0)}?", _datos_cierre(o) + [
+                ("⏳", f"Tienes {CADUCA} segundos"),
+                ("⚠️", "<b>MODO REAL: si confirmas, se cierra entera.</b>") if real else
+                ("🧪", "<b>Modo prueba:</b> aunque confirmes, <b>no se cierra</b>. Para cerrar de verdad: <code>/operar real</code>")], o["nombre"]),
+            [[("❌ Cerrar de verdad" if real else "❌ Confirmar", f"!operar ok {clave}"), ("↩️ Dejarla abierta", f"!operar no {clave}")]])
+
+
+def _responder_cierre(P, si, pend):
+    o = pend["cierre"]
+    if not si:
+        return _aviso(P, "Sigue abierta ↩️", ["No se ha tocado nada."], o["nombre"]), None
+    otra = [[boton_cerrar(o["nombre"], o["d"], o["lotes"], o["ticket"])]]
+    if time.time() > pend["hasta"]:
+        return _aviso(P, "Ha caducado ⏳", [f"Pasaron más de {CADUCA} segundos. <b>Sigue abierta.</b>"], o["nombre"]), otra
+    try:
+        o = preparar_cierre(P, o["ticket"], enviar=pend["real"] and es_real(P))
+    except NoSePuede as e:
+        return _aviso(P, "No se puede cerrar ⚠️", [("💡", T.esc(e))], o["nombre"]), None
+    que, e = f"({o['nombre']}, {'compra' if o['d'] > 0 else 'venta'}, {o['lotes']:.2f} lotes)", o["envio"]
+    if not o["vale"]:
+        P.log(f"Cierre {que}: MetaTrader no lo acepta ({o['motivo']}).")
+        return _aviso(P, "MetaTrader no la cierra ❌", [("💡", T.esc(o["motivo"])), ("⚠️", "<b>Sigue abierta.</b>")], o["nombre"]), otra
+    if e is None:
+        P.log(f"Cierre de prueba {que}: MetaTrader lo aceptaría. No se ha cerrado nada.")
+        return _aviso(P, "Prueba correcta", _datos_cierre(o) + [("✅", "MetaTrader aceptaría cerrarla."),
+                                                               ("🧪", "<b>No se ha cerrado: sigue abierta.</b>")], o["nombre"]), None
+    P.log(f"Cierre REAL {que}: {e['estado']}" + (f" ({e['motivo']})" if e.get("motivo") else "") + ".")
+    if e["estado"] == "rechazada":
+        return _aviso(P, "MetaTrader no la ha cerrado ❌", [("💡", T.esc(e["motivo"])), ("⚠️", "<b>Sigue abierta.</b>")], o["nombre"]), otra
+    if e["estado"] == "parte":
+        return (_aviso(P, "Cerrada solo en parte ⚠️", [("📦", f"Quedan {T.num(e['lotes'])} lotes abiertos.")], o["nombre"]),
+                [[boton_cerrar(o["nombre"], o["d"], e["lotes"], o["ticket"])]])
+    if e["estado"] == "duda":
+        return _aviso(P, "No sé si se ha cerrado ⚠️", [("👀", "<b>Mira tu MetaTrader manual o /posiciones antes de repetir.</b>")], o["nombre"]), None
+    r = e["resultado"]
+    return _aviso(P, f"{T.lado(o['d'] > 0)} cerrada ✅", [("📦", f"Lote {T.num(o['lotes'])}")] + (
+        [("💵", f"Salida {T.num(r['salida'])}"), ("💶", f"<b>Resultado {pos.dinero(r['resultado'], o['divisa'])}</b> con comisiones")] if r else
+        [("💡", "El resultado te llega ahora en el aviso de cierre.")]), o["nombre"]), None
+
+
 def atender(P, arg):
-    """/operar, «us100 c auto», «ok <id>» o «no <id>» -> (texto, botones)."""
+    """/operar, «us100 c auto», «x <operación>», «ok <id>» o «no <id>» -> (texto, botones)."""
     p, real = (arg or "").lower().replace(",", ".").split(), es_real(P)
     if not p:
         return (_aviso(P, "¿Qué quieres hacer?", ["Con el lote automático. Para elegir el lote: <code>/operar us100 compra 0,10</code>.",
@@ -313,6 +464,8 @@ def atender(P, arg):
                                                  ("🧪", "Modo prueba: no se abre nada. Para abrir de verdad: <code>/operar real</code>")]), MENU)
     if p in (["real"], ["prueba"]):
         return _pedir_modo(P, p[0] == "real")
+    if p[0] == "x" and len(p) == 2 and re.fullmatch(r"[0-9]{1,19}", p[1]):
+        return _pedir_cierre(P, int(p[1]))
     if p[0] in ("ok", "no") and len(p) == 2:
         return _responder(P, p[0] == "ok", p[1])
     p[0] = {"oro": "gold", "xauusd": "gold", "nasdaq": "us100"}.get(p[0], p[0])
@@ -348,6 +501,8 @@ def _responder(P, si, clave):
         _poner_modo(P, True)
         return _aviso(P, "Modo real activado ⚠️", ["Desde ahora, lo que confirmes se abre en tu cuenta manual.",
                                                    "Para quitarlo: <code>/operar prueba</code>"]), MENU
+    if pend.get("cierre"):
+        return _responder_cierre(P, si, pend)
     o, real = pend["orden"], pend["real"]
     if not si:
         return _aviso(P, "Cancelada ✖️", ["No se ha hecho nada."], o["nombre"]), None
@@ -379,4 +534,4 @@ def _responder(P, si, clave):
         lineas += [("🛑", f"Stop en {T.num(e['stop'])}"), _datos(o)[3], ("🛡️", f"Ahora la lleva {o['gestor']}, si está en su gráfico.")]
     else:
         lineas += [("🚨", "<b>Ha quedado SIN STOP.</b> Mira tu MetaTrader y pónselo ya si tu gestor no lo hace.")]
-    return _aviso(P, f"{T.lado(o['d'] > 0)} abierta ✅", lineas, o["nombre"]), None
+    return _aviso(P, f"{T.lado(o['d'] > 0)} abierta ✅", lineas, o["nombre"]), [[boton_cerrar(o["nombre"], o["d"], e["lotes"], e["ticket"])]]
