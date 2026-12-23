@@ -8,7 +8,7 @@ con el riesgo -> pulsas Confirmar -> tu ordenador la vuelve a revisar y, según 
   /operar prueba. Se guarda en salida/operar_real.json (solo en este ordenador).
 Nunca abre ni cierra nada sin que pulses Confirmar en esa orden, y nunca repite un envío por su cuenta.
 
-Cerrar: el botón ❌ de /posiciones (o del aviso al abrir) cierra entera una operación de la cuenta manual, con la misma
+Cerrar: el botón ❌ de /posiciones, del aviso al abrir o de «Mis posiciones» en la web cierra entera una operación de la cuenta manual, con la misma
 confirmación y el mismo modo prueba o real (_cerrar). Las de los robots no se pueden cerrar desde aquí.
 
 - Solo la cuenta «manual» de CUENTAS (mt5_puente.py). Se comprueba la carpeta del MetaTrader antes de cada paso:
@@ -363,7 +363,11 @@ MENU = [[("🟢 Comprar US100", "operar us100 c auto"), ("🔴 Vender US100", "o
 
 
 def leer_enlace(arg):
-    """Lo que manda la web en t.me/bot?start=op-us100-c-0p10 -> «us100 c 0.10» (o None si no es una orden)."""
+    """Lo que manda la web en t.me/bot?start=op-us100-c-0p10 -> «us100 c 0.10», y con la ❌ de una
+    posición, op-x-610072430 -> «x 610072430» (o None si no es una orden)."""
+    m = re.fullmatch(r"op-x-([0-9]{1,19})", arg or "")
+    if m:
+        return f"x {m.group(1)}"
     m = re.fullmatch(r"op-(us100|gold)-([cv])-(auto|\d{1,3}(?:p\d{1,2})?)", arg or "")
     return f"{m.group(1)} {m.group(2)} {m.group(3).replace('p', '.')}" if m else None
 

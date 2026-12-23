@@ -195,7 +195,7 @@ La tarjeta **🛒 Operar · cuenta manual** del panel solo aparece en los navega
 
 - **Modo prueba (el de fábrica):** al confirmar, tu ordenador le pregunta a MetaTrader si aceptaría la orden (`order_check`) y te lo dice. No abre nada.
 - **Modo real:** al confirmar, la abre. Se activa con `/operar real` (pide confirmación) y se quita con `/operar prueba`. Queda guardado en `salida\operar_real.json`, solo en este ordenador. Cada mensaje del bot dice en qué modo estás.
-- **Cerrar con la ❌:** `/posiciones` trae un botón ❌ por cada operación de la cuenta manual, y también lo lleva el mensaje que sale al abrir una. Te enseña cómo va y pide confirmar; la cierra entera. Sigue el mismo modo: en modo prueba no cierra nada. Las de los robots no se pueden cerrar desde aquí.
+- **Cerrar con la ❌:** `/posiciones` trae un botón ❌ por cada operación de la cuenta manual, y también lo llevan el mensaje que sale al abrir una y, en la web, cada operación de la cuenta manual en *Mis posiciones* (abre Telegram y pulsas *Iniciar*). Te enseña cómo va y pide confirmar; la cierra entera. Sigue el mismo modo: en modo prueba no cierra nada. Las de los robots no se pueden cerrar desde aquí.
 - **Un solo intento.** Si MetaTrader no contesta claro, el bot dice «No sé si se ha abierto»: mira MetaTrader antes de repetir.
 - **No abre en contra de tus robots:** si tienen abierta una operación contraria del mismo activo en su cuenta, no te deja. Las normas de FTMO prohíben posiciones opuestas entre cuentas para manipular. Al revés no se puede evitar: un robot podría abrir después en contra de la tuya.
 - **Solo la cuenta ✋ Manual.** Antes de cada paso se comprueba qué MetaTrader contesta; si no es el manual, se para.

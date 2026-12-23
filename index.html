@@ -145,6 +145,12 @@
   .pos-side.sell { background: color-mix(in srgb, var(--down) 18%, transparent); color: var(--down); }
   .pos-pl { font-weight: 700; font-size: 15px; text-align: right; font-variant-numeric: tabular-nums; }
   .pos-sub { grid-column: 1 / -1; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .pos-row.has-x { grid-template-columns: 1fr auto auto; }
+  .pos-row.has-x .pos-sub { grid-column: 1 / 3; }
+  .pos-x { grid-column: 3; grid-row: 1 / span 2; align-self: center; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px;
+           color: var(--down); border: 1px solid color-mix(in srgb, var(--down) 45%, transparent); background: color-mix(in srgb, var(--down) 12%, transparent); transition: background-color .2s; }
+  .pos-x:hover { background: color-mix(in srgb, var(--down) 28%, transparent); }
+  .pos-x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
   .pos-empty { padding: 6px 0 2px; font-size: 13px; }
   /* Cada cuenta en su tarjeta con un degradado de su color (como el resto de la web), para distinguir Robots de Manual */
   .pos-block { --acc: var(--accent); --acc2: #38bdf8; padding: 10px 12px 4px; border-radius: 14px;
@@ -3867,12 +3873,15 @@ function opPaint() {
 }
 async function opInit() {   // solo se ve en los navegadores donde has puesto tu bot (Ajustes → Telegram)
   const { token, chat } = tgCfg();
+  const habia = opBot;
   opBot = null; $('opCard').hidden = true;
+  if (habia && posData) posPaint(posData);      // sin bot, las posiciones van sin la ❌ de cerrar
   if (!token || !chat) return;
   try {
     const u = (await tgCall('getMe', token)).username || '';
     if (tgCfg().token !== token || !/^\w{3,32}$/.test(u)) return;
     opBot = u; $('opCard').hidden = false; opPaint();
+    if (posData) posPaint(posData);             // ahora ya se puede poner la ❌ en las de la cuenta manual
   } catch (e) { /* sin conexión con Telegram: no se enseña */ }
 }
 document.querySelectorAll('[data-op-as]').forEach(b => b.addEventListener('click', () => { opAs = b.dataset.opAs; store.set('op_as', opAs); opPaint(); }));
@@ -4206,13 +4215,17 @@ function posPaint(d) {
     if (c.sin_datos) return `<div class="pos-block" data-acc="${posEsc(c.id || '')}">${head}<div class="pos-empty muted">Su MetaTrader está cerrado o no responde: no se puede leer.</div></div>`;
     const cur = POS_CUR[c.divisa] || c.divisa;
     const money = (x, sign = true) => `${sign && x > 0 ? '+' : x < 0 ? '−' : ''}${fmt(Math.abs(x))} ${cur}`;
+    // ❌ solo en la cuenta manual y donde has puesto tu bot: abre Telegram, que enseña cómo va y pide confirmar
+    const canX = (p) => c.id === 'manual' && opBot && /^\d{1,19}$/.test(String(p.ticket));
     const rows = c.posiciones.map(p => `
-      <div class="pos-row">
+      <div class="pos-row${canX(p) ? ' has-x' : ''}">
         <div class="pos-main"><span class="pos-side ${p.tipo === 'compra' ? 'buy' : 'sell'}">${p.tipo.toUpperCase()}</span>
           <b>${posEsc(POS_NAME[p.simbolo] || p.simbolo)}</b><span class="muted">${fmt(p.lotes)} lotes${p.robot === 'a mano' ? '' : ' · ' + posEsc(p.robot)}</span></div>
         <div class="pos-pl ${cls(p.beneficio)}">${money(p.beneficio)}</div>
         <div class="pos-sub muted">${fmt(p.entrada)} → ${fmt(p.actual)} · ${p.sl ? 'SL ' + fmt(p.sl) : 'sin SL'} · ${p.tp ? 'TP ' + fmt(p.tp) : 'sin TP'}
           · abierta hace ${fmtDur((c.hora - p.abierta) * 1000)}</div>
+        ${canX(p) ? `<a class="pos-x" href="https://t.me/${opBot}?start=op-x-${p.ticket}" target="_blank" rel="noopener" title="Cerrar: se confirma en Telegram"
+          aria-label="Cerrar ${p.tipo === 'compra' ? 'la compra' : 'la venta'} de ${posEsc(POS_NAME[p.simbolo] || p.simbolo)}, ${fmt(p.lotes)} lotes: se confirma en Telegram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></a>` : ''}
       </div>`).join('');
     const hoy = c.hoy || [0, 0, 0];
     return `<div class="pos-block" data-acc="${posEsc(c.id || '')}">${head}${ftmoHtml(c, money)}
