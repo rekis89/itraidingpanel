@@ -201,6 +201,11 @@
   .op-go a:not([href]) { opacity: .4; cursor: not-allowed; }
   .op-test { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; color: #fcd34d; background: rgb(252 211 77 / .14); white-space: nowrap; }
   .op-box p { margin: 0; font-size: 12px; line-height: 1.5; }
+  #opCard .panel-head { align-items: center; }
+  #opCard.min .panel-head { margin-bottom: 0; cursor: pointer; }
+  #opCard.min .op-box { display: none; }
+  #opCard.min .qs-toggle svg { transform: rotate(180deg); }
+  @media (max-width: 520px) { #opCard .panel-head h2 { flex: 1 0 calc(100% - 50px); } #opCard .op-test { order: 3; } }
   /* Estadísticas de tus operaciones (historial cifrado, como las posiciones) */
   .st-ctrl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
   .st-seg { display: inline-flex; padding: 3px; border-radius: 10px; background: rgb(255 255 255 / .05); gap: 2px; }
@@ -866,12 +871,15 @@
     <div id="posBody"></div>
   </section>
 
-  <section class="panel" id="opCard" aria-labelledby="opTitle" hidden>
+  <section class="panel min" id="opCard" aria-labelledby="opTitle" hidden>
     <div class="panel-head">
       <h2 id="opTitle">🛒 Operar · cuenta manual</h2>
       <span class="op-test">🧪 Modo prueba: no abre nada</span>
+      <button class="qs-toggle" id="opToggle" aria-expanded="false" aria-controls="opBox" title="Ver los botones de operar">
+        <span class="qs-toggle-txt">Ver</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
     </div>
-    <div class="op-box">
+    <div class="op-box" id="opBox">
       <div class="op-row"><span class="muted">Activo</span>
         <div class="op-pick" role="group" aria-label="Activo"><button data-op-as="us100">US100</button><button data-op-as="gold">Oro</button></div></div>
       <div class="op-row"><span class="muted">Lote</span>
@@ -3871,6 +3879,16 @@ document.querySelectorAll('[data-op-lot]').forEach(b => b.addEventListener('clic
   opFijo = b.dataset.opLot === 'fijo'; store.set('op_fijo', opFijo ? '1' : '0'); opPaint(); if (opFijo) $('opLot').focus();
 }));
 $('opLot').addEventListener('input', opPaint);
+// Plegar / desplegar: al entrar en la web está siempre plegada (no se recuerda abierta)
+function setOpMin(min) {
+  const t = $('opToggle');
+  $('opCard').classList.toggle('min', min);
+  t.setAttribute('aria-expanded', String(!min));
+  t.title = min ? 'Ver los botones de operar' : 'Ocultar los botones de operar';
+  t.querySelector('.qs-toggle-txt').textContent = min ? 'Ver' : 'Ocultar';
+}
+$('opToggle').addEventListener('click', (e) => { e.stopPropagation(); setOpMin(!$('opCard').classList.contains('min')); });
+$('opCard').querySelector('.panel-head').addEventListener('click', () => { if ($('opCard').classList.contains('min')) setOpMin(false); });
 
 // ---- Avisos de Telegram del puente MT5 ----
 // La web los guarda en un mensaje fijado del chat con el bot; el puente (tools/mt5_puente.py) lo lee cada 5 min.
