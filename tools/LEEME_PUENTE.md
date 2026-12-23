@@ -198,6 +198,7 @@ La tarjeta **🛒 Operar · cuenta manual** del panel solo aparece en los navega
 - **El stop** lo pondrían tus gestores. El bot lo calcula antes con sus mismas reglas para saber el riesgo. Si cambias los ajustes de los gestores, hay que cambiarlos también en `operar.py`.
 - **Lote automático:** arriesga como mucho el 0,4 % del capital inicial. **Lote a mano:** no deja pasar del 1 % (`RIESGO_MAX` en `operar.py`).
 - **No deja seguir** si ya hay una operación del mismo activo en la cuenta manual, si Algo Trading está apagado, si el mercado está cerrado, si falta margen o si el stop te acercaría a los límites de FTMO.
+- **Indicadores a favor o en contra:** cada botón dice si el semáforo de 15M va con él y cuántas veces de cada 100 se acertó en casos parecidos (ganar lo mismo que se arriesga antes de tocar el stop). Medido el 23/12/2026 con 20 meses de velas: a favor 51 (US100) y 52 (oro); mixtos 49; en contra 46 y 45. No es una predicción: a favor es casi cara o cruz. No cuenta comisiones ni la gestión posterior. Los números están fijos en `OP_ACIERTO` (`index.html`).
 - Cada confirmación vale una sola vez, y una orden que llega con más de 1 minuto de retraso no se atiende.
 
 ## Resumen semanal de las señales

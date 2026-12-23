@@ -182,7 +182,7 @@
   .pos-lock .settings { margin-top: 6px; }
   .pos-lock p { margin: 0; font-size: 13px; }
   /* Comprar o vender en la cuenta manual (modo prueba): prepara la orden y la confirmas en Telegram */
-  .op-box { display: grid; gap: 12px; padding: 14px; border-radius: 14px; border: 1px solid color-mix(in srgb, #a855f7 22%, var(--line));
+  .op-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px; border-radius: 14px; border: 1px solid color-mix(in srgb, #a855f7 22%, var(--line));
             background: linear-gradient(160deg, color-mix(in srgb, #a855f7 9%, transparent), transparent 45%); }
   .op-row { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; font-size: 14px; }
   .op-row > .muted:first-child { width: 48px; }
@@ -190,12 +190,14 @@
   .op-pick button { border: 0; border-radius: 0; min-height: 40px; background: transparent; color: var(--muted); }
   .op-pick button[aria-pressed="true"] { background: color-mix(in srgb, #a855f7 28%, transparent); color: var(--text); font-weight: 600; }
   .op-row input { width: 84px; min-height: 40px; box-sizing: border-box; font-variant-numeric: tabular-nums; }
-  .op-go { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .op-go a { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 12px; font-weight: 700; letter-spacing: .3px;
+  .op-go { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .op-go a { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; min-height: 48px; padding: 9px 6px; text-align: center; border-radius: 12px; font-weight: 700; letter-spacing: .3px;
              text-decoration: none; color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
              background: color-mix(in srgb, var(--c) 16%, transparent); transition: background-color .2s; }
   .op-go a:hover { background: color-mix(in srgb, var(--c) 28%, transparent); }
   .op-go a.buy { --c: var(--up); } .op-go a.sell { --c: var(--down); }
+  .op-go small { font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--text); line-height: 1.35; }
+  .op-go small b { font-weight: 600; white-space: nowrap; }
   .op-go a:not([href]) { opacity: .4; cursor: not-allowed; }
   .op-test { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; color: #fcd34d; background: rgb(252 211 77 / .14); white-space: nowrap; }
   .op-box p { margin: 0; font-size: 12px; line-height: 1.5; }
@@ -876,7 +878,9 @@
         <div class="op-pick" role="group" aria-label="Tipo de lote"><button data-op-lot="auto">Automático</button><button data-op-lot="fijo">Elegirlo</button></div>
         <input id="opLot" type="text" inputmode="decimal" autocomplete="off" aria-label="Lote" placeholder="0,10" maxlength="6">
         <span class="muted" id="opHint" role="status"></span></div>
-      <div class="op-go"><a class="buy" data-op-side="c" target="_blank" rel="noopener">COMPRAR</a><a class="sell" data-op-side="v" target="_blank" rel="noopener">VENDER</a></div>
+      <div class="op-go"><a class="buy" data-op-side="c" target="_blank" rel="noopener">COMPRAR<small></small></a><a class="sell" data-op-side="v" target="_blank" rel="noopener">VENDER<small></small></a></div>
+      <p class="muted" id="opAcierto" hidden>Según el semáforo de 15M. «Acertar» es ganar lo mismo que arriesgas antes de tocar el stop; medido con 20 meses
+        de velas de tu MetaTrader (hasta diciembre de 2026). <b>Orienta poco:</b> ir a favor es casi cara o cruz, e ir en contra, algo peor.</p>
       <p class="muted">Se abre Telegram: pulsa <b>Iniciar</b> y tu bot te enseña el precio, el riesgo y dónde pondría el stop tu gestor.
         Tienes 45 segundos para confirmar.</p>
     </div>
@@ -2492,6 +2496,7 @@ function mxPaint(a, tf) {
   const sum = $('mxsum-' + a.id);
   sum.textContent = txt;
   sum.className = 'mx-sum ' + cls;
+  if (tf === '15m' && a.id === opAs) opAcierto();
   checkAlignment(a);
 }
 
@@ -3827,7 +3832,20 @@ $('tgTest').addEventListener('click', async () => {
 // ---- Operar en la cuenta manual (MODO PRUEBA: tools/operar.py no abre nada) ----
 // Los botones son enlaces a tu bot con la orden escrita: t.me/<bot>?start=op-us100-c-0p10. Confirmas en Telegram.
 let opAs = store.get('op_as') === 'gold' ? 'gold' : 'us100', opFijo = store.get('op_fijo') === '1', opBot = null;
+// Aciertos de cada 100 según el semáforo de 15M de ese momento: a favor de tu botón, mixto o en contra. Medido el 23/12/2026
+// con 40.000 velas de 15M de tu MT5 y el stop de tu gestor (llegar a +1R antes que al stop, con spread y sin comisiones).
+const OP_ACIERTO = { us100: { favor: 51, mixto: 49, contra: 46 }, gold: { favor: 52, mixto: 49, contra: 45 } };
+function opAcierto() {
+  const s = mxState[`${opAs}|15m`], ok = !!(s && s.verdict && !s.stale && !s.error);
+  document.querySelectorAll('[data-op-side]').forEach(a => {
+    const k = !ok ? null : s.verdict === 'neutral' ? 'mixto' : (s.verdict === 'buy') === (a.dataset.opSide === 'c') ? 'favor' : 'contra';
+    a.querySelector('small').innerHTML = !k ? 'indicadores sin datos recientes'
+      : `${k === 'mixto' ? 'indicadores <b>mixtos</b>' : `indicadores <b>${k === 'favor' ? 'a favor' : 'en contra'}</b>`}<br>acertó ${OP_ACIERTO[opAs][k]} de 100`;
+  });
+  $('opAcierto').hidden = !ok;
+}
 function opPaint() {
+  opAcierto();
   document.querySelectorAll('[data-op-as]').forEach(b => b.setAttribute('aria-pressed', b.dataset.opAs === opAs));
   document.querySelectorAll('[data-op-lot]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.opLot === 'fijo') === opFijo));
   $('opLot').hidden = !opFijo;
