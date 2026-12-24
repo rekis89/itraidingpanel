@@ -870,6 +870,35 @@
     </div>
   </section>
 
+  <section class="events" aria-labelledby="eventsTitle">
+    <div class="events-head">
+      <h2 id="eventsTitle"><span class="live" aria-hidden="true"></span><span id="eventsTitleText">Eventos de alto impacto de hoy</span></h2>
+      <div class="events-nav">
+        <button id="evPrev" aria-label="Evento anterior">‹</button>
+        <button id="evNext" aria-label="Evento siguiente">›</button>
+      </div>
+    </div>
+    <div class="ev-track" id="evTrack"><div class="ev ev-empty"><span><span class="spinner"></span>Cargando calendario…</span></div></div>
+    <div class="ev-dots" id="evDots"></div>
+    <div class="note" id="evNote"></div>
+  </section>
+
+  <section class="events" aria-labelledby="newsTitle">
+    <div class="events-head">
+      <h2 id="newsTitle">Últimas noticias</h2>
+      <div class="events-nav" id="nwNav">
+        <button id="nwPrev" aria-label="Noticia anterior">‹</button>
+        <button id="nwNext" aria-label="Noticia siguiente">›</button>
+      </div>
+    </div>
+    <div class="news-filter" id="nwFilter" role="group" aria-label="Filtrar noticias"></div>
+    <div class="ev-track" id="nwTrack"><div class="ev ev-empty"><span><span class="spinner"></span>Cargando noticias…</span></div></div>
+    <div class="ev-dots" id="nwDots"></div>
+    <div class="note nw-note"><span id="nwNote"></span>
+      <button id="nwRefresh" class="nw-refresh" title="Cargar las últimas noticias recogidas" aria-label="Actualizar noticias">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Actualizar</button></div>
+  </section>
+
   <section class="panel min" id="posCard" aria-labelledby="posTitle" hidden>
     <div class="panel-head">
       <h2 id="posTitle">💼 Mis posiciones · FTMO</h2>
@@ -914,35 +943,6 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
     </div>
     <div id="statBody"></div>
-  </section>
-
-  <section class="events" aria-labelledby="eventsTitle">
-    <div class="events-head">
-      <h2 id="eventsTitle"><span class="live" aria-hidden="true"></span><span id="eventsTitleText">Eventos de alto impacto de hoy</span></h2>
-      <div class="events-nav">
-        <button id="evPrev" aria-label="Evento anterior">‹</button>
-        <button id="evNext" aria-label="Evento siguiente">›</button>
-      </div>
-    </div>
-    <div class="ev-track" id="evTrack"><div class="ev ev-empty"><span><span class="spinner"></span>Cargando calendario…</span></div></div>
-    <div class="ev-dots" id="evDots"></div>
-    <div class="note" id="evNote"></div>
-  </section>
-
-  <section class="events" aria-labelledby="newsTitle">
-    <div class="events-head">
-      <h2 id="newsTitle">Últimas noticias</h2>
-      <div class="events-nav" id="nwNav">
-        <button id="nwPrev" aria-label="Noticia anterior">‹</button>
-        <button id="nwNext" aria-label="Noticia siguiente">›</button>
-      </div>
-    </div>
-    <div class="news-filter" id="nwFilter" role="group" aria-label="Filtrar noticias"></div>
-    <div class="ev-track" id="nwTrack"><div class="ev ev-empty"><span><span class="spinner"></span>Cargando noticias…</span></div></div>
-    <div class="ev-dots" id="nwDots"></div>
-    <div class="note nw-note"><span id="nwNote"></span>
-      <button id="nwRefresh" class="nw-refresh" title="Cargar las últimas noticias recogidas" aria-label="Actualizar noticias">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Actualizar</button></div>
   </section>
 
   <section class="panel" aria-labelledby="sessTitle">
