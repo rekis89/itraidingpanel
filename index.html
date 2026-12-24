@@ -222,7 +222,7 @@
   .st-tile span { display: block; font-size: 11px; color: var(--muted); }
   .st-tile b { display: block; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
   .st-tile small { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  #statMeta b { font-weight: 700; } #statMeta b.up { color: var(--up); } #statMeta b.down { color: var(--down); }
+  :is(#statMeta, #posMeta) b { font-weight: 700; } :is(#statMeta, #posMeta) b.up { color: var(--up); } :is(#statMeta, #posMeta) b.down { color: var(--down); }
   .st-tile b.up, .st-cell.up { color: var(--up); } .st-tile b.down, .st-cell.down { color: var(--down); }
   .st-curve { position: relative; height: 130px; margin: 4px 0 2px; }
   .st-curve svg { width: 100%; height: 100%; display: block; overflow: visible; }
@@ -245,13 +245,14 @@
   .st-plot b { position: absolute; left: 0; right: 0; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .st-empty { padding: 14px 0; font-size: 13px; }
   .st-note { margin-top: 12px; font-size: 11px; }
-  #statCard .panel-head { align-items: center; flex-wrap: nowrap; }
-  #statCard .panel-head h2 { flex: none; }
-  #statMeta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #statCard.min .panel-head { margin-bottom: 0; cursor: pointer; }
-  #statCard.min #statBody { display: none; }
-  #statCard.min .qs-toggle svg { transform: rotate(180deg); }
-  @media (max-width: 520px) { #statCard .panel-head { flex-wrap: wrap; } #statCard .panel-head h2 { flex: 1; } #statMeta { order: 3; flex-basis: 100%; } }
+  :is(#statCard, #posCard) .panel-head { align-items: center; flex-wrap: nowrap; }
+  :is(#statCard, #posCard) .panel-head h2 { flex: none; }
+  #statMeta, #posMeta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :is(#statCard, #posCard).min .panel-head { margin-bottom: 0; cursor: pointer; }
+  #statCard.min #statBody, #posCard.min #posBody { display: none; }
+  :is(#statCard, #posCard).min .panel-head .qs-toggle svg { transform: rotate(180deg); }
+  @media (max-width: 520px) { :is(#statCard, #posCard) .panel-head { flex-wrap: wrap; } :is(#statCard, #posCard) .panel-head h2 { flex: 1; } #statMeta, #posMeta { order: 3; flex-basis: 100%; } #posMeta { white-space: normal; } }
+  #posMeta span { white-space: nowrap; }
   /* Primera vela NY (solo US100 y Nasdaq): cuenta atrás y decisión del día de tu robot PrimeraVelaNY */
   .pv { margin: 12px 0 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; position: relative; overflow: hidden;
         background: linear-gradient(135deg, rgb(59 130 246 / .08), transparent 55%); transition: border-color .4s, background .4s; }
@@ -869,10 +870,13 @@
     </div>
   </section>
 
-  <section class="panel" id="posCard" aria-labelledby="posTitle" hidden>
+  <section class="panel min" id="posCard" aria-labelledby="posTitle" hidden>
     <div class="panel-head">
       <h2 id="posTitle">💼 Mis posiciones · FTMO</h2>
       <span class="muted" id="posMeta"></span>
+      <button class="qs-toggle" id="posToggle" aria-expanded="false" aria-controls="posBody" title="Ver tus posiciones">
+        <span class="qs-toggle-txt">Ver</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
     </div>
     <div id="posBody"></div>
   </section>
@@ -901,12 +905,12 @@
     </div>
   </section>
 
-  <section class="panel" id="statCard" aria-labelledby="statTitle" hidden>
+  <section class="panel min" id="statCard" aria-labelledby="statTitle" hidden>
     <div class="panel-head">
       <h2 id="statTitle">📊 Estadísticas de tus operaciones</h2>
       <span class="muted" id="statMeta"></span>
-      <button class="qs-toggle" id="statToggle" aria-expanded="true" aria-controls="statBody" title="Ocultar las estadísticas">
-        <span class="qs-toggle-txt">Ocultar</span>
+      <button class="qs-toggle" id="statToggle" aria-expanded="false" aria-controls="statBody" title="Ver las estadísticas">
+        <span class="qs-toggle-txt">Ver</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
     </div>
     <div id="statBody"></div>
@@ -4120,9 +4124,25 @@ async function posDecrypt(pub, k) {
   const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(pub.iv) }, key, b64d(pub.datos));
   return JSON.parse(new TextDecoder().decode(plain));
 }
+// Plegar / desplegar «Mis posiciones»: al entrar en la web está siempre plegada (no se recuerda abierta)
+function posMetaSet(open, fold) {   // open: texto con la tarjeta abierta; fold: HTML ya limpio con la tarjeta plegada
+  const m = $('posMeta');
+  m.dataset.open = open; m.dataset.fold = fold;
+  if ($('posCard').classList.contains('min')) m.innerHTML = fold; else m.textContent = open;
+}
+function setPosMin(min) {
+  const t = $('posToggle'), m = $('posMeta');
+  $('posCard').classList.toggle('min', min);
+  t.setAttribute('aria-expanded', String(!min));
+  t.title = min ? 'Ver tus posiciones' : 'Ocultar tus posiciones';
+  t.querySelector('.qs-toggle-txt').textContent = min ? 'Ver' : 'Ocultar';
+  if (m.dataset.open) posMetaSet(m.dataset.open, m.dataset.fold);
+}
+$('posToggle').addEventListener('click', (e) => { e.stopPropagation(); setPosMin(!$('posCard').classList.contains('min')); });
+$('posCard').querySelector('.panel-head').addEventListener('click', () => { if ($('posCard').classList.contains('min')) setPosMin(false); });
 function posAsk(msg) {
   posData = null; statData = null; $('statCard').hidden = true;
-  $('posMeta').textContent = '🔒 cifradas';
+  posMetaSet('🔒 cifradas', '🔒 cifradas: ábrelas para poner tu contraseña');
   if ($('posForm')) { $('posStatus').textContent = msg || ''; return; }   // ya está el formulario: no borra lo que escribes
   $('posBody').innerHTML = `<form class="pos-lock" id="posForm">
       <p class="muted">Tus posiciones llegan cifradas. Escribe la contraseña que elegiste en tu ordenador
@@ -4207,9 +4227,14 @@ function posPaint(d) {
   const now = Date.now() / 1000, age = now - d.hora;
   const n = cuentas.reduce((t, c) => t + (c.posiciones ? c.posiciones.length : 0), 0);
   const ago = age < 90 ? 'hace un momento' : 'hace ' + fmtDur(age * 1000);
-  $('posMeta').textContent = `${n ? `${n} abierta${n > 1 ? 's' : ''} · ` : ''}actualizado ${ago}`;
   const stale = age > (n ? 12 : 40) * 60;
   const cls = (x) => x > 0 ? 'up' : x < 0 ? 'down' : '';
+  // Plegada: lo que va ganando o perdiendo cada cuenta (y el aviso, si los datos son viejos)
+  posMetaSet(`${n ? `${n} abierta${n > 1 ? 's' : ''} · ` : ''}actualizado ${ago}`, (stale ? '⚠️ sin datos nuevos · ' : '') + cuentas.map(c => {
+    const k = (c.posiciones || []).length, cur = POS_CUR[c.divisa] || c.divisa, x = c.flotante;
+    return `<span>${posEsc(c.icono || '')} ${posEsc(c.nombre)} ` + (c.sin_datos ? 'sin leer' : !k ? 'nada abierto'
+      : `${k} abierta${k > 1 ? 's' : ''} <b class="${cls(x)}">${x > 0 ? '+' : x < 0 ? '−' : ''}${fmt(Math.abs(x))} ${posEsc(cur)}</b>`) + '</span>';
+  }).join(' · '));
   const block = (c) => {
     const head = c.nombre ? `<div class="pos-acc"><span class="pos-acc-ico">${posEsc(c.icono || '')}</span>Cuenta ${posEsc(c.nombre)}</div>` : '';
     if (c.sin_datos) return `<div class="pos-block" data-acc="${posEsc(c.id || '')}">${head}<div class="pos-empty muted">Su MetaTrader está cerrado o no responde: no se puede leer.</div></div>`;
@@ -4358,7 +4383,7 @@ function statPaint() {
   }));
   if (s.n) statHover(ops, s.curve, money);
 }
-// Plegar / desplegar (se recuerda en este navegador); plegada, la cabecera dice el total de cada cuenta
+// Plegar / desplegar: al entrar está siempre plegada (no se recuerda abierta); plegada, la cabecera dice el total de cada cuenta
 function setStatMin(min) {
   const card = $('statCard'), t = $('statToggle'), m = $('statMeta');
   card.classList.toggle('min', min);
@@ -4366,11 +4391,9 @@ function setStatMin(min) {
   t.title = min ? 'Ver las estadísticas' : 'Ocultar las estadísticas';
   t.querySelector('.qs-toggle-txt').textContent = min ? 'Ver' : 'Ocultar';
   if (m.dataset.open) m.innerHTML = min ? m.dataset.fold : posEsc(m.dataset.open);
-  if (min) store.set('st_min', '1'); else store.del('st_min');
 }
 $('statToggle').addEventListener('click', (e) => { e.stopPropagation(); setStatMin(!$('statCard').classList.contains('min')); });
 $('statCard').querySelector('.panel-head').addEventListener('click', () => { if ($('statCard').classList.contains('min')) setStatMin(false); });
-setStatMin(store.get('st_min') === '1');
 async function loadStats(k) {
   try {
     const r = await fetch(`${MT5_URL}historial.json?m=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' });
