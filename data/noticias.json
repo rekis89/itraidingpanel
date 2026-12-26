@@ -1,41 +1,62 @@
 {
- "updated": "2026-12-26T18:41:11Z",
+ "updated": "2026-12-26T22:27:43Z",
  "source": "Google Noticias",
  "items": [
+  {
+   "title": "Dow Jones sube 0,86% y lidera las ganancias de Wall Street en vísperas de Navidad",
+   "source": "Prensa Digital",
+   "link": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxObXY0NDRPZmRablpGSzV1cUl6aTFsTFlob3NwY01sZHpnY1ZvQi14VGRnTlpRQ1VORmZxcmdqNWhiUGNIUWNGRG1hUk51LTBSYmtoNnBOaXdNa3IzemxYdzFNREdENVZkUHlRemYxRE12SVA0dkNBaTg1dkgwZU5pRVpQb3U0Zjk2?oc=5",
+   "time": "2026-12-26T20:51:58Z",
+   "asset": "nasdaq"
+  },
+  {
+   "title": "Predicción Bitcoin Arthur Hayes: rally a 90.000 $ en 2027 antes del crash tipo 2008",
+   "source": "Merca2.es",
+   "link": "https://news.google.com/rss/articles/CBMihgFBVV95cUxPZ0VqWXFYal84dG92SmY3czdMMkpDVjE0OFp3VlBTcjdTbGZnQ2taSWtrdTlaRWxUaEZKMUQ1NHdnRFVZbmo4dWxZR3dmZ2N5bjl0Uzd4X0VZb0gwY1VvYXV4N0ttdG05YjZVN194U1daWDdzYzJTQU5QZmV0LXFWYTZuYzBUQQ?oc=5",
+   "time": "2026-12-26T19:58:15Z",
+   "asset": "btc"
+  },
+  {
+   "title": "ChatGPT arma un portafolio cripto de 1,000 dólares para 2027",
+   "source": "BitFinanzas",
+   "link": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE1LUTBYMWxYQnJ1VVctMmQyVHJvQkJEbDZJMzRweHVuMWU4aDBDS3dKT05veFl1UGw4aDNIOTRfd0lkdGNNY3ZEWlRoM1c5VHhfbVA1RWhHbTk4d1Fhcm1EZlNWTmk1UQ?oc=5",
+   "time": "2026-12-26T19:56:09Z",
+   "asset": "btc"
+  },
+  {
+   "title": "Bitcoin cotiza con un comportamiento mixto ante el aumento de las especulaciones sobre subidas de tasas en EE. UU., que afectan al apetito por el riesgo",
+   "source": "Traders Union",
+   "link": "https://news.google.com/rss/articles/CBMinAFBVV95cUxPS3ZpOEJlUV9TMkFtUE1HUXZ1S3NwVURpM2Q0bW9OTFc5M0dIMW91aGdkaTBHUWhGQk9oSjZUTE16SERReU9pV3N4Nm5oR2tuaTFlR1RaQWhia3JpQWRnSWdDN0tYMjdIaU9wNHQ3VGtuMzZpREVaU3NTeVhvdHBUVHBlaFAxY1E0alZuUTF5RS1yMnpicERwa3VvSVU?oc=5",
+   "time": "2026-12-26T19:21:36Z",
+   "asset": "btc"
+  },
+  {
+   "title": "Arthur Hayes predice un rally de Bitcoin antes de una caída al estilo de 2008",
+   "source": "BeInCrypto",
+   "link": "https://news.google.com/rss/articles/CBMigAFBVV95cUxOUF9LQnNwQlBDZUZnN1NqT0paUGppMFRIV0VBb0NTVWtiREF5TXJJZXJxQlpGUGs2Zi0xcUFRYy1FMWhPV0IzR1lPNS1fUGtEckgtaHVMMVZYNEVSLXhsWUwtakVsX1R2U2JkbWVKc2FMSkhWeEY1YXNhblJMZmV4Rg?oc=5",
+   "time": "2026-12-26T19:02:09Z",
+   "asset": "btc"
+  },
+  {
+   "title": "Liberan 104 millones en Bitcoin de 761 piezas Casascius en 2026",
+   "source": "Cryptonews.net",
+   "link": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE5ZNVNyc1ptWEF1bnM2aU9LNTd2NWRiTjlub2VXbGpoWnR0Um04dVc5VTF1WEFWYTRXRkNmQlM1NHlLZEZ1OU9Db2EwSHB3OHc1M1d1MG13NU81Vlhz?oc=5",
+   "time": "2026-12-26T18:42:51Z",
+   "asset": "btc"
+  },
+  {
+   "title": "La fama del «rally de Navidad» de Bitcoin es en gran medida un mito, según un análisis de 11 años de datos",
+   "source": "Cryptonews.net",
+   "link": "https://news.google.com/rss/articles/CBMiXEFVX3lxTFBZbHNyQURGcTZBT3BuRkE1MEtieFZuR0RDQ3ZYOGstQWtOX0NuZS02YzA5bEZ4MlZMMnRmcUJwZWgwYmdqQ0dRX21rTHhlZHdzeHA5X2toZjROR3pm?oc=5",
+   "time": "2026-12-26T18:42:51Z",
+   "asset": "btc"
+  },
   {
    "title": "McGlone: bitcoin caerá a menos de 10 veces el precio del oro en 2027",
    "source": "Bitcoin News",
    "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxOckZnNG85TERyR1ZjeTFCdVRwVEEzWmU4M1Z5SXhhaENlWHhLdDFDOUJmbGhhTXpESVdhRy1kajJyR2RjUThZb2dUbndPNmc2N1pUNVltUk0wZW1EamsxRVduQWg5OUNPSVFjS0NkM3N2aTMwNkQzMExTNkl3cktERnpYY0xiWllnaHo3dUdtblhNRU9HUldHMEVVZ3VpZlVPekpMVzFzaTh1QmVhUE1KcDJEeTA?oc=5",
-   "time": "2026-12-26T18:12:18Z",
+   "time": "2026-12-26T18:15:57Z",
    "asset": "gold"
-  },
-  {
-   "title": "Liberan 104 millones en Bitcoin de 761 piezas Casascius en 2026",
-   "source": "Bitcoin News",
-   "link": "https://news.google.com/rss/articles/CBMiowFBVV95cUxQWWx0RXRvWEZCWEd1VGhtQ0x1OE9icEZKRUZINzVpWGVmaC1oU0o3Z0UyQ2x2THpoekxpU2M4MWluaEViWDFjc3ozNXlHSkJnbnpMY2hERTk4Q2NEOUtpZnN3RE5FMjBQMFltcnBraGtYb1RRX084elVxLWdGd29ibnptb0NJSkR2UEw4TkVwSEpzLXgtVUFWbGRGZmFMUTFBalln?oc=5",
-   "time": "2026-12-26T17:25:25Z",
-   "asset": "btc"
-  },
-  {
-   "title": "LEO queda 7,4 puntos detrás de BTC en la semana y lo supera en 30 días",
-   "source": "DiarioBitcoin",
-   "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxPSlNzR0o4Z3VnYnEyLUVLLThZaW5vcGkzRldOQk1GbndNaXNsYU00VkJYb2VlWElXQ3B6V1k0QUFfNk9Zb1NBLXhqbENYMnFQUXRuSmw1WVpjMXVuNFdVWTYxWVU4cmJnMll3REhCTzBCZGg1S0xnWGd4NGRNaW52LWxnY0o1TVBHeFYzaUNXWTJkc1QyeVVRM1dDLXFOaFZEaWdNYzRpeWh6R0VSaUE?oc=5",
-   "time": "2026-12-26T17:06:00Z",
-   "asset": "btc"
-  },
-  {
-   "title": "Bitcoin suma 4,4% en siete días, pero el interés abierto también crece",
-   "source": "DiarioBitcoin",
-   "link": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxQYzkwd2Jlc1lySDZDQmNhOVFlVXpiVE51c1VpQ2Y1S1pPaVI1NmV3el9tODhSTHA1eUFVQmw3U2RyTjVZbnIxOW9oMUhUVXplLWNMWm1ZbHNNLVBscTVub21xcmdDRDJsNDJsZWlKY3lvaHlJR0R1YjdlZWd1MC1PM0x4N2J2N1BsNTZzLUlUcTJUYVVzU1pZYV9ISVBKTFNnS0gyN1BFcGtUNXM?oc=5",
-   "time": "2026-12-26T17:05:17Z",
-   "asset": "btc"
-  },
-  {
-   "title": "Tether lleva USDT a la red principal de Bitcoin con un nuevo protocolo",
-   "source": "CriptoNoticias",
-   "link": "https://news.google.com/rss/articles/CBMinwFBVV95cUxPZU9QUFk2ZENzRElnTDBDVEZWTTVmclZzZmRuWWlPangzXzVVU1RKb1JIVWZ1VkJmN2J0d2xVVjlIbFRSTnREeW5reW14M3dvbFRmcEpoOWNXT2xJeGx5UWhmYm1yblMyeVJmOE9DQWJBX2ZYQ203UGZDZkQ4RFIxT0pCMnJ1bEdEdlBQVktWbW9pQU9OdXo5QmZtbWdYY2c?oc=5",
-   "time": "2026-12-26T15:56:50Z",
-   "asset": "btc"
   },
   {
    "title": "¿Está Wall Street demasiado optimista para 2027?",
@@ -52,17 +73,10 @@
    "asset": "nasdaq"
   },
   {
-   "title": "ETFs de Bitcoin captan 281,7M y salidas de diciembre rozan 1.700M",
-   "source": "FinanceFeeds",
-   "link": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQWUcxU1JWQ2RrY1M1RzlQMHQtal9ZOFBxZEFSVjF5ZjZNYktpZmNwcXVfcWNlMFJELVZmX3RJQlhkNEdVMkNBNkN5QU94LThEYVJZM0FOczJOdnVXdFBhSTFtWW92cVpwUVFhTU1SLUtfeDM0QmFveFlnT0NUSEYtRjlhR1dVZDNYaVQ0OXIzUngwbFQ5?oc=5",
-   "time": "2026-12-26T15:26:26Z",
-   "asset": "btc"
-  },
-  {
    "title": "WALL STREET CIERRA AL ALZA EN NOCHEBUENA Y ACUMULA GANANCIAS SEMANALES",
    "source": "El Heraldo de San Luis Potosí.",
    "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxQaEdBNll4QTd5WnNVMDJ2Yjl3LUljTUJ5RVdIMkVjNTVPbnJmM185S1RrZWlYa2l4WG95UXB3WWUzTUd6T2s3US1vLUpRR1N6WktoeVZJaExpX2djbDVtUmlSSkpOUjd4d2R5V0Z3OVJvQnF1eElCUmpYcFQ3SW1GTVhXblJIUnlqSEYzMkNLTFhQcXdoVFVuMzQxR1BUZEEzbWFPMjZfTVJraXk1c0U3eE83aW4?oc=5",
-   "time": "2026-12-26T15:22:30Z",
+   "time": "2026-12-26T15:23:28Z",
    "asset": "nasdaq"
   },
   {
@@ -82,22 +96,8 @@
   {
    "title": "Un medio especializado de Wall Street eligió 12 acciones que podrían dar buenos resultados en 2027",
    "source": "Infobae",
-   "link": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxQbHJyY2V3eTZubmJXRndkSjhCTk9nTl9fYV9rM184MlpLMmtxdDFCYmxkZXc5OFdwdElST0ZUWWJFX1VFMWZuTUlSdkU5ZXc4NWNiT2FsVmxyRGQ2OHhCSjNTeHBkVUl0OEJfVnY3NjBKUTdwWmdCMXc4SzEwYzcwZ3c4OXhsTzFJdXZ1VGFmWm1nTV85a056TWxxRlpfSFJkdzRBNF9TMjBCRHJBU3BKYTRzVFQ4SE9BbjVsNFFGRHJqblpDeHl2MXJrWlU3WkJhNHh3a1k3ZnpPRlk?oc=5",
+   "link": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxQbHJyY2V3eTZubmJXRndkSjhCTk9nTl9fYV9rM184MlpLMmtxdDFCYmxkZXc5OFdwdElST0ZUWWJFX1VFMWZuTUlSdkU5ZXc4NWNiT2FsVmxyRGQ2OHhCSjNTeHBkVUl0OEJfVnY3NjBKUTdwWmdCMXc4SzEwYzcwZ3c4OXhsTzFJdXZ1VGFmWm1nTV85a056TWxxRlpfSFJkdzRBNF9TMjBCRHJBU3BKYTRzVFQ4SE9BbjVsNFFGRHJqblpDeHl2MXJrWlU3WkJhNHh3a1k3ZnpPRlnSAfYBQVVfeXFMTVVzQkpkbDNiY2dSeFVLQTdaamYxczNFS01XM2FybXRRZURkSlJrV19Dal8wVlJJcWlrNkhiLXZic3oyWHExV3Z3T0FkYzZTeUlXdngyeG51S3E3TEV1U09GT2dXM0VKN0RnNDNFTUE3RXU0T21sSWQ4UVBMdmtsSTNKMHRIQ1o3VlNWUFRQQTM1cXJJa3ROMi1YdWdXSWZfMVc5X1lGdnNkRzVHRFlqSlYzSjZmbFBscU1IUkZKWmNfcHcwUm94NWFVV1JnUzJNa3psbkxpRzVKTEJDaHV0ZmYwZ1RfTHBMajJXWDNUSmQ4ODBvLXVR?oc=5",
    "time": "2026-12-26T15:01:00Z",
-   "asset": "nasdaq"
-  },
-  {
-   "title": "Bitcoin y herencia: cómo evitar que las criptomonedas se pierdan cuando muere el propietario - Economía",
-   "source": "ABC Color",
-   "link": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxNQUp4MXVOMFRMc1VLWUQzV3c4dDJPU2xPYmx3aVA2UUc1cjFKQWNlWU96RUVrUHplZnNIOC1ldkdQZFJvVzRNTkZ0Y1ZzRVdBR21CWTFudEJWUGFEY0xlczdXVGVHcTI2eFdSZGUtQUNubkc2QThqS09XTlhSNVdybHpzQlR1RFdpYUdYWXNsdl9ZODlsY3VRUGZwbjR0QkFRN2wwNzRaazZDYkdmX3BvekY3Z0FWSEtZNlkyRkk4SkFGRWh6cFBrQ0R5T3RhNWxU?oc=5",
-   "time": "2026-12-26T14:56:00Z",
-   "asset": "btc"
-  },
-  {
-   "title": "El imparable ascenso de Anthropic en Wall Street: sus acciones se disparan un 92% en un mes",
-   "source": "Forbes España",
-   "link": "https://news.google.com/rss/articles/CBMixgFBVV95cUxOU0ZxZF9Rb1YwNnJ6ZTZoNmkzdW1kZnhnN1FTSjhJXzlQa21aeG1HLU92Q3lmdHdFUV9uLWItRHJnOTRuOG1mWjdmLVV1RkZvcjR6X1VXMjJSdVEtZ3Fqdks4bDEycTBCZXA2aThEV01MSndKQkhkZXdGLTVJZjdyOWpQWVFpQkR4VlBUSFpUN05GUEM0djc5VzhNMS01elNpenBtYVpPQmkzWmRIc0dhNXNRNzJOWXQ1ZzAyeUVfZzRxUHBpdHc?oc=5",
-   "time": "2026-12-26T14:49:37Z",
    "asset": "nasdaq"
   },
   {
@@ -109,9 +109,9 @@
   },
   {
    "title": "Prevén repunte precio del oro en 2027",
-   "source": "Reforma",
-   "link": "https://news.google.com/rss/articles/CBMie0FVX3lxTFBaQlRCWWpnWVl4b0VTcGpidGFjeTVNVzZzSWUtMkI4N2N1YVA3TlRNUzlzV2xTaWlzQXJjY21leS1vSEZoWmd0eWxpNm00T1ZrWUlidXVTcGF4dGlITkxlTTNaekFrZmw2ZzFTOEt6bzU3NjR2OFlVdFdsSQ?oc=5",
-   "time": "2026-12-26T11:10:50Z",
+   "source": "MURAL | Periodismo independiente",
+   "link": "https://news.google.com/rss/articles/CBMifEFVX3lxTE9JNlFsVEtOMEZXRmd1Q0RJelFMdURmeWtPbVhZSGZqcmtmOE52ekxVTWw5MXdhZ2RWbzIxbUxQVndKSnplRHhMdzFheDJfRlFYV0pKTmg4eWt4aGpyX0tIdHRUMk1QU2ZkZHhTQ3FsQnJyY3FRZ0IyMTJLcVU?oc=5",
+   "time": "2026-12-26T11:14:03Z",
    "asset": "gold"
   },
   {
@@ -122,10 +122,10 @@
    "asset": "gold"
   },
   {
-   "title": "El precio de 100 gramos de oro cae casi 11 millones de soms en un mes en Uzbekistán",
-   "source": "Zamin.uz",
-   "link": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxQMDBPcDZPLXhDN0o4aG5ORWl2YWM0WEhnYm1lY0piM0k0UUZaZkNFaWtqb29DaGRqT19zVEluYUY5TjZTZGRnVHpMQkZ6MmhYOU1SbUdBSGpsWEtZM094dkV0OGJzbkFnV3YtMW5yMGhoOEJtVTd0cTUycVhXX0t2ZUFLNmJlNmNjUWlyeTcwSERFZHBoWnlKNVR5UVVlNWpBa3QzY0Qwa0IxUlBRZkcya3RIaG0yOVVXdWdPUGdpWUZsQQ?oc=5",
-   "time": "2026-12-26T05:56:00Z",
+   "title": "Precio del oro en 2026 y predicciones clave para 2027",
+   "source": "Panorama Ecuador",
+   "link": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxOZWVqR2o1dXp5U3JJR3dTOEVQVlU5WERENFlSRDdVTlAweEJLTnNUYXdUY3F6MmJDUlBvWVUxcWNmQVJ4TnJmUUxTd25xbVdlclVYYzBqd2QyNVFFVFAwbXpDY3ZTei1DTGdGWEZHV3FMOGZ0TmN2R1FMZ2s0cnhSTkQxLVF0Tlc4QjZYWW9ULUM5WXdta2tGeldJUjRpRVZYTUljWlJHY1I?oc=5",
+   "time": "2026-12-26T03:44:42Z",
    "asset": "gold"
   }
  ]
