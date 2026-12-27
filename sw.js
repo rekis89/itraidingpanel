@@ -1,7 +1,7 @@
 // Service worker: permite instalar la web como app y abrirla sin conexión con lo último que se vio.
 // Siempre intenta primero internet (así ves siempre la última versión publicada) y solo si no hay
 // conexión usa la copia guardada. Los precios, APIs y librerías de otras webs no se guardan.
-const CACHE = 'mi-panel-v4';
+const CACHE = 'mi-panel-v5';
 const CORE = ['./', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon.svg'];
 
 self.addEventListener('install', (e) => {
