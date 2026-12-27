@@ -61,6 +61,9 @@
   button, select { background: var(--hueco); border: 1px solid transparent; border-radius: 99px; padding: 8px 16px; font-weight: 600; }
   input { background: var(--card); border: 1.5px solid var(--borde); border-radius: 14px; padding: 8px 14px; min-height: 42px; }
   input:not([type=checkbox], [type=radio]):focus { outline: 3px solid color-mix(in srgb, var(--marca) 35%, transparent); outline-offset: 0; border-color: var(--marca); }
+  input.aqui { animation: aqui .8s ease-in-out 3; }
+  @keyframes aqui { 50% { border-color: var(--marca); box-shadow: 0 0 0 4px color-mix(in srgb, var(--marca) 35%, transparent); } }
+  .modal-box:focus { outline: none; }
   input[type=checkbox], input[type=radio] { min-height: 0; }
   ::placeholder { color: var(--muted); opacity: 1; }
   button { cursor: pointer; transition: transform .12s, filter .15s, background-color .2s; }
@@ -3819,8 +3822,14 @@ function openSettings(focusId) {
   paintBridge();
   clearInterval(bridgeTimer); bridgeTimer = setInterval(() => paintBridge(), 30000);   // se actualiza solo con Ajustes abierto
   if (typeof tgaLoad === 'function') tgaLoad();
-  $(focusId || 'apiKey').focus({ preventScroll: true });
-  if (focusId) setTimeout(() => $(focusId).scrollIntoView({ block: 'center', behavior: 'smooth' }), 350);
+  // Nunca se entra solo en un campo: en el móvil saldría el teclado. Si se viene a rellenar uno, se baja hasta él y se resalta
+  const box = document.querySelector('#settingsModal .modal-box');
+  box.tabIndex = -1; box.focus({ preventScroll: true });
+  if (focusId) setTimeout(() => {
+    const el = $(focusId);
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    el.classList.add('aqui'); setTimeout(() => el.classList.remove('aqui'), 2400);
+  }, 350);
 }
 function closeSettings() {
   if (!$('settingsModal').classList.contains('show')) return;
@@ -4079,7 +4088,7 @@ async function opInit() {   // solo se ve en los navegadores donde has puesto tu
 }
 document.querySelectorAll('[data-op-as]').forEach(b => b.addEventListener('click', () => { opAs = b.dataset.opAs; store.set('op_as', opAs); opPaint(); }));
 document.querySelectorAll('[data-op-lot]').forEach(b => b.addEventListener('click', () => {
-  opFijo = b.dataset.opLot === 'fijo'; store.set('op_fijo', opFijo ? '1' : '0'); opPaint(); if (opFijo) $('opLot').focus();
+  opFijo = b.dataset.opLot === 'fijo'; store.set('op_fijo', opFijo ? '1' : '0'); opPaint();
 }));
 $('opLot').addEventListener('input', opPaint);
 // Plegar / desplegar: al entrar en la web está siempre plegada (no se recuerda abierta)
