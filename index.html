@@ -319,7 +319,7 @@
   .st-tile span { display: block; font-size: 11px; color: var(--muted); }
   .st-tile b { display: block; font-size: 21px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; margin-top: 2px; }
   .st-tile small { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  :is(#statMeta, #posMeta) b { font-weight: 700; } :is(#statMeta, #posMeta) b.up { color: var(--up); } :is(#statMeta, #posMeta) b.down { color: var(--down); }
+  :is(#statMeta, #posMeta) b { font-weight: 700; }
   .st-tile b.up, .st-cell.up { color: var(--up); } .st-tile b.down, .st-cell.down { color: var(--down); }
   .st-curve { position: relative; height: 130px; margin: 4px 0 2px; }
   .st-curve svg { width: 100%; height: 100%; display: block; overflow: visible; }
@@ -677,7 +677,7 @@
   .pill.sell { background: var(--f-down); color: var(--s-down); }
   .pill.neutral { background: var(--f-neutral); color: var(--s-neutral); }
   ul.checks { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
-  ul.checks li { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: baseline; }
+  ul.checks li { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: baseline; }
   ul.checks b { font-weight: 600; }
   .info-tag { font-size: 11px; }
   /* Zonas clave de soporte y resistencia (se calculan al pulsar Analizar) */
@@ -894,6 +894,32 @@
   .big-chart { height: min(70vh, 640px); }
   .ema-toggles { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--muted); margin: 10px 0 0; }
   .ema-toggles label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  /* --- Resultados: lo ganado o que sube, en etiqueta verde con ▲; lo perdido o que baja, en roja con ▼; si es cero, sin color --- */
+  :is(.change, .pos-pl, .pos-sum b, .ftmo-row b, .pv-grid b, .st-tile b, .bt2-num b, .lv-edge, .res-meta b):is(.up, .good, .pos, .down, .bad, .neg, .warn) {
+    display: inline-block; width: fit-content; padding: 2px 10px; border-radius: 99px; font-weight: 700; letter-spacing: 0; white-space: nowrap; }
+  :is(.change, .pos-pl, .pos-sum b, .ftmo-row b, .pv-grid b, .st-tile b, .bt2-num b, .lv-edge, .res-meta b):is(.up, .good, .pos) { background: var(--f-up); color: var(--s-up); }
+  :is(.change, .pos-pl, .pos-sum b, .ftmo-row b, .pv-grid b, .st-tile b, .bt2-num b, .lv-edge, .res-meta b):is(.down, .bad, .neg) { background: var(--f-down); color: var(--s-down); }
+  .ftmo-row b.warn { background: var(--f-neutral); color: var(--s-neutral); }
+  :is(.change, .pos-pl, .pos-sum b, .ftmo-row b, .pv-grid b, .st-tile b, .st-cell, .st-plot b, .bt2-num b, .bt2-money b, .lv-edge, .res-meta b):is(.up, .good, .pos)::before { content: '▲ '; content: '▲ ' / ''; font-size: .72em; }
+  :is(.change, .pos-pl, .pos-sum b, .pv-grid b, .st-tile b, .st-cell, .st-plot b, .bt2-num b, .bt2-money b, .lv-edge, .res-meta b):is(.down, .bad, .neg)::before,
+  .ftmo-row b.down::before { content: '▼ '; content: '▼ ' / ''; font-size: .72em; }
+  .st-tile b:is(.up, .down) { display: block; font-size: 17px; margin: 4px 0 3px; } .bt2-num b:is(.good, .bad) { display: block; font-size: 20px; margin-bottom: 4px; }
+  .pos-pl { align-self: start; } .pos-sum { align-items: center; } .ftmo-row .muted { font-size: inherit; }
+  @media (max-width: 360px) { .st-table { font-size: 11px; grid-template-columns: minmax(0, 1.2fr) minmax(0, .5fr) minmax(0, .8fr) minmax(0, .95fr) minmax(0, 1.35fr); } .st-table > div { padding: 7px 2px; } .st-table > .st-th { font-size: 10px; } }
+  @media (max-width: 640px) { .st-cell[title]::before { display: none; } }   /* R medio: en el móvil no cabe la flecha; ya lleva su signo */
+  .res-meta { line-height: 1.85; } .res-meta b:is(.up, .down) { padding: 0 8px; line-height: 1.55; }
+  /* Iconos y etiquetas de estado, también con el color entero */
+  .pv.buy .pv-ico, .lv-state.s1 i, .bt2-verdict.good, ul.checks li > .up:first-child { background: var(--f-up); color: var(--s-up); }
+  .pv.sell .pv-ico, .lv-state.s2 i, .bt2-verdict.bad, ul.checks li > .down:first-child { background: var(--f-down); color: var(--s-down); }
+  .bt2-verdict.flat { background: var(--f-neutral); color: var(--s-neutral); }
+  .bt2-verdict:is(.good, .bad, .flat) { border-color: transparent; font-weight: 700; }
+  ul.checks li > span:first-child { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 8px; font-size: 12px; line-height: 1; align-self: start; }
+  .toast.up { border-color: var(--f-up); } .toast.down { border-color: var(--f-down); }
+  .bridge-row .dot { width: 18px; height: 18px; display: grid; place-items: center; align-self: start; transform: none; background: var(--f-up); color: var(--s-up); font-size: 11px; font-weight: 800; line-height: 1; }
+  .bridge-row .dot::before { content: '✓'; content: '✓' / ''; }
+  .bridge-row.warn .dot { background: var(--f-neutral); color: var(--s-neutral); border-radius: 6px; clip-path: none; } .bridge-row.warn .dot::before { content: '!'; content: '!' / ''; }
+  .bridge-row.bad .dot { background: var(--f-down); color: var(--s-down); border-radius: 6px; } .bridge-row.bad .dot::before { content: '✕'; content: '✕' / ''; }
+  .bridge-row.wait .dot::before { content: none; }
 </style>
 <script>try { if (localStorage.getItem('menu_min') === '1') document.documentElement.classList.add('menu-min'); } catch (e) { }</script>
 </head>
@@ -1024,7 +1050,7 @@
   <section class="panel min" id="posCard" aria-labelledby="posTitle" hidden>
     <div class="panel-head">
       <h2 id="posTitle"><span class="ficha lila" aria-hidden="true">💼</span>Mis posiciones · FTMO</h2>
-      <span class="muted" id="posMeta"></span>
+      <span class="res-meta muted" id="posMeta"></span>
       <button class="qs-toggle" id="posToggle" aria-expanded="false" aria-controls="posBody" title="Ver tus posiciones">
         <span class="qs-toggle-txt">Ver</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -1059,7 +1085,7 @@
   <section class="panel min" id="statCard" aria-labelledby="statTitle" hidden>
     <div class="panel-head">
       <h2 id="statTitle"><span class="ficha verde" aria-hidden="true">📊</span>Estadísticas de tus operaciones</h2>
-      <span class="muted" id="statMeta"></span>
+      <span class="res-meta muted" id="statMeta"></span>
       <button class="qs-toggle" id="statToggle" aria-expanded="false" aria-controls="statBody" title="Ver las estadísticas">
         <span class="qs-toggle-txt">Ver</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -2304,7 +2330,7 @@ function btCard(kind, st, now) {
       <div class="bt2-num"><b class="${cls}">${btR(st.avgR)}</b><span>de media por operación</span></div>
       ${btCurve(st.seq, total >= 0 ? 'up' : 'down')}
     </div>
-    <div class="bt2-money">Arriesgando ${BT_RISK} € en cada una: <b class="${total >= 0 ? 'good' : 'bad'}">${btEur(total * BT_RISK)}</b> en ${st.n} operaciones</div>
+    <div class="bt2-money">Arriesgando ${BT_RISK} € en cada una: <b class="${total > 0 ? 'good' : total < 0 ? 'bad' : ''}">${btEur(total * BT_RISK)}</b> en ${st.n} operaciones</div>
     <div class="bt2-bar ${st.win >= BT_MIN_WIN ? 'ok' : 'low'}" role="img" aria-label="Acertó ${pct} %; con 1:2 hace falta más del ${Math.round(BT_MIN_WIN * 100)} %">
       <i style="width:${pct}%"></i><em style="left:${(BT_MIN_WIN * 100).toFixed(1)}%"></em></div>
     <div class="bt2-barlbl"><span>Acertó <b>${wins} de ${st.n}</b> (${pct} %)</span><span>hace falta más del ${Math.round(BT_MIN_WIN * 100)} %</span></div>
@@ -2473,7 +2499,7 @@ async function loadQuoteNow(a) {
     renderSpark(a);
     const chg = $('chg-' + a.id);
     chg.textContent = `${q.changePct >= 0 ? '+' : ''}${fmt(q.changePct)}% ${q.period}`;
-    chg.className = 'change ' + (q.changePct >= 0 ? 'up' : 'down');
+    chg.className = 'change ' + (q.changePct >= 0.005 ? 'up' : q.changePct <= -0.005 ? 'down' : '');
     $('open-' + a.id).textContent = fmt(q.open);
     $('high-' + a.id).textContent = fmt(q.high);
     $('low-' + a.id).textContent = fmt(q.low);
@@ -2836,7 +2862,7 @@ function pvHtml(a, st, now) {
     <div class="pv-meter" role="img" aria-label="Fuerza ${fmt(st.str)} ATR de un mínimo de ${fmt(PV.minStr)}"><span style="width:${w.toFixed(1)}%"></span><i style="left:${mark}%"></i></div>
     <div class="pv-mlab"><span>Fuerza ${fmt(st.str)} ATR</span><span>mínimo ${fmt(PV.minStr)}</span></div>`;
   if (strong) {
-    const res = st.R == null ? '<b>—</b>' : `<b class="${st.R >= 0 ? 'up' : 'down'}">${pvR(st.R)}</b>`;
+    const res = st.R == null ? '<b>—</b>' : `<b class="${st.R >= 0.005 ? 'up' : st.R <= -0.005 ? 'down' : ''}">${pvR(st.R)}</b>`;
     html += `<div class="pv-grid">
       <div><span>Entrada</span><b>${st.entry != null ? fmt(st.entry) : '—'}</b></div>
       <div><span>Stop</span><b>${fmt(st.stop)}</b></div>
