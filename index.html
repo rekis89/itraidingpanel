@@ -78,7 +78,21 @@
   .marca svg { width: 34px; height: 34px; flex: none; }
   .marca h1 { font-size: 18px; letter-spacing: -.03em; }
   .toolbar { display: flex; gap: 8px; align-items: center; flex: none; }
-  .top-tools select { height: 44px; padding: 0 12px; background: var(--card); box-shadow: var(--sombra); cursor: pointer; }
+  /* Marco temporal: botón y lista propios (el <select> del navegador no se puede alinear ni redondear) */
+  #interval { display: none; }
+  .tf-btn { display: flex; align-items: center; justify-content: center; gap: 7px; height: 44px; padding: 0 14px 0 16px; background: var(--card); box-shadow: var(--sombra); white-space: nowrap; }
+  .tf-btn svg { width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; flex: none; transition: transform .18s; }
+  #tfNow { min-width: 30px; text-align: center; }
+  .tf-btn[aria-expanded=true] svg { transform: rotate(180deg); }
+  .tf-btn[aria-expanded=true] { outline: 2px solid var(--marca); outline-offset: 0; }
+  .tf-list { position: fixed; z-index: 20; width: 204px; margin: 0; padding: 6px; list-style: none; background: var(--card); border-radius: 22px; box-shadow: var(--sombra-alta), 0 0 0 1px var(--line); }
+  .tf-list:focus { outline: none; }
+  .tf-list li { display: flex; align-items: center; height: 42px; padding: 0 12px; border-radius: 16px; font-size: 14px; color: var(--muted); cursor: pointer; }
+  .tf-list b { width: 44px; font-size: 15px; color: var(--text); }
+  .tf-list svg { width: 18px; height: 18px; margin-left: auto; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; visibility: hidden; }
+  .tf-list li.on { background: var(--hueco); }
+  .tf-list li[aria-selected=true] { background: var(--t-verde); color: var(--marca); } .tf-list li[aria-selected=true] b { color: var(--marca); }
+  .tf-list li[aria-selected=true] svg { visibility: visible; }
   .icon-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; }
   .icon-btn:not(.primary) { background: var(--card); box-shadow: var(--sombra); }
   .icon-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
@@ -161,12 +175,12 @@
     .upd-long { display: none; }
     .upd-short { display: inline; }
     .toolbar { gap: 6px; }
-    .top-tools select { height: 40px; padding: 0 6px; }
+    .tf-btn { height: 40px; padding: 0 8px 0 10px; gap: 2px; } .tf-btn svg { width: 14px; height: 14px; }
     .menu-btn, .icon-btn { width: 40px; height: 40px; padding: 0; justify-content: center; }
     .tf-label, .btn-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   }
   @media (max-width: 360px) { .marca h1 { font-size: 15px; } header { padding-left: 12px; padding-right: 12px; } }
-  @media (min-width: 641px) and (max-width: 999px) { .tf-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
+  @media (min-width: 641px) and (max-width: 999px) { .tf-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
   /* Ordenador: menú fijo a la izquierda con el nombre, las secciones, las herramientas y los ajustes */
   @media (min-width: 1000px) {
     body { padding-left: 240px; }
@@ -182,8 +196,8 @@
     nav a { display: flex; align-items: center; gap: 12px; padding: 11px 16px; border-radius: 16px; font-size: 16px; }
     nav a:hover { background: var(--hueco); } nav a[aria-current] { background: var(--t-verde); }
     .toolbar { flex-direction: column; align-items: stretch; margin-top: auto; padding-top: 20px; }
-    .tf-label { padding-left: 6px; }
-    .top-tools select, .icon-btn:not(.primary) { background: var(--hueco); box-shadow: none; }
+    .tf-btn { justify-content: flex-start; } .tf-label { margin-right: auto; font-weight: 500; }
+    .tf-btn, .icon-btn:not(.primary) { background: var(--hueco); box-shadow: none; }
     .icon-btn { justify-content: center; }
     .menu-btn { order: 9; width: auto; height: 46px; justify-content: flex-start; gap: 13px; padding: 0 16px; border-radius: 16px; background: none; box-shadow: none; color: var(--muted); }
     .menu-btn:hover { background: var(--hueco); }
@@ -875,8 +889,11 @@
     <a href="#grid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v13.5A1.500 1.500 0 0 0 5.500 20H20M8 15l3.500-4 3 2.500L20 7"/></svg>Activos</a>
   </nav>
   <div class="toolbar top-tools" role="group" aria-label="Herramientas">
-    <label class="muted tf-label" for="interval">Marco temporal</label>
-    <select id="interval">
+    <button type="button" id="tfBtn" class="tf-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="tfList">
+      <span class="muted tf-label">Marco temporal</span><b id="tfNow">15M</b>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <ul id="tfList" class="tf-list" role="listbox" aria-label="Marco temporal" tabindex="-1" hidden></ul>
+    <select id="interval" hidden>
       <option value="5m" title="5 minutos">5M</option>
       <option value="15m" title="15 minutos" selected>15M</option>
       <option value="1h" title="1 hora">1H</option>
@@ -2559,6 +2576,47 @@ function renderSpark(a) {
     <circle cx="${W}" cy="${y(pts[pts.length - 1])}" r="2.5" style="fill:${col}"/>`;
 }
 
+// ===================== MARCO TEMPORAL =====================
+// Lista propia. El valor sigue en el <select id="interval"> oculto, que es lo que lee el resto del código.
+function tfSet(v) {
+  const sel = $('interval'); sel.value = v;
+  const o = sel.selectedOptions[0];
+  $('tfNow').textContent = o.textContent;
+  $('tfBtn').setAttribute('aria-label', 'Marco temporal: ' + o.title);
+  [...$('tfList').children].forEach(li => li.setAttribute('aria-selected', li.dataset.v === v));
+}
+(function () {
+  const btn = $('tfBtn'), list = $('tfList');
+  list.innerHTML = [...$('interval').options].map(o => `<li role="option" id="tf-${o.value}" data-v="${o.value}"><b>${o.textContent}</b>${o.title}
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></li>`).join('');
+  const items = [...list.children];
+  let cur = 0;
+  const mark = (i) => { cur = (i + items.length) % items.length; items.forEach((li, k) => li.classList.toggle('on', k === cur)); list.setAttribute('aria-activedescendant', items[cur].id); };
+  const close = (focus) => { if (list.hidden) return; list.hidden = true; btn.setAttribute('aria-expanded', 'false'); if (focus) btn.focus({ preventScroll: true }); };
+  const open = () => {
+    list.hidden = false; btn.setAttribute('aria-expanded', 'true');
+    // Debajo del botón; si no cabe (menú del ordenador), encima
+    const b = btn.getBoundingClientRect(), h = list.offsetHeight, w = list.offsetWidth, below = b.bottom + 8;
+    list.style.top = Math.max(8, below + h <= innerHeight - 8 ? below : b.top - h - 8) + 'px';
+    list.style.left = Math.max(8, Math.min(b.left, document.documentElement.clientWidth - w - 16)) + 'px';
+    mark(items.findIndex(li => li.dataset.v === $('interval').value)); list.focus({ preventScroll: true });
+  };
+  const pick = (li) => { tfSet(li.dataset.v); close(true); };
+  btn.addEventListener('click', () => list.hidden ? open() : close(true));
+  btn.addEventListener('keydown', (e) => { if (['ArrowDown', 'ArrowUp'].includes(e.key) && list.hidden) { e.preventDefault(); open(); } });
+  list.addEventListener('click', (e) => { const li = e.target.closest('li'); if (li) pick(li); });
+  list.addEventListener('pointermove', (e) => { const li = e.target.closest('li'); if (li && items[cur] !== li) mark(items.indexOf(li)); });
+  list.addEventListener('keydown', (e) => {
+    const go = { ArrowDown: cur + 1, ArrowUp: cur - 1, Home: 0, End: items.length - 1 }[e.key];
+    if (go !== undefined) mark(go); else if (e.key === 'Enter' || e.key === ' ') pick(items[cur]);
+    else if (e.key === 'Escape') close(true); else { if (e.key === 'Tab') close(true); return; }
+    e.preventDefault(); e.stopPropagation();
+  });
+  document.addEventListener('pointerdown', (e) => { if (!list.contains(e.target) && !btn.contains(e.target)) close(); });
+  addEventListener('scroll', () => close(), { passive: true }); addEventListener('resize', () => close());
+  tfSet($('interval').value);
+})();
+
 // ===================== MENÚ DE SECCIONES =====================
 // Marca en el menú la sección que estás viendo y, al pulsar, baja hasta ella.
 (function () {
@@ -2593,7 +2651,7 @@ function renderMatrix() {
                            aria-label="${a.name}, ${INTERVALS[tf].label}"><span class="dot"></span></button>`).join('')).join('');
   document.querySelectorAll('.mx-cell').forEach(b => b.addEventListener('click', () => {
     const a = ASSETS.find(x => x.id === b.dataset.a);
-    $('interval').value = b.dataset.tf;
+    tfSet(b.dataset.tf);
     $('card-' + a.id).scrollIntoView({ behavior: 'smooth', block: 'start' });
     runAnalysis(a, document.querySelector(`[data-analyze="${a.id}"]`));
   }));
