@@ -17,31 +17,32 @@
 <meta name="apple-mobile-web-app-title" content="iTraidingPanel">
 <style>
   /* Mismo estilo que iHealthPanel: claro u oscuro según el dispositivo, tarjetas redondeadas y menú flotante.
-     --marca (verde azulado) es para botones, menú y enlaces; --up y --down, solo para subir/bajar y comprar/vender;
-     --accent (azul) señala información neutra ("ahora", USD, objetivo...). */
+     --marca (verde azulado) es para botones, menú, enlaces e información ("ahora", USD, objetivo...).
+     Apta para daltonismo: --up (azul) es sube/compra/positivo y --down (naranja), baja/venta/negativo;
+     --neutral es gris y --aviso, amarillo con ⚠. Nunca verde contra rojo, y el color siempre con signo, ▲▼ o palabra. */
   :root {
     --bg: #f2f6f3; --card: #fff; --hueco: #edf2ef; --alza: #fff; --line: #e3eae6; --borde: #7c8f86; --text: #11241d; --muted: #56665f;
-    --marca: #00755a; --sobre: #fff; --accent: #1266b8; --up: #0c6630; --down: #a82817; --neutral: #8a4b00; --sol: #ffcf3f;
+    --marca: #00755a; --sobre: #fff; --accent: var(--marca); --up: #0b5cad; --down: #b34700; --t-up: #dcebfc; --t-down: #ffe6cc; --neutral: #4d5c55; --aviso: #6f5600; --sol: #ffcf3f;
     --c-ambar: #8f4d00; --t-ambar: #fff0d6; --c-verde: #1c7a43; --t-verde: #dff5e4; --c-rosa: #bf2e58; --t-rosa: #ffe5ec;
     --c-lila: #5b45cf; --t-lila: #eae6ff; --c-agua: #0b6b80; --t-agua: #dcf2f6; --t-azul: #e0eefc;
     --sombra: 0 1px 2px #11241d0a, 0 8px 24px #11241d0d; --sombra-alta: 0 10px 34px #0b1f1833;
     --heroe: radial-gradient(90% 120% at 105% -10%, #1c9459 0, #1c945900 60%), radial-gradient(70% 90% at -10% 115%, #0fa3a3 0, #0fa3a300 60%), #006650;
     --letra: ui-rounded, "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
     /* líneas de los gráficos (el código las lee de aquí) */
-    --ch-up: #1e9e50; --ch-down: #dc4a37; --ch-ut: #1f6fd6; --ch-st: #e8590c; --ch-ema20: #0891b2; --ch-ema50: #7c8f86; --ch-ema200: #11241d;
-    --ch-vwap: #7b5cf0; --ch-day: #b57600; --ch-week: #d6336c; --ch-off: #63756c; --ch-res: #c79200; --ch-sup: #3b63e0;
+    --ch-up: #1f6fd6; --ch-down: #d9660a; --ch-ut: #11241d; --ch-st: #00755a; --ch-ema20: #0891b2; --ch-ema50: #7c8f86; --ch-ema200: #8a6d00;
+    --ch-vwap: #5b3fd0; --ch-day: #7a6200; --ch-week: #a3248f; --ch-off: #63756c; --ch-res: #b34700; --ch-sup: #0b5cad;
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #0b1310; --card: #15201b; --hueco: #1f2d27; --alza: #3a4d45; --line: #26352e; --text: #edf6f1; --muted: #a0b3aa;
-      --marca: #58dcae; --sobre: #06231a; --accent: #7bbcff; --up: #63dc8b; --down: #ff9785; --neutral: #ffc370;
+      --marca: #58dcae; --sobre: #06231a; --accent: var(--marca); --up: #7cc0ff; --down: #ffa04d; --t-up: #16304b; --t-down: #43290f; --neutral: #b4c4bc; --aviso: #ffe27a;
       --c-ambar: #ffc370; --t-ambar: #35291a; --c-verde: #84e0a1; --t-verde: #1a3324; --c-rosa: #ff9fb8; --t-rosa: #391f28;
       --c-lila: #b9abff; --t-lila: #29244a; --c-agua: #86d8e8; --t-agua: #17323a; --t-azul: #172c42;
       --sombra: 0 0 #0000; --sombra-alta: 0 10px 34px #0009;
       --heroe: radial-gradient(90% 120% at 105% -10%, #1f8f55 0, #1f8f5500 60%), radial-gradient(70% 90% at -10% 115%, #0a7575 0, #0a757500 60%), #004d3d;
-      --ch-up: #45cf78; --ch-down: #ff7a66; --ch-ut: #63b3ff; --ch-st: #ff9a4d; --ch-ema20: #4fd6ee; --ch-ema50: #a0b3aa; --ch-ema200: #ffffff;
-      --ch-vwap: #b9abff; --ch-day: #ffcf3f; --ch-week: #ff9fb8; --ch-off: #8ba096; --ch-res: #facc15; --ch-sup: #7f9dff;
+      --ch-up: #3d95ea; --ch-down: #e07b1f; --ch-ut: #ffffff; --ch-st: #58dcae; --ch-ema20: #4fd6ee; --ch-ema50: #a0b3aa; --ch-ema200: #ffdf6b;
+      --ch-vwap: #c4b8ff; --ch-day: #ffe27a; --ch-week: #ff9fd8; --ch-off: #8ba096; --ch-res: #ffa04d; --ch-sup: #7cc0ff;
       color-scheme: dark;
     }
   }
@@ -94,7 +95,7 @@
   .tf-list b { width: 44px; font-size: 15px; color: var(--text); }
   .tf-list svg { width: 18px; height: 18px; margin-left: auto; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; visibility: hidden; }
   .tf-list li.on { background: var(--hueco); }
-  .tf-list li[aria-selected=true] { background: var(--t-verde); color: var(--marca); } .tf-list li[aria-selected=true] b { color: var(--marca); }
+  .tf-list li[aria-selected=true] { background: var(--marca); color: var(--sobre); } .tf-list li[aria-selected=true] b { color: inherit; }
   .tf-list li[aria-selected=true] svg { visibility: visible; }
   .icon-btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; }
   .icon-btn:not(.primary) { background: var(--card); box-shadow: var(--sombra); }
@@ -102,13 +103,13 @@
   .icon-btn[hidden] { display: none; }
   #refresh:disabled svg { animation: spin 1s linear infinite; }   /* gira mientras actualiza */
   #refresh:disabled { cursor: progress; opacity: 1; }
-  /* Animación de "Analizar todo": se hunde al pulsar, late mientras analiza y se pone verde al terminar */
+  /* Animación de "Analizar todo": se hunde al pulsar, late mientras analiza y enseña un ✓ al terminar */
   #analyzeAll { position: relative; }
   #analyzeAll:active { transform: scale(.9); }
   #analyzeAll .ico-done { display: none; }
   #analyzeAll:disabled { opacity: 1; cursor: progress; animation: aaGlow 1.1s ease-out infinite; }
   #analyzeAll:disabled .ico-pulse path { stroke-dasharray: 42; animation: aaDraw 1.2s ease-in-out infinite; }   /* la línea se dibuja y se borra */
-  #analyzeAll.done { background: var(--up); animation: aaPop .35s ease-out; }
+  #analyzeAll.done { background: var(--marca); animation: aaPop .35s ease-out; }
   #analyzeAll.done .ico-pulse { display: none; }
   #analyzeAll.done .ico-done { display: block; }
   #analyzeAll.done .ico-done path { stroke-dasharray: 22; animation: aaCheck .35s ease-out both; }
@@ -140,7 +141,7 @@
         box-shadow: var(--sombra-alta), 0 0 0 1px var(--line); }
   nav a { flex: 1; min-width: 0; display: grid; justify-items: center; gap: 2px; padding: 7px 0 6px; border-radius: 20px; font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none; }
   nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-  nav a[aria-current] { background: var(--t-verde); color: var(--marca); }
+  nav a[aria-current] { background: var(--marca); color: var(--sobre); }
   body:not(:has(#cuenta > :not([hidden]))) #navCuenta { display: none; }   /* sin cuentas que enseñar, no hay sección */
 
   /* Ajustes como panel lateral que entra desde la izquierda */
@@ -197,7 +198,7 @@
     #updated { font-size: 12px; display: flex; } .upd-long { display: none; } .upd-short { display: inline; }
     nav { position: static; flex: none; display: grid; gap: 4px; margin: 0; padding: 0; max-width: none; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
     nav a { display: flex; align-items: center; gap: 12px; padding: 11px 16px; border-radius: 16px; font-size: 16px; }
-    nav a:hover { background: var(--hueco); } nav a[aria-current] { background: var(--t-verde); }
+    nav a:hover { background: var(--hueco); } nav a[aria-current] { background: var(--marca); }
     .toolbar { flex-direction: column; align-items: stretch; margin-top: auto; padding-top: 20px; }
     .tf-btn { justify-content: flex-start; } .tf-label { margin-right: auto; font-weight: 500; }
     .tf-btn, .icon-btn:not(.primary) { background: var(--hueco); box-shadow: none; }
@@ -225,15 +226,15 @@
   .pos-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 9px 0; border-top: 1px solid var(--line); }
   .pos-main { font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .pos-side { font-size: 11px; font-weight: 700; letter-spacing: .3px; padding: 3px 9px; border-radius: 99px; }
-  .pos-side.buy { background: color-mix(in srgb, var(--up) 18%, transparent); color: var(--up); }
-  .pos-side.sell { background: color-mix(in srgb, var(--down) 18%, transparent); color: var(--down); }
+  .pos-side.buy { background: var(--t-up); color: var(--up); }
+  .pos-side.sell { background: var(--t-down); color: var(--down); }
   .pos-pl { font-weight: 700; font-size: 15px; text-align: right; font-variant-numeric: tabular-nums; }
   .pos-sub { grid-column: 1 / -1; font-size: 12px; font-variant-numeric: tabular-nums; }
   .pos-row.has-x { grid-template-columns: 1fr auto auto; }
   .pos-row.has-x .pos-sub { grid-column: 1 / 3; }
   .pos-x { grid-column: 3; grid-row: 1 / span 2; align-self: center; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%;
-           color: var(--down); background: color-mix(in srgb, var(--down) 12%, transparent); transition: background-color .2s; }
-  .pos-x:hover { background: color-mix(in srgb, var(--down) 28%, transparent); }
+           color: var(--down); background: var(--t-down); transition: background-color .2s; }
+  .pos-x:hover { background: var(--t-down); }
   .pos-x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
   .pos-empty { padding: 6px 0 2px; font-size: 13px; }
   /* Cada cuenta en su tarjeta, con la cabecera de su color, para distinguir Robots de Manual */
@@ -256,15 +257,16 @@
   .ftmo.min .ftmo-fold { display: inline; }
   .ftmo.min .ftmo-open { display: none; }
   .ftmo.min .qs-toggle svg { transform: rotate(180deg); }
-  .ftmo-fold b.warn { color: var(--neutral); } .ftmo-fold b.bad { color: var(--down); }
+  .ftmo-fold b.warn { color: var(--aviso); } .ftmo-fold b.bad { color: var(--down); }
   .ftmo-head b { color: var(--text); font-weight: 600; }
   .ftmo-row { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; align-items: baseline; font-variant-numeric: tabular-nums; }
   .ftmo-row > span:last-of-type { text-align: right; white-space: nowrap; }
   .ftmo-bar { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--muted) 24%, transparent); overflow: hidden; }
-  .ftmo-bar i { display: block; height: 100%; border-radius: 4px; background: var(--up); }
-  .ftmo-bar.warn i { background: var(--neutral); } .ftmo-bar.bad i { background: var(--down); } .ftmo-bar.goal i { background: var(--accent); }
-  .ftmo-row b.warn { color: var(--neutral); } .ftmo-row b.bad, .ftmo-row b.down { color: var(--down); } .ftmo-row b.up { color: var(--up); }
-  .pos-warn { color: var(--neutral); font-size: 12px; margin-bottom: 6px; }
+  .ftmo-bar i { display: block; height: 100%; border-radius: 4px; background: var(--marca); }
+  .ftmo-bar.warn i { background: repeating-linear-gradient(135deg, var(--aviso) 0 5px, color-mix(in srgb, var(--aviso) 45%, transparent) 5px 9px); } .ftmo-bar.bad i { background: var(--down); } .ftmo-bar.goal i { background: var(--accent); }
+  :is(.ftmo-row, .ftmo-fold) b.warn::before { content: '⚠ '; } :is(.ftmo-row, .ftmo-fold) b.bad::before { content: '⛔ '; }
+  .ftmo-row b.warn { color: var(--aviso); } .ftmo-row b.bad, .ftmo-row b.down { color: var(--down); } .ftmo-row b.up { color: var(--up); }
+  .pos-warn { color: var(--aviso); font-size: 12px; margin-bottom: 6px; }
   .pos-lock .settings { margin-top: 6px; }
   .pos-lock p { margin: 0; font-size: 13px; }
   /* Comprar o vender en la cuenta manual: prepara la orden y la confirmas en Telegram */
@@ -278,13 +280,13 @@
   .op-go { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .op-go a { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; min-height: 54px; padding: 12px 8px; text-align: center; border-radius: 20px; font-weight: 700; letter-spacing: .3px;
              text-decoration: none; color: var(--c);
-             background: color-mix(in srgb, var(--c) 15%, var(--card)); transition: background-color .2s; }
+             background: var(--ct); transition: background-color .2s; }
   .op-go a:hover { background: color-mix(in srgb, var(--c) 28%, transparent); }
-  .op-go a.buy { --c: var(--up); } .op-go a.sell { --c: var(--down); }
+  .op-go a.buy { --c: var(--up); --ct: var(--t-up); } .op-go a.sell { --c: var(--down); --ct: var(--t-down); }
   .op-go small { font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--text); line-height: 1.35; }
   .op-go small b { font-weight: 600; white-space: nowrap; }
   .op-go a:not([href]) { opacity: .4; cursor: not-allowed; }
-  .op-test { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; color: var(--c-ambar); background: var(--t-ambar); white-space: nowrap; }
+  .op-test { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; color: var(--c-lila); background: var(--t-lila); white-space: nowrap; }
   .op-box p { margin: 0; font-size: 12px; line-height: 1.5; }
   #opCard .panel-head { align-items: center; }
   #opCard.min .panel-head { margin-bottom: 0; cursor: pointer; }
@@ -313,14 +315,14 @@
   .st-table > div { padding: 7px 4px; border-top: 1px solid var(--line); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .st-table > .st-name { text-align: left; font-weight: 600; white-space: normal; overflow-wrap: break-word; line-height: 1.25; }
   .st-table > .st-th { border-top: 0; font-size: 11px; color: var(--muted); font-weight: 400; padding-top: 0; }
-  .st-name i { display: block; height: 3px; border-radius: 3px; margin-top: 5px; background: var(--up); max-width: 100%; }
-  .st-name i.down { background: var(--down); }
+  .st-name i { display: block; height: 3px; border-radius: 3px; margin-top: 5px; background: var(--ch-up); max-width: 100%; }
+  .st-name i.down { background: var(--ch-down); }
   .st-week { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 4px; }
   .st-day { text-align: center; font-size: 11px; color: var(--muted); }
   .st-plot { position: relative; height: 92px; }
   .st-plot::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--line); }
-  .st-bar { position: absolute; left: 50%; width: 60%; max-width: 34px; transform: translateX(-50%); background: var(--up); bottom: 50%; border-radius: 4px 4px 0 0; }
-  .st-bar.down { background: var(--down); top: 50%; bottom: auto; border-radius: 0 0 4px 4px; }
+  .st-bar { position: absolute; left: 50%; width: 60%; max-width: 34px; transform: translateX(-50%); background: var(--ch-up); bottom: 50%; border-radius: 4px 4px 0 0; }
+  .st-bar.down { background: var(--ch-down); top: 50%; bottom: auto; border-radius: 0 0 4px 4px; }
   .st-plot b { position: absolute; left: 0; right: 0; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .st-empty { padding: 14px 0; font-size: 13px; }
   .st-note { margin-top: 12px; font-size: 11px; }
@@ -335,8 +337,8 @@
   /* Primera vela NY (solo US100 y Nasdaq): cuenta atrás y decisión del día de tu robot PrimeraVelaNY */
   .pv { margin: 12px 0 2px; --pvbg: var(--hueco); padding: 14px 16px; border-radius: 20px; position: relative; overflow: hidden;
         background: var(--pvbg); transition: background .4s; }
-  .pv.buy  { --pvbg: color-mix(in srgb, var(--up) 13%, var(--card)); }
-  .pv.sell { --pvbg: color-mix(in srgb, var(--down) 13%, var(--card)); }
+  .pv.buy  { --pvbg: var(--t-up); }
+  .pv.sell { --pvbg: var(--t-down); }
   .pv-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
   .pv-head b { color: var(--text); font-weight: 600; font-size: 13px; letter-spacing: .2px; }
   .pv-tag { font-size: 11px; padding: 3px 10px; border-radius: 999px; background: var(--card); white-space: nowrap; }
@@ -352,13 +354,13 @@
              animation: pvPulse 1.6s ease-in-out infinite; }
   .pv-ico { width: 48px; height: 48px; border-radius: 16px; flex: none; display: grid; place-items: center; font-size: 20px; font-weight: 700;
             background: var(--card); color: var(--muted); }
-  .pv.buy .pv-ico  { background: color-mix(in srgb, var(--up) 20%, transparent);   color: var(--up); }
-  .pv.sell .pv-ico { background: color-mix(in srgb, var(--down) 20%, transparent); color: var(--down); }
+  .pv.buy .pv-ico  { background: var(--t-up);   color: var(--up); }
+  .pv.sell .pv-ico { background: var(--t-down); color: var(--down); }
   .pv-dec { font-size: 20px; font-weight: 700; letter-spacing: .6px; line-height: 1.15; }
   .pv.buy .pv-dec { color: var(--up); } .pv.sell .pv-dec { color: var(--down); }
   .pv-meter { position: relative; height: 8px; border-radius: 6px; background: color-mix(in srgb, var(--muted) 24%, transparent); margin: 14px 0 5px; }
   .pv-meter > span { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: var(--muted); transition: width .8s ease; }
-  .pv.buy .pv-meter > span { background: var(--up); } .pv.sell .pv-meter > span { background: var(--down); }
+  .pv.buy .pv-meter > span { background: var(--ch-up); } .pv.sell .pv-meter > span { background: var(--ch-down); }
   .pv-meter > i { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 2px; background: var(--text); opacity: .55; }
   .pv-mlab { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .pv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 8px 12px; margin-top: 12px; }
@@ -398,9 +400,12 @@
              font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--hueco); color: var(--muted);
              transition: background .3s, color .3s, opacity .3s, transform .12s; }
   .mx-cell .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-  .mx-cell.buy  { color: var(--up);   background: color-mix(in srgb, var(--up) 15%, var(--card)); }
-  .mx-cell.sell { color: var(--down); background: color-mix(in srgb, var(--down) 14%, var(--card)); }
-  .mx-cell.neutral { color: var(--c-ambar); background: var(--t-ambar); }
+  .mx-cell.buy  { color: var(--up);   background: var(--t-up); }
+  .mx-cell.sell { color: var(--down); background: var(--t-down); }
+  .mx-cell.neutral { color: var(--neutral); background: var(--hueco); }
+  .mx-cell:is(.buy, .sell, .neutral) .dot { width: 11px; height: 10px; border-radius: 0; }
+  .mx-cell.buy .dot { clip-path: polygon(50% 0, 100% 100%, 0 100%); } .mx-cell.sell .dot { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+  .mx-cell.neutral .dot { height: 3px; border-radius: 2px; }
   .mx-cell.loading .dot { animation: blink 1s infinite alternate; }
   .mx-cell.stale { opacity: .55; }
   @keyframes blink { to { opacity: .2; } }
@@ -441,7 +446,7 @@
   .events { margin: 26px 0; }
   .events-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
   .events-head h2 { margin: 0; font-size: 21px; display: flex; align-items: center; gap: 10px; }
-  .events-head .live { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--down); box-shadow: 0 0 0 0 rgb(239 68 68 / .6);
+  .events-head .live { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--marca); box-shadow: 0 0 0 0 color-mix(in srgb, var(--marca) 60%, transparent);
                        animation: pulse 2s infinite; }
   .events-nav { display: flex; gap: 6px; }
   .events-nav button { width: 44px; height: 44px; padding: 0 0 2px; border-radius: 50%; font-size: 22px; line-height: 1; background: var(--card); box-shadow: var(--sombra); }
@@ -452,18 +457,18 @@
         padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; transition: opacity .3s, box-shadow .3s; }
   a.ev { color: inherit; text-decoration: none; cursor: pointer; transition: opacity .3s, box-shadow .3s, transform .2s; }
   a.ev:hover { transform: translateY(-2px); }
-  .ev-link { font-size: 13px; font-weight: 600; color: var(--marca); }
-  a.ev:hover .ev-link { text-decoration: underline; }
+  .ev-link { font-size: 13px; font-weight: 600; color: var(--marca); text-decoration: underline; text-underline-offset: 3px; }
+  a.ev:hover .ev-link { text-decoration-thickness: 2px; }
   .ev.next { box-shadow: 0 0 0 2px var(--marca), var(--sombra); }
-  .ev.now  { box-shadow: 0 0 0 2px var(--down), var(--sombra); }
+  .ev.now  { box-shadow: 0 0 0 3px var(--text), var(--sombra); }
   .ev.past { opacity: .6; }
   .ev-top { display: flex; align-items: center; gap: 8px; font-size: 13px; }
   .ev-time { font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
   .ev-cur { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--hueco); color: var(--muted); }
-  .ev-cur.usd { color: var(--accent); background: var(--t-azul); }
+  .ev-cur.usd { color: var(--sobre); background: var(--marca); }
   .ev-status { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
   .ev.next .ev-status { color: var(--marca); font-weight: 600; }
-  .ev.now .ev-status { color: var(--down); font-weight: 700; }
+  .ev.now .ev-status { color: var(--text); font-weight: 700; }
   .ev-title { font-weight: 700; font-size: 16px; letter-spacing: -.01em; line-height: 1.3; }
   .ev-orig { font-size: 12px; color: var(--muted); }
   .ev-nums { display: flex; gap: 16px; font-size: 12px; color: var(--muted); margin-top: auto; padding-top: 4px; min-height: 1em; }
@@ -533,22 +538,22 @@
   .error { color: var(--down); font-size: 13px; }
   /* Tarjeta con datos de tu MT5: de dónde y de cuándo son los datos */
   .src-note { font-size: 12px; color: var(--muted); line-height: 1.45; display: flex; align-items: center; gap: 6px; }
-  .src-note::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--up); flex: none; }
+  .src-note::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--marca); flex: none; }
   .src-note.wait::before { background: var(--muted); }
-  .src-note.stale { color: var(--neutral); }
-  .src-note.stale::before { background: var(--neutral); }
+  .src-note.stale { color: var(--aviso); }
+  .src-note.stale::before { content: '⚠'; width: auto; height: auto; background: none; }
   /* Estado del puente MT5 (en Ajustes) */
   .bridge { margin-top: 20px; padding: 16px; border-radius: 20px; background: var(--hueco); }
   .bridge-head { display: flex; align-items: center; gap: 8px; font-size: 14px; }
   .bridge-head b { flex: 1; }
   .bridge-head button { font-size: 13px; padding: 7px 14px; background: var(--card); }
   .bridge-row { display: flex; gap: 8px; align-items: baseline; margin-top: 8px; font-size: 13px; line-height: 1.45; }
-  .bridge-row .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--up); flex: none; transform: translateY(-1px); }
-  .bridge-row.warn .dot { background: var(--neutral); }
-  .bridge-row.bad .dot { background: var(--down); }
+  .bridge-row .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--marca); flex: none; transform: translateY(-1px); }
+  .bridge-row.warn .dot { background: var(--aviso); border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  .bridge-row.bad .dot { background: var(--down); border-radius: 0; }
   .bridge-row.wait .dot { background: var(--muted); }
   .bridge-row .st { font-weight: 600; }
-  .bridge-row.warn .st { color: var(--neutral); }
+  .bridge-row.warn .st { color: var(--aviso); }
   .bridge-row.bad .st { color: var(--down); }
   .bridge .muted { font-size: 12px; margin: 8px 0 0; }
   .result { border-top: 1px solid var(--line); padding-top: 14px; display: none; }
@@ -572,7 +577,8 @@
   .vd-band { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px; border-radius: 18px;
              font-size: 17px; line-height: 1; font-weight: 800; letter-spacing: 1.5px; color: var(--vc);
              background: color-mix(in srgb, var(--vc) 15%, var(--card)); }
-  .verdict:not(.buy, .sell) .vd-band { background: var(--t-ambar); color: var(--c-ambar); }
+  .verdict.buy .vd-band { background: var(--t-up); } .verdict.sell .vd-band { background: var(--t-down); }
+  .verdict:not(.buy, .sell) .vd-band { background: var(--hueco); }
   .vd-band svg { width: 17px; height: 17px; flex: none; display: block; }
   .vd-band span { margin-right: -1.5px; }   /* el espaciado entre letras deja hueco tras la última: se compensa para que quede centrado */
   .vd-score { margin-top: 10px; padding: 0 2px; }
@@ -594,7 +600,6 @@
   .bt2-sum { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0; padding: 10px 12px; border-radius: 16px; line-height: 1.5;
              --sc: var(--muted); background: color-mix(in srgb, var(--sc) 14%, var(--card)); }
   .bt2-sum.good { --sc: var(--up); } .bt2-sum.bad { --sc: var(--down); } .bt2-sum.flat { --sc: var(--neutral); } .bt2-sum.weak { --sc: var(--accent); }
-  .bt2-sum.flat { background: var(--t-ambar); }
   .bt2-sum .ico { font-size: 16px; line-height: 1.3; }
   .bt2-cards { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
   .bt2-card { padding: 14px; border-radius: 18px; background: var(--card); }
@@ -604,8 +609,8 @@
   .bt2-nowtag { font-size: 11px; color: var(--accent); font-weight: 600; }
   .bt2-verdict { margin-left: auto; font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 999px; color: var(--muted);
                  border: 1px solid var(--line); }
-  .bt2-verdict.good { color: var(--up); background: color-mix(in srgb, var(--up) 12%, transparent); border-color: color-mix(in srgb, var(--up) 35%, transparent); }
-  .bt2-verdict.bad { color: var(--down); background: color-mix(in srgb, var(--down) 12%, transparent); border-color: color-mix(in srgb, var(--down) 35%, transparent); }
+  .bt2-verdict.good { color: var(--up); background: var(--t-up); border-color: color-mix(in srgb, var(--up) 35%, transparent); }
+  .bt2-verdict.bad { color: var(--down); background: var(--t-down); border-color: color-mix(in srgb, var(--down) 35%, transparent); }
   .bt2-verdict.flat { color: var(--neutral); border-color: color-mix(in srgb, var(--neutral) 35%, transparent); }
   .bt2-main { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 6px; }
   .bt2-num b { display: block; font-size: 26px; font-weight: 800; letter-spacing: -.5px; font-variant-numeric: tabular-nums; line-height: 1.1; }
@@ -619,8 +624,8 @@
   .bt2-num .bad, .bt2-money .bad, .bt2-vwrow .bad { color: var(--down); }
   .bt2-num .flat, .bt2-num .weak, .bt2-vwrow .flat, .bt2-vwrow .weak { color: var(--text); }
   .bt2-bar { position: relative; height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--muted) 22%, transparent); }
-  .bt2-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--up); }
-  .bt2-bar.low i { background: var(--down); }
+  .bt2-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--ch-up); }
+  .bt2-bar.low i { background: var(--ch-down); }
   .bt2-bar em { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--text); border-radius: 2px; opacity: .8; }
   .bt2-barlbl { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted); margin-top: 5px; }
   .bt2-barlbl b { color: var(--text); }
@@ -642,8 +647,8 @@
   .bt2-dbar { position: relative; height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--muted) 22%, transparent); }
   .bt2-dbar::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted); opacity: .6; }
   .bt2-dbar i { position: absolute; top: 0; bottom: 0; border-radius: 99px; }
-  .bt2-dbar i.pos { left: 50%; background: var(--up); }
-  .bt2-dbar i.neg { right: 50%; background: var(--down); }
+  .bt2-dbar i.pos { left: 50%; background: var(--ch-up); }
+  .bt2-dbar i.neg { right: 50%; background: var(--ch-down); }
   .bt2-help { margin-top: 12px; font-size: 12px; color: var(--muted); line-height: 1.5; }
   .bt2-help summary { cursor: pointer; width: fit-content; }
   .bt2-help summary:hover { color: var(--text); }
@@ -651,13 +656,12 @@
   .bt2-help li { margin-bottom: 4px; }
   .bt2-help b { color: var(--text); font-weight: 600; }
   .pill { font-weight: 800; letter-spacing: .5px; padding: 6px 14px; border-radius: 99px; font-size: 16px; }
-  .pill.buy { background: color-mix(in srgb, var(--up) 18%, transparent); color: var(--up); }
-  .pill.sell { background: color-mix(in srgb, var(--down) 18%, transparent); color: var(--down); }
+  .pill.buy { background: var(--t-up); color: var(--up); }
+  .pill.sell { background: var(--t-down); color: var(--down); }
   .pill.neutral { background: color-mix(in srgb, var(--neutral) 18%, transparent); color: var(--neutral); }
   ul.checks { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
   ul.checks li { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: baseline; }
   ul.checks b { font-weight: 600; }
-  .sqz-dot { width: 11px; height: 11px; border-radius: 3px; align-self: center; }
   .info-tag { font-size: 11px; }
   /* Zonas clave de soporte y resistencia (se calculan al pulsar Analizar) */
   .zn { margin: 12px 0 14px; padding: 14px 16px; border-radius: 22px; font-size: 13px; background: var(--hueco); }
@@ -686,10 +690,10 @@
   .zn-row .zn-why { display: block; font-size: 11px; color: var(--muted); margin-top: 1px; }
   .zn-row .zn-d { text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .zn-row .zn-d small { display: block; color: var(--muted); font-size: 11px; }
-  .zn-stars { color: var(--neutral); letter-spacing: 1px; font-size: 11px; margin-left: 4px; }
+  .zn-stars { color: var(--aviso); letter-spacing: 1px; font-size: 11px; margin-left: 4px; }
   .zn-stars s { color: color-mix(in srgb, var(--muted) 40%, transparent); text-decoration: none; }
   .zn-tag { font-size: 9px; font-weight: 800; letter-spacing: .5px; padding: 1px 5px; border-radius: 4px; margin-left: 4px;
-            color: var(--zc); border: 1px solid color-mix(in srgb, var(--zc) 50%, transparent); vertical-align: 1px; }
+            color: var(--zc); background: var(--card); border: 1px solid color-mix(in srgb, var(--zc) 50%, transparent); vertical-align: 1px; }
   .zn-now { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 12px; color: var(--muted); }
   .zn-now::before, .zn-now::after { content: ""; flex: 1; border-top: 1px dashed color-mix(in srgb, var(--text) 30%, transparent); }
   .zn-now b { color: var(--text); font-variant-numeric: tabular-nums; padding: 3px 11px; border-radius: 999px; background: var(--card); }
@@ -709,13 +713,13 @@
   .lv-name { font-size: 17px; font-weight: 700; line-height: 1.2; }
   .lv-type { font-size: 12px; color: var(--muted); margin-top: 2px; }
   .lv-tier { font-size: 10px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; padding: 4px 10px; border-radius: 99px;
-             white-space: nowrap; align-self: start; color: var(--lv); background: color-mix(in srgb, var(--lv) 16%, transparent); }
+             white-space: nowrap; align-self: start; color: var(--text); background: color-mix(in srgb, var(--lv) 16%, transparent); }
   .lv-tier.t0 { color: var(--muted); background: var(--card); }
   .lv-state { display: flex; align-items: center; gap: 7px; margin: 10px 0 0; font-size: 12px; }
   .lv-state i { font-style: normal; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700;
                 background: var(--card); color: var(--muted); flex: none; }
-  .lv-state.s1 i { background: color-mix(in srgb, var(--up) 12%, transparent); color: var(--up); }
-  .lv-state.s2 i { background: color-mix(in srgb, var(--down) 22%, transparent); color: var(--down); }
+  .lv-state.s1 i { background: var(--t-up); color: var(--up); }
+  .lv-state.s2 i { background: var(--t-down); color: var(--down); }
   .lv-state.s0 i { animation: lvPulse 1.6s ease-in-out infinite; }
   @keyframes lvPulse { 50% { opacity: .45; } }
   .lv-stat { margin-top: 12px; padding: 10px 12px; border-radius: 16px; background: var(--card); }
@@ -749,7 +753,7 @@
   .lv-empty { font-size: 12px; color: var(--muted); }
   .val { color: var(--muted); font-variant-numeric: tabular-nums; }
   .tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--accent);
-         background: var(--t-azul); border-radius: 99px; padding: 1px 7px; margin-left: 4px; }
+         background: var(--t-verde); border-radius: 99px; padding: 1px 7px; margin-left: 4px; }
   footer { max-width: 1100px; margin: 0 auto; padding: 0 24px calc(110px + env(safe-area-inset-bottom));   /* abajo, sitio para el menú flotante */ color: var(--muted); font-size: 12px; line-height: 1.5; }
 
   /* --- Portada: fecha, saludo, cómo van tus tres mercados y el análisis del día --- */
@@ -766,8 +770,11 @@
   .hx b { font-size: 19px; letter-spacing: -.02em; line-height: 1.2; font-variant-numeric: tabular-nums; }
   .hx-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
   .hx-bar span { display: grid; gap: 3px; font-size: 10.5px; line-height: 1.2; text-align: center; }
-  .hx-bar i { height: 7px; border-radius: 4px; background: #ffffff3b; }
-  .hx-bar i.buy { background: #7df0a8; } .hx-bar i.neutral { background: var(--sol); } .hx-bar i.sell { background: #ff9a80; }
+  .hx-bar i { height: 15px; border-radius: 8px; background: #ffffff3b; display: grid; place-items: center; }
+  .hx-bar i::before { width: 9px; height: 8px; background: #06231a; }
+  .hx-bar i.buy { background: #bfe0ff; } .hx-bar i.buy::before { content: ''; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  .hx-bar i.sell { background: #ffc46b; } .hx-bar i.sell::before { content: ''; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+  .hx-bar i.neutral { background: #ffffff4d; } .hx-bar i.neutral::before { content: ''; height: 2px; background: #fff; }
   .hx small { font-size: 13px; }
   .daily .note { font-size: 13px; color: #fff; margin-top: 4px; min-height: 0; }
   .daily .note:empty { display: none; }
@@ -802,7 +809,7 @@
   .tg-btn .tg-plane { fill: #fff; transform: translateX(-1px); }
   .tg-btn .tg-ok { display: none; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
   .tg-btn.sending { opacity: .6; cursor: wait; animation: tgPulse 1s ease-in-out infinite; }
-  .tg-btn.sent { background: var(--up); }
+  .tg-btn.sent { background: var(--marca); }
   .tg-btn.sent .tg-plane { display: none; }
   .tg-btn.sent .tg-ok { display: block; }
   .tg-btn.failed { background: var(--down); }
@@ -810,7 +817,7 @@
   @media (prefers-reduced-motion: reduce) { .tg-btn.sending { animation: none; } }
   @media (max-width: 520px) { .qs-toggle-txt { display: none; } .qs-toggle { width: 40px; padding: 0; justify-content: center; } .qs-head { flex-wrap: nowrap; } .qs-meta { min-width: 0; } }
   .qs-body { font-size: 14px; line-height: 1.55; }
-  #quickSumBody ul { padding-left: 4px; list-style: none; margin: 4px 0 8px; }   /* el resumen ya lleva 🟢🔴🟡 */
+  #quickSumBody ul { padding-left: 4px; list-style: none; margin: 4px 0 8px; }   /* el resumen ya lleva ▲▼▬ */
   .qs-body li { margin: 5px 0; }
   .qs-body p { margin: 6px 0; }
   .ai-btn.busy { opacity: 1; cursor: progress; animation: qsGlow 1.2s ease-out infinite; }
@@ -861,7 +868,7 @@
   .legend span { display: flex; align-items: center; gap: 6px; }
   .legend i { width: 16px; height: 2px; display: inline-block; }
   .legend i.dotted { height: 0; border-top: 2px dotted; }
-  .legend i.dashed { height: 0; border-top: 1px dashed; }
+  .legend i.dashed { height: 0; border-top: 1px dashed; } .legend i.vw { width: 20px; border-top-width: 2px; }
   .chart-actions { display: flex; margin: 8px 0 14px; }
   .chart-actions button { flex: 1; font-size: 15px; min-height: 46px;
                           display: flex; align-items: center; justify-content: center; gap: 8px;
@@ -1643,10 +1650,9 @@ function superTrend(cd, n, mult) {
 // En el US100 y el oro de FTMO NO se calcula aquí: se enseña lo que tu indicador escribe en MT5 (lo publica el puente,
 // ver sqzFromMt5). Este cálculo queda solo para el QQQ, que no está en tu MT5.
 // Mismo cálculo: Squeeze Momentum de LazyBear (20, 2, 20, 20), ADX 14/14 con nivel clave 20 y la compresión
-// (Bollinger dentro de Keltner). Colores: 0 verde claro, 1 verde oscuro, 2 rojo claro, 3 rojo oscuro.
+// (Bollinger dentro de Keltner). Estados (en tu MT5: verde claro, verde oscuro, rojo claro y rojo oscuro): aquí ▲ △ ▼ ▽.
 const SQZ = { bb: 20, mult: 2, kc: 20, mom: 20, adx: 14, di: 14, key: 20 };   // nivel clave 20, como en tu gráfico de MT5
-const SQZ_COLOR = ['verde claro', 'verde oscuro', 'rojo claro', 'rojo oscuro'];
-const SQZ_HEX = ['#22e07a', '#15803d', '#ff5c5c', '#9f1d1d'];
+const SQZ_ICON = ['▲', '△', '▼', '▽'];
 const SQZ_TEXT = ['impulso alcista que crece', 'impulso alcista que se frena', 'impulso bajista que crece', 'impulso bajista que se frena'];
 function squeeze(cd) {
   const { h, l, c } = cd, n = c.length, E = null;
@@ -1711,16 +1717,16 @@ function sqzFromMt5(a, cd) {
   if (bars(q.vela) > 2)   // el indicador lleva más de 2 velas sin escribir (¿quitado del gráfico o MT5 cerrado?)
     return none(`Tu indicador lleva ${bars(q.vela)} velas sin actualizarlo: ¿sigue puesto en el gráfico de 15M?`);
   const c = q.color, a1 = q.adx_prev, ax = q.adx, p = q.params || {}, key = p.nivel != null ? p.nivel : SQZ.key;
-  if (q.squeeze == null || ax == null || SQZ_COLOR[c] == null) return none('Tu indicador aún no tiene datos suficientes');
+  if (q.squeeze == null || ax == null || SQZ_ICON[c] == null) return none('Tu indicador aún no tiene datos suficientes');
   const adxUp = ax > a1, above = ax > key, dir = c === 0 ? 1 : c === 2 ? -1 : 0;
-  const parts = [`${SQZ_COLOR[c][0].toUpperCase() + SQZ_COLOR[c].slice(1)}: ${SQZ_TEXT[c]}`];
+  const parts = [SQZ_TEXT[c][0].toUpperCase() + SQZ_TEXT[c].slice(1)];
   if (q.compresion) parts.push('en compresión (puede venir un movimiento fuerte)');
   parts.push(`ADX ${fmt(ax, 1)} ${adxUp ? 'subiendo' : 'bajando'}${above ? '' : ` (bajo ${fmt(key, 0)})`}`
     + (adxUp && (above || p.sobre_nivel === false) && dir ? `: tendencia ${dir > 0 ? 'ALCISTA' : 'BAJISTA'} alineada con el Squeeze` : ''));
   if (q.ultima && SQZ_LAST[q.ultima.tipo]) parts.push(`${SQZ_LAST[q.ultima.tipo]} ${agoText(Math.max(0, bars(q.ultima.vela)))}`);
   parts.push('de tu indicador en MT5');
   return { name, own: true, info: true, value: fmt(q.squeeze), score: 0,
-           color: SQZ_HEX[c], colorName: SQZ_COLOR[c], text: parts.join(' · ') };
+           sqz: c, text: parts.join(' · ') };
 }
 // ===================== ZONAS CLAVE DE SOPORTE Y RESISTENCIA =====================
 // Se calculan en el momento de pulsar Analizar, con las velas que ya hay (las de tu MT5 en el US100 y el oro):
@@ -1926,7 +1932,7 @@ function squeezeCheck(cd) {
   const q = squeeze(cd), i = cd.c.length - 1, c = q.clr[i], a = q.adx[i], a1 = q.adx[i - 1];
   if (c === null || a === null) return null;
   const adxUp = a > a1, above = a > SQZ.key, dir = c === 0 ? 1 : c === 2 ? -1 : 0;
-  const parts = [`${SQZ_COLOR[c][0].toUpperCase() + SQZ_COLOR[c].slice(1)}: ${SQZ_TEXT[c]}`];
+  const parts = [SQZ_TEXT[c][0].toUpperCase() + SQZ_TEXT[c].slice(1)];
   if (q.comp[i]) parts.push('en compresión (puede venir un movimiento fuerte)');
   parts.push(`ADX ${fmt(a, 1)} ${adxUp ? 'subiendo' : 'bajando'}${above ? '' : ` (bajo ${SQZ.key})`}`
     + (adxUp && above && dir ? `: tendencia ${dir > 0 ? 'ALCISTA' : 'BAJISTA'} alineada con el Squeeze` : ''));
@@ -1934,7 +1940,7 @@ function squeezeCheck(cd) {
   if (ev) parts.push((ev.kind === 'alza' ? 'giró al ALZA' : ev.kind === 'baja' ? 'giró a la BAJA' : ev.kind === 'pos' ? 'cruzó a POSITIVO' : 'cruzó a NEGATIVO')
     + ' ' + agoText(i - ev.i));
   return { name: `Squeeze + ADX (${SQZ.mom}, ${SQZ.adx})`, own: true, info: true, value: fmt(q.val[i]), score: 0,
-           color: SQZ_HEX[c], colorName: SQZ_COLOR[c], text: parts.join(' · ') };
+           sqz: c, text: parts.join(' · ') };
 }
 
 // ===================== PRIMERA VELA NY (tu robot PrimeraVelaNY_EA, US100.cash M5) =====================
@@ -2439,7 +2445,7 @@ async function loadQuoteNow(a) {
     err.textContent = '';
     const priceEl = $('price-' + a.id);
     priceEl.textContent = fmt(q.price);
-    if (prev && q.price !== prev) {   // parpadeo verde o rojo al cambiar el precio
+    if (prev && q.price !== prev) {   // parpadeo azul (sube) o naranja (baja) al cambiar el precio
       priceEl.classList.remove('flash-up', 'flash-down');
       void priceEl.offsetWidth;        // reinicia la animación
       priceEl.classList.add(q.price > prev ? 'flash-up' : 'flash-down');
@@ -2512,7 +2518,7 @@ async function runAnalysis(a, btn) {
       <ul class="checks">
         ${r.checks.map(c => `
           <li>
-            ${c.color ? `<span class="sqz-dot" style="background:${c.color}" title="Squeeze ${c.colorName}"></span>`
+            ${c.sqz != null ? `<span class="${c.sqz < 2 ? 'up' : 'down'}" title="Squeeze: ${SQZ_TEXT[c.sqz]}">${SQZ_ICON[c.sqz]}</span>`
                       : `<span class="${(c.icon ?? c.score) > 0 ? 'up' : (c.icon ?? c.score) < 0 ? 'down' : 'muted'}">${ICON[c.icon ?? c.score]}</span>`}
             <span><b>${c.name}</b>${c.own ? ' <span class="tag">tuyo</span>' : ''}${c.info ? ' <span class="muted info-tag">no suma</span>' : ''}<br><span class="muted">${c.text}</span></span>
             <span class="val">${c.value}</span>
@@ -2723,7 +2729,7 @@ function checkAlignment(a) {
   store.set(k, JSON.stringify({ v, t: now, cfg }));
   if (!isNew || !alertAssets().includes(a.id)) return;
   const scores = states.map((x, i) => `${MX_HEAD[tfs[i]]} ${x.total > 0 ? '+' : ''}${x.total}`).join(' · ');
-  sendAlert(`${v === 'buy' ? '🟢' : '🔴'} ${a.name}: alineado ${v === 'buy' ? 'al alza ▲' : 'a la baja ▼'}`,
+  sendAlert(`${v === 'buy' ? '🔵' : '🟠'} ${a.name}: alineado ${v === 'buy' ? 'al alza ▲' : 'a la baja ▼'}`,
             `${VERDICT_TEXT[v]} en ${listaEs(tfs.map(t => MX_HEAD[t]))} (${scores}). Revisa el gráfico antes de operar.`, a.id, v);
 }
 async function sendAlert(title, body, assetId, v, tag) {
@@ -2828,7 +2834,7 @@ function pvMessage(st) {
   if (st.phase === 'nobar') return ['⚪ Primera vela NY: hoy no hay señal', 'No hay vela de las 9:30 NY (festivo en EE. UU.): el robot no opera.', null];
   if (!st.strong) return [`⚪ Primera vela NY: ${st.dir ? pvSide(st).toLowerCase() + ' floja' : 'sin dirección'}, hoy no se opera`,
     `Fuerza ${fmt(st.str)} ATR (necesita ${fmt(PV.minStr)}).`, null];
-  return [`${st.dir > 0 ? '🟢' : '🔴'} Primera vela NY: ${pvSide(st)}`,
+  return [`${st.dir > 0 ? '🔵' : '🟠'} Primera vela NY: ${pvSide(st)}`,
     `Señal fuerte (${fmt(st.str)} ATR): el robot entra. Stop ${fmt(st.stop)} · cierra a las ${pvHM(st.exit)}.`, st.dir > 0 ? 'buy' : 'sell'];
 }
 function pvNotify(st) {
@@ -2847,11 +2853,11 @@ const SIG_CFG = {
   us100: { pre: 'sig', inds: { ut: 'UT Bot', st: 'Supertrend' }, def: ['ut', 'st'],
     find: (r, n) => r.ut ? { ut: r.ut.sigArr[n] || 0,
       st: r.st.trendArr[n - 1] && r.st.trendArr[n] !== r.st.trendArr[n - 1] ? r.st.trendArr[n] : 0 } : {},
-    title: (a, ind, dir, tf) => `${dir > 0 ? '🟢' : '🔴'} ${a.name}: ${dir > 0 ? 'COMPRA' : 'VENTA'} del ${SIG_CFG.us100.inds[ind]} (${MX_HEAD[tf]})` },
+    title: (a, ind, dir, tf) => `${dir > 0 ? '🔵' : '🟠'} ${a.name}: ${dir > 0 ? 'COMPRA' : 'VENTA'} del ${SIG_CFG.us100.inds[ind]} (${MX_HEAD[tf]})` },
   gold: { pre: 'sigx', inds: { ok: 'Las que opera el robot', no: 'Las que descarta (contra el H4 o por hora)' }, def: ['ok'],
     find: (r, n) => { const sg = r.xauSigs && r.xauSigs.find(x => x.i === n); return sg ? { [sg.ok ? 'ok' : 'no']: sg.dir, why: sg.why } : {}; },
     title: (a, ind, dir, tf, why) => ind === 'ok'
-      ? `${dir > 0 ? '🟢' : '🔴'} ${a.name}: ${dir > 0 ? 'COMPRA' : 'VENTA'} del Supertrend_XAU (${MX_HEAD[tf]})`
+      ? `${dir > 0 ? '🔵' : '🟠'} ${a.name}: ${dir > 0 ? 'COMPRA' : 'VENTA'} del Supertrend_XAU (${MX_HEAD[tf]})`
       : `⚪ ${a.name}: ${dir > 0 ? 'compra' : 'venta'} del Supertrend_XAU que el robot no opera (${why === 'hora' ? 'de 13 a 16 h del servidor' : 'contra el H4'}) (${MX_HEAD[tf]})` },
 };
 function sigList(key, all, def) {
@@ -3002,8 +3008,8 @@ const chartLegend = (a, vwap) => `<div class="legend">
   <span><b class="up">▲</b> BUY</span><span><b class="down">▼</b> SELL</span>`}
   <span title="Máximo y mínimo del día anterior"><i class="dashed" style="border-color:var(--ch-day)"></i>Día anterior</span>
   <span title="Máximo y mínimo de la semana anterior"><i class="dashed" style="border-color:var(--ch-week)"></i>Semana anterior</span>
-  <span title="Zonas clave de resistencia (amarillo) y soporte (azul); la línea gruesa es la clave"><i class="zone"></i>Zonas clave</span>
-  ${vwap ? `<span title="Precio medio del día ponderado por el volumen; empieza de cero cada día"><i style="background:var(--ch-vwap)"></i>VWAP</span>` : ''}</div>`;
+  <span title="Zonas clave de resistencia (naranja) y soporte (azul); la línea gruesa es la clave"><i class="zone"></i>Zonas clave</span>
+  ${vwap ? `<span title="Precio medio del día ponderado por el volumen; empieza de cero cada día"><i class="dashed vw" style="border-color:var(--ch-vwap)"></i>VWAP</span>` : ''}</div>`;
 
 // Niveles clave: máximo y mínimo del último día cerrado y de la semana anterior, a partir de las velas diarias
 function keyLevels(daily) {
@@ -3067,12 +3073,12 @@ function buildChart(container, id, opts = {}) {
 
   // UT Bot: línea de trailing (el oro no lo usa)
   if (r.ut) {
-    const ut = chart.addLineSeries({ color: CH_COLORS.ut, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+    const ut = chart.addLineSeries({ color: CH_COLORS.ut, lineWidth: 2, title: opts.withEmas ? 'UT Bot' : '', priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
     ut.setData(toLine(cd.t, r.ut.trailArr));
   }
 
   // Supertrend: el tramo que salta de una banda a otra al cambiar de tendencia se pinta transparente
-  const st = chart.addLineSeries({ color: CH_COLORS.st, lineWidth: 2, lineStyle: LightweightCharts.LineStyle.Dotted,
+  const st = chart.addLineSeries({ color: CH_COLORS.st, lineWidth: 2, lineStyle: LightweightCharts.LineStyle.Dotted, title: opts.withEmas ? 'Supertrend' : '',
                                    priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
   st.setData(cd.t.map((t, i) => {
     const v = r.st.lineArr[i];
@@ -3101,7 +3107,7 @@ function buildChart(container, id, opts = {}) {
       // el tramo que sale de la última vela de un día se pinta transparente: no se une un día con otro
       return r.vwap.start[i + 1] ? { time: t, value: v, color: 'rgba(0,0,0,0)' } : { time: t, value: v };
     }).filter(Boolean);
-    chart.addLineSeries({ ...opt, color: CH_COLORS.vwap, lineWidth: 2, title: opts.withEmas ? 'VWAP' : '' }).setData(series(0));
+    chart.addLineSeries({ ...opt, color: CH_COLORS.vwap, lineWidth: 2, lineStyle: LightweightCharts.LineStyle.Dashed, title: opts.withEmas ? 'VWAP' : '' }).setData(series(0));
     if (opts.withEmas) for (const k of [-2, -1, 1, 2]) {
       const b = chart.addLineSeries({ ...opt, color: CH_COLORS.vwap + (Math.abs(k) === 1 ? '99' : '66'), lineWidth: 1,
                                       lineStyle: LightweightCharts.LineStyle.Dotted, visible: false });
@@ -3117,8 +3123,8 @@ function buildChart(container, id, opts = {}) {
   // Medias opcionales (solo en la vista ampliada)
   const emas = {};
   if (opts.withEmas) {
-    for (const [key, n] of [['ema20', 20], ['ema50', 50], ['ema200', 200]]) {
-      emas[key] = chart.addLineSeries({ color: CH_COLORS[key], lineWidth: 2, priceLineVisible: false, lastValueVisible: false,
+    for (const [key, n, w] of [['ema20', 20, 1], ['ema50', 50, 2], ['ema200', 200, 4]]) {
+      emas[key] = chart.addLineSeries({ color: CH_COLORS[key], lineWidth: w, title: 'EMA ' + n, priceLineVisible: false, lastValueVisible: false,
                                         crosshairMarkerVisible: false, visible: false });
       emas[key].setData(toLine(cd.t, ema(cd.c, n)));
     }
@@ -3285,7 +3291,7 @@ function renderEvents(cal) {
     evUpdateDots();
   }
   const newest = high.length ? high[high.length - 1].t : null;
-  note.textContent = 'Horas de España · USD en azul: son los que más mueven el Nasdaq, el oro y el bitcoin · Fuente: Forex Factory'
+  note.textContent = 'Horas de España · USD resaltado: son los que más mueven el Nasdaq, el oro y el bitcoin · Fuente: Forex Factory'
     + (newest && now - newest > 7 * 864e5 ? ' · ⚠️ El calendario no se ha actualizado esta semana.' : '');
 }
 
@@ -3309,7 +3315,7 @@ async function initEvents() {
 // ===================== NOTICIAS =====================
 // Las junta cada hora una tarea automática de GitHub (Google Noticias, en español) en data/noticias.json.
 const NEWS_URLS = ['https://raw.githubusercontent.com/rekis89/itraidingpanel/main/data/noticias.json', 'data/noticias.json'];
-const NEWS_TAGS = { nasdaq: { name: 'Nasdaq', c: 'var(--accent)' }, gold: { name: 'Oro', c: 'var(--c-ambar)' }, btc: { name: 'Bitcoin', c: 'var(--c-rosa)' } };
+const NEWS_TAGS = { nasdaq: { name: 'Nasdaq', c: 'var(--c-agua)' }, gold: { name: 'Oro', c: 'var(--aviso)' }, btc: { name: 'Bitcoin', c: 'var(--c-lila)' } };
 let nwAll = [], nwList = [], nwFilter = 'all', nwPaused = false, nwUpdated = null;
 
 async function loadNews() {
@@ -3500,6 +3506,8 @@ async function openChat(baseUrl, name) {
 function mdToHtml(md) {
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const inline = (s) => esc(s)
+    .replace(/🟢/gu, '<b class="up" role="img" aria-label="alcista">▲</b>').replace(/🔴/gu, '<b class="down" role="img" aria-label="bajista">▼</b>')   // la IA los pone; aquí, con forma
+    .replace(/🟡/gu, '<b class="muted" role="img" aria-label="mixto">▬</b>')
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[\s(])\*(?!\s)([^*]+?)\*(?=[\s).,;:!?]|$)/g, '$1<em>$2</em>');
   let html = '', list = null, table = [];
@@ -3877,7 +3885,7 @@ $('alertAssets').addEventListener('change', () => {
 });
 $('alertTest').addEventListener('click', async () => {
   const a = ASSETS.find(x => x.id === 'btc') || ASSETS[0];
-  const ok = await sendAlert(`🟢 ${a.name}: alineado al alza ▲ (prueba)`, `Así te llegará el aviso cuando coincidan ${listaEs(alertTfs().map(t => MX_HEAD[t]))}.`, a.id, 'buy');
+  const ok = await sendAlert(`🔵 ${a.name}: alineado al alza ▲ (prueba)`, `Así te llegará el aviso cuando coincidan ${listaEs(alertTfs().map(t => MX_HEAD[t]))}.`, a.id, 'buy');
   $('alertStatus').textContent = ok ? 'Aviso de prueba enviado ✔' : alertStatusText() || 'Sin permiso para notificaciones: el aviso sale solo dentro del panel.';
 });
 paintAlertSettings();
@@ -3927,7 +3935,7 @@ $('pvOn').addEventListener('change', async (e) => {
   paintPvSettings();
 });
 $('pvTest').addEventListener('click', async () => {
-  const ok = await sendAlert('🟢 Primera vela NY: COMPRA (prueba)', 'Así te llegará la decisión del día en cuanto cierre la vela de las 9:30 de Nueva York.', 'us100', 'buy', 'pvny-test');
+  const ok = await sendAlert('🔵 Primera vela NY: COMPRA (prueba)', 'Así te llegará la decisión del día en cuanto cierre la vela de las 9:30 de Nueva York.', 'us100', 'buy', 'pvny-test');
   $('pvStatus').textContent = ok ? 'Aviso de prueba enviado ✔' : alertStatusText() || 'Sin permiso para notificaciones: el aviso sale solo dentro del panel.';
 });
 paintPvSettings();
@@ -4269,7 +4277,7 @@ $('analyzeAll').addEventListener('click', async (ev) => {
     await Promise.all([...ASSETS.map(a => runAnalysis(a)), new Promise(r => setTimeout(r, 800))]);
   } finally {
     btn.disabled = false;
-    btn.classList.add('done');          // verde con un ✓ durante un momento
+    btn.classList.add('done');          // con un ✓ durante un momento
     txt.textContent = 'Hecho';
     btn.title = 'Análisis terminado';
     btn._done = setTimeout(() => { btn.classList.remove('done'); txt.textContent = 'Analizar todo'; btn.title = 'Analizar todo'; }, 1800);
@@ -4392,7 +4400,7 @@ function ftmoHtml(c, money) {
       <div class="ftmo-bar goal" role="meter" aria-label="Objetivo: ${fmt(w, 0)} %" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(w)}"><i style="width:${w}%"></i></div></div>`;
   }
   const min = store.get('ftmo_min') === '1';
-  // Plegado: en la cabecera, lo que queda hoy y en total (en ámbar o rojo si se acerca al límite)
+  // Plegado: en la cabecera, lo que queda hoy y en total (con ⚠ o ⛔ si se acerca al límite)
   const fold = ` · hoy quedan <b class="${lvl(dayUsed)}">${money(Math.max(eq - dayFloor, 0), false)}</b> · total <b class="${lvl(maxUsed)}">${money(Math.max(eq - maxFloor, 0), false)}</b>`;
   return `<div class="ftmo${min ? ' min' : ''}"><div class="ftmo-head" title="Con la equidad de ahora">
       <span><b>FTMO</b><span class="ftmo-open"> <b>${fase}</b> · ${money(ini, false)}</span><span class="ftmo-fold">${fold}</span></span>
@@ -4533,7 +4541,7 @@ function statPaint() {
   const openMeta = `${c.ops.length} cerradas en total · actualizado ${age < 90 ? 'hace un momento' : 'hace ' + fmtDur(age * 1000)}`;
   const foldMeta = cuentas.map(x => { const t = x.ops.reduce((a, o) => a + o[8], 0), xc = POS_CUR[x.divisa] || x.divisa;
     return `${posEsc(x.icono || '')} ${posEsc(x.nombre)} <b class="${cls(t)}">${t > 0 ? '+' : t < 0 ? '−' : ''}${fmt(Math.abs(t), 0)} ${xc}</b>`; }).join(' · ');
-  $('statMeta').dataset.open = openMeta; $('statMeta').dataset.fold = foldMeta;   // plegada: el total en verde o rojo
+  $('statMeta').dataset.open = openMeta; $('statMeta').dataset.fold = foldMeta;   // plegada: el total con su signo
   $('statMeta').innerHTML = $('statCard').classList.contains('min') ? foldMeta : posEsc(openMeta);
   const seg = (name, items, val) => `<div class="st-seg" role="group" aria-label="${name}">${items.map(([k, t]) =>
     `<button data-st="${name}" data-v="${posEsc(k)}" aria-pressed="${k === val}">${t}</button>`).join('')}</div>`;
