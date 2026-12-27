@@ -124,7 +124,7 @@
   .menu-btn { position: relative; flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--card); box-shadow: var(--sombra);
               display: inline-flex; justify-content: center; align-items: center; color: var(--text); }
   .rayas { display: flex; flex-direction: column; align-items: center; gap: 5px; }
-  .menu-txt { display: none; }
+  .menu-txt, .nav-toggle { display: none; }
   .rayas span { display: block; width: 20px; height: 2px; border-radius: 2px; background: currentColor;
                 transition: transform .45s cubic-bezier(.22, 1, .36, 1), opacity .3s, width .35s cubic-bezier(.22, 1, .36, 1); }
   .rayas span:nth-child(2) { width: 13px; transform: translateX(-3.5px); }
@@ -208,6 +208,21 @@
     .menu-btn:hover { background: var(--hueco); }
     .menu-btn.attention::after { top: 18px; right: 16px; }
     .menu-txt { display: inline; font-size: 16px; }
+    /* Botón en el borde del menú: lo encoge a solo iconos o lo vuelve a abrir (html.menu-min, se recuerda) */
+    .nav-toggle { position: fixed; z-index: 7; top: 30px; left: 224px; width: 32px; height: 32px; padding: 0; border-radius: 50%; display: grid; place-items: center;
+                  background: var(--card); box-shadow: 0 0 0 1px var(--line), var(--sombra); color: var(--muted); }
+    .nav-toggle:hover { color: var(--text); }
+    .nav-toggle::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; }   /* más fácil de acertar */
+    .nav-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .menu-min .nav-toggle { left: 60px; } .menu-min .nav-toggle svg { transform: rotate(180deg); }
+    .menu-min body { padding-left: 76px; }
+    .menu-min header { width: 76px; padding: 28px 14px 20px; scrollbar-width: none; }
+    .menu-min .marca { padding: 0 0 16px; justify-content: center; } .menu-min .marca > div { display: none; }
+    .menu-min nav a { justify-content: center; gap: 0; padding: 0; height: 48px; font-size: 0; }
+    .menu-min :is(.tf-label, .btn-txt, .menu-txt) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .menu-min .tf-btn { justify-content: center; padding: 0; } .menu-min .tf-btn svg { display: none; }
+    .menu-min .icon-btn { padding: 0; }
+    .menu-min .menu-btn { justify-content: center; padding: 0; } .menu-min .menu-btn.attention::after { top: 6px; right: 6px; }
   }
   @media (prefers-reduced-motion: reduce) {
     #settingsModal, #settingsModal .modal-box, #settingsModal .modal-box > *, .rayas span, button { transition: none !important; }
@@ -880,6 +895,7 @@
   .ema-toggles { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--muted); margin: 10px 0 0; }
   .ema-toggles label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 </style>
+<script>try { if (localStorage.getItem('menu_min') === '1') document.documentElement.classList.add('menu-min'); } catch (e) { }</script>
 </head>
 <body>
 <header>
@@ -925,6 +941,7 @@
       <span class="btn-txt">Instalar</span></button>
   </div>
 </header>
+<button type="button" class="nav-toggle" id="navToggle" aria-controls="nav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 6-6 6 6 6"/></svg></button>
 
 <main>
   <section class="daily" id="inicio">
@@ -2648,6 +2665,23 @@ function tfSet(v) {
     const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
     if (l.hash === '#inicio') scrollTo({ top: 0, behavior }); else target(l).scrollIntoView({ behavior, block: 'start' });
   }));
+  // Encoger el menú del ordenador a solo iconos; con el ratón encima, cada icono dice su nombre
+  const setMin = (min) => {
+    document.documentElement.classList.toggle('menu-min', min);
+    const t = $('navToggle'), txt = min ? 'Ampliar el menú' : 'Encoger el menú';
+    t.title = txt; t.setAttribute('aria-label', txt); t.setAttribute('aria-expanded', String(!min));
+    links.forEach(l => { if (min) l.title = l.textContent.trim(); else l.removeAttribute('title'); });
+    $('tfBtn').title = min ? 'Marco temporal' : '';
+  };
+  setMin(store.get('menu_min') === '1');
+  $('navToggle').addEventListener('click', () => {
+    const min = !document.documentElement.classList.contains('menu-min');
+    if (min) store.set('menu_min', '1'); else store.del('menu_min');
+    // La página cambia de ancho: se sigue viendo lo mismo que antes
+    const cur = links.find(l => l.hasAttribute('aria-current')), el = cur && target(cur), y = el && el.getBoundingClientRect().top;
+    setMin(min);
+    if (el && scrollY > 0) scrollBy({ top: el.getBoundingClientRect().top - y, behavior: 'instant' });
+  });
 })();
 
 // ===================== SEMÁFORO DE MARCOS TEMPORALES =====================
