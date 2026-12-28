@@ -4,7 +4,7 @@
 //   · las velas del US100 y del oro que el puente de tu ordenador sube desde tu MT5 (FTMO)
 //   · el calendario de eventos de alto impacto (Forex Factory, copiado por GitHub cada 3 h)
 // Calcula el Squeeze + ADX del US100 en 15M igual que tu indicador de MT5 (y que la web), y dice si está
-// comprimido (círculo relleno: puede venir un movimiento fuerte) o liberado (círculo hueco).
+// comprimido (círculo negro: puede venir un movimiento fuerte) o liberado (círculo claro).
 // SOLO LEE: no toca tu MetaTrader, tus robots, tu cuenta ni tu web. Tus posiciones no salen
 // aquí porque van cifradas con tu contraseña.
 // Tamaños: pequeño, mediano y grande; y en la pantalla de bloqueo (rectángulo, círculo y línea).
@@ -20,7 +20,7 @@ const REFRESCO_MIN = 15;      // cada cuánto le pedimos a iOS que lo actualice 
 const C = {   // los colores de tu web
   bg: new Color('#0f1218'), card: new Color('#171b24'), line: new Color('#262c38'),
   text: new Color('#e7eaf0'), muted: new Color('#8b93a5'),
-  up: new Color('#22c55e'), down: new Color('#ef4444'), warn: new Color('#eab308'), accent: new Color('#3b82f6'),
+  up: new Color('#22c55e'), down: new Color('#ef4444'), warn: new Color('#eab308'), accent: new Color('#3b82f6'), negro: new Color('#000000'), blanco: new Color('#ffffff'), banda: new Color('#7c8594'),
 };
 
 // ===== Squeeze + ADX: copia exacta de tu SQZ_ADX_TTM_Avisos.mq5 (los mismos parámetros que tu gráfico) =====
@@ -207,11 +207,11 @@ function estadoPuente(s, ahora) {
 
 // ===== Dibujos =====
 // Histograma del Squeeze: las últimas 24 velas de 15 min con sus 4 colores de MT5. Si se le dan los círculos,
-// los pone debajo, uno por vela: relleno = comprimido, hueco = liberado
+// los pone debajo, uno por vela sobre una banda gris: negro = comprimido, claro = liberado
 function dibujoSqueeze(barras, ancho, altoTotal, cir) {
   const dc = new DrawContext();
   dc.size = new Size(ancho, altoTotal); dc.opaque = false; dc.respectScreenScale = true;
-  const alto = altoTotal - (cir ? 9 : 0);
+  const alto = altoTotal - (cir ? 13 : 0);
   const max = Math.max(...barras.map(b => Math.abs(b.v)), 1e-9), mid = alto / 2, paso = ancho / barras.length;
   dc.setFillColor(C.line); dc.fillRect(new Rect(0, mid - 0.5, ancho, 1));
   barras.forEach((b, k) => {
@@ -221,10 +221,11 @@ function dibujoSqueeze(barras, ancho, altoTotal, cir) {
   });
   if (cir) {
     const t = Math.min(6, paso * 0.75);
-    dc.setFillColor(C.text); dc.setStrokeColor(C.muted); dc.setLineWidth(1.2);
+    const banda = new Path(); banda.addRoundedRect(new Rect(0, altoTotal - 10, ancho, 10), 5, 5);
+    dc.addPath(banda); dc.setFillColor(C.banda); dc.fillPath();
     cir.forEach((x, k) => {
-      const caja = (m) => new Rect(k * paso + (paso - t) / 2 + m, altoTotal - 7 + m, t - 2 * m, t - 2 * m);
-      if (x) dc.fillEllipse(caja(0)); else dc.strokeEllipse(caja(0.6));
+      dc.setFillColor(x ? C.negro : C.blanco);
+      dc.fillEllipse(new Rect(k * paso + (paso - t) / 2, altoTotal - 5 - t / 2, t, t));
     });
   }
   return dc.getImage();
@@ -267,14 +268,16 @@ function lineaSqueeze(pila, sq, tam, largo) {
   texto(f, largo ? `${SQZ_NOMBRE[sq.color]}: ${SQZ_TEXTO[sq.color]} · ${adx}` : `${SQZ_NOMBRE[sq.color]} · ${adx}`, tam, C.text);
   return f;
 }
-// «Comprimido» o «Liberado» y desde cuándo, con su círculo relleno o hueco
+// «Comprimido» o «Liberado» y desde cuándo, en una etiqueta negra o blanca
 function lineaCompresion(pila, sq, tam, largo) {
   if (sq.velas == null) return;   // una copia guardada por la versión anterior no lo trae
   const f = pila.addStack(); f.layoutHorizontally(); f.centerAlignContent(); f.spacing = 5;
-  const c = f.addStack(); c.size = new Size(tam - 2, tam - 2); c.cornerRadius = (tam - 2) / 2;
-  if (sq.comprimido) c.backgroundColor = C.text; else { c.borderWidth = 1.5; c.borderColor = C.text; }
+  const c = f.addStack(); c.setPadding(0, 7, 0, 7); c.cornerRadius = 8;
+  c.backgroundColor = sq.comprimido ? C.negro : C.blanco;
+  if (sq.comprimido) { c.borderWidth = 1; c.borderColor = C.muted; }
+  texto(c, sq.comprimido ? 'Comprimido' : 'Liberado', tam, sq.comprimido ? C.blanco : C.negro, 'semibold');
   const n = `${sq.velas} vela${sq.velas === 1 ? '' : 's'}`;
-  texto(f, (sq.comprimido ? 'Comprimido' : 'Liberado') + (largo ? ` desde hace ${n} (${duracion(sq.velas)})` : ` · ${n}`), tam, C.text, 'semibold');
+  texto(f, largo ? `desde hace ${n} (${duracion(sq.velas)})` : n, tam, C.text, 'semibold');
 }
 function cabecera(w, puente, titulo) {
   const f = w.addStack(); f.layoutHorizontally(); f.centerAlignContent(); f.spacing = 5;
@@ -296,6 +299,7 @@ function widgetPequeno(w, s, puente) {
     w.addImage(dibujoSqueeze(s.sqz.barras.slice(-16), 130, 20)).imageSize = new Size(130, 20);
     w.addSpacer(3);
     lineaSqueeze(w, s.sqz, 11, false);
+    w.addSpacer(3);
     lineaCompresion(w, s.sqz, 11, false);
   }
   if (puente.color === C.down) { w.addSpacer(2); texto(w, puente.texto, 10, C.down); }
@@ -303,10 +307,9 @@ function widgetPequeno(w, s, puente) {
 
 function widgetMediano(w, s, puente) {
   cabecera(w, puente, 'iTraidingPanel');
-  w.addSpacer(4);
   const fila = w.addStack(); fila.layoutHorizontally(); fila.spacing = 12;
-  activo(fila, 'US100', s.us100, 22); fila.addSpacer();
-  activo(fila, 'Oro', s.oro, 22);
+  activo(fila, 'US100', s.us100, 20); fila.addSpacer();
+  activo(fila, 'Oro', s.oro, 20);
   w.addSpacer();
   if (s.sqz) {
     const f = w.addStack(); f.layoutHorizontally(); f.centerAlignContent(); f.spacing = 8;
@@ -317,7 +320,7 @@ function widgetMediano(w, s, puente) {
     lineaSqueeze(g, s.sqz, 11, false); lineaCompresion(g, s.sqz, 11, false);
   }
   const ev = s.eventos[0];
-  if (ev) { w.addSpacer(3); texto(w, `${diaCorto(ev.t, Date.now())} ${hora(ev.t)} · ${ev.pais} · ${ev.titulo}`, 11, C.muted); }
+  if (ev) { w.addSpacer(2); texto(w, `${diaCorto(ev.t, Date.now())} ${hora(ev.t)} · ${ev.pais} · ${ev.titulo}`, 11, C.muted); }
 }
 
 function widgetGrande(w, s, puente) {
@@ -332,9 +335,10 @@ function widgetGrande(w, s, puente) {
   if (s.sqz) {
     texto(w, 'Squeeze + ADX · US100 15M', 12, C.muted, 'semibold');
     w.addSpacer(3);
-    w.addImage(dibujoSqueeze(s.sqz.barras, 300, 35, s.sqz.circulos)).imageSize = new Size(300, 35);
-    w.addSpacer(3);
+    w.addImage(dibujoSqueeze(s.sqz.barras, 300, 39, s.sqz.circulos)).imageSize = new Size(300, 39);
+    w.addSpacer(5);
     lineaCompresion(w, s.sqz, 12, true);
+    w.addSpacer(3);
     lineaSqueeze(w, s.sqz, 12, true);
     const extra = [s.sqz.fuerte && (s.sqz.color === 0 || s.sqz.color === 2) ? `Tendencia ${s.sqz.color === 0 ? 'alcista' : 'bajista'} con ADX` : null,
       textoEvento(s.sqz.evento) || null].filter(Boolean).join(' · ');
@@ -369,7 +373,7 @@ function bloqueo(w, s, familia) {
   const corto = (n) => flecha(n) + fmt(Math.abs(n), 1) + '%';
   const l1 = w.addText(`US100 ${fmt(q.precio, 0)} ${corto(q.cambio)}`); l1.font = Font.semiboldSystemFont(13); l1.minimumScaleFactor = 0.7; l1.lineLimit = 1;
   const l2 = w.addText(`Oro ${fmt(s.oro.precio, 0)} ${corto(s.oro.cambio)}`); l2.font = Font.systemFont(13); l2.minimumScaleFactor = 0.7; l2.lineLimit = 1;
-  const l3 = w.addText(s.sqz ? s.sqz.velas == null ? `Squeeze ${SQZ_NOMBRE[s.sqz.color].toLowerCase()}` : `${SQZ_NOMBRE[s.sqz.color]} ${s.sqz.comprimido ? '● comprimido' : '○ liberado'}` : 'Squeeze —'); l3.font = Font.systemFont(13); l3.minimumScaleFactor = 0.7; l3.lineLimit = 1;
+  const l3 = w.addText(s.sqz ? s.sqz.velas == null ? `Squeeze ${SQZ_NOMBRE[s.sqz.color].toLowerCase()}` : `${SQZ_NOMBRE[s.sqz.color]}, ${s.sqz.comprimido ? 'comprimido' : 'liberado'}` : 'Squeeze —'); l3.font = Font.systemFont(13); l3.minimumScaleFactor = 0.7; l3.lineLimit = 1;
 }
 
 // ===== Montaje =====

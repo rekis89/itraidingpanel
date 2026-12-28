@@ -388,20 +388,29 @@
   @keyframes pvIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   .pv-in { animation: pvIn .5s ease both; }
   @media (prefers-reduced-motion: reduce) { .pv-live, .pv-in { animation: none; } .pv-meter > span { transition: none; } }
-  /* Squeeze comprimido o liberado: los círculos de tu indicador (relleno = comprimido, hueco = liberado) */
-  .sq { margin: 12px 0 2px; padding: 14px 16px; border-radius: 20px; background: var(--hueco); }
+  /* Squeeze, dentro del análisis: el del ADX y el de comprimido (negro) o liberado (claro), como los círculos de tu indicador */
+  .sq { margin: 12px 0 2px; padding: 14px 16px; border-radius: 20px; background: var(--hueco); --filo-n: #0000; --filo-c: var(--borde); }   /* el borde solo donde hace falta: el claro sobre claro y el negro sobre oscuro */
+  @media (prefers-color-scheme: dark) { .sq { --filo-n: #a0b3aa; --filo-c: #0000; } }
   .sq-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
   .sq-chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 99px; font-size: 13px; font-weight: 700; letter-spacing: .4px;
-             color: var(--text); box-shadow: inset 0 0 0 2px var(--muted); }
-  .sq-chip.on { background: var(--text); color: var(--card); box-shadow: none; }
+             background: #fff; color: #000; box-shadow: inset 0 0 0 1.5px var(--filo-c); }
+  .sq-chip.on { background: #000; color: #fff; box-shadow: inset 0 0 0 1.5px var(--filo-n); }
+  .sq-chip.up { background: var(--f-up); color: var(--s-up); box-shadow: none; } .sq-chip.down { background: var(--f-down); color: var(--s-down); box-shadow: none; }
   .sq-chip svg { width: 18px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   .sq-time { font-size: 13px; }
-  .sq-dots { display: flex; gap: 4px; margin: 12px 0 2px; }
-  .sq-dots i { flex: 1 1 0; max-width: 11px; aspect-ratio: 1; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--muted); }
-  .sq-dots i.on { background: var(--text); box-shadow: none; }
-  .sq-imp { font-size: 13px; font-weight: 600; margin-top: 10px; } .sq-imp.up { color: var(--up); } .sq-imp.down { color: var(--down); }
-  .sq-txt { font-size: 12px; color: var(--muted); margin-top: 4px; }
-  .sq.stale .sq-row, .sq.stale .sq-dots { opacity: .55; }
+  .sq-dots { display: flex; gap: 3px; margin: 12px 0 2px; max-width: 344px; padding: 4px 8px; border-radius: 99px; background: #7c8f86; }   /* banda gris: se ven igual de bien el negro y el blanco */
+  .sq-dots i { flex: 1 1 0; max-width: 11px; aspect-ratio: 1; border-radius: 50%; background: #fff; }
+  .sq-dots i.on { background: #000; }
+  /* Las barras del Squeeze: hacia arriba, alcista; hacia abajo, bajista; llenas, crece; apagadas, se frena */
+  .sq-bars { display: block; width: 100%; max-width: 356px; height: 46px; margin: 12px 0 4px; }
+  .sq-bars .c0 { fill: var(--f-up); } .sq-bars .c1 { fill: var(--f-up); opacity: .45; } .sq-bars .c2 { fill: var(--f-down); } .sq-bars .c3 { fill: var(--f-down); opacity: .5; }
+  .sq-bars line { stroke: var(--borde); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .sq-adx { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; margin-top: 8px; }
+  .sq-adx > i { position: relative; flex: 1 1 90px; max-width: 190px; height: 8px; border-radius: 99px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+  .sq-adx > i > u { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--accent); }
+  .sq-adx > i > s { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--text); }
+  .sq-txt { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .sq.stale .sq-row, .sq.stale .sq-dots, .sq.stale .sq-bars, .sq.stale .sq-adx { opacity: .55; }
   .panel { margin-bottom: 16px; background: var(--card); border-radius: 26px; padding: 20px; box-shadow: var(--sombra); }
   @media (min-width: 760px) { .panel { padding: 24px; } }
   .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -1713,9 +1722,9 @@ function superTrend(cd, n, mult) {
 // Solo en los activos con «sqz: true» (el Nasdaq: US100 de FTMO y QQQ; y el oro de FTMO) y en 15M, que es donde lo usas en MT5.
 // En el US100 y el oro de FTMO NO se calcula aquí: se enseña lo que tu indicador escribe en MT5 (lo publica el puente,
 // ver sqzFromMt5). Este cálculo queda solo para el QQQ, que no está en tu MT5.
-// Mismo cálculo: Squeeze Momentum de LazyBear (20, 2, 20, 20), ADX 14/14 con nivel clave 20 y la compresión
+// Mismo cálculo: Squeeze Momentum de LazyBear (20, 2, 20, 20), ADX 14/14 con nivel clave 23 y la compresión
 // (los círculos, ver sqzCircles). Estados (en tu MT5: verde claro, verde oscuro, rojo claro y rojo oscuro): aquí también con ▲ △ ▼ ▽.
-const SQZ = { bb: 20, mult: 2, kc: 20, mom: 20, adx: 14, di: 14, key: 20 };   // nivel clave 20, como en tu gráfico de MT5
+const SQZ = { bb: 20, mult: 2, kc: 20, mom: 20, adx: 14, di: 14, key: 23 };   // nivel clave 23, como en tu gráfico de MT5
 const SQZ_ICON = ['▲', '△', '▼', '▽'];
 const SQZ_COLOR = ['Verde claro', 'Verde oscuro', 'Rojo claro', 'Rojo oscuro'];
 const SQZ_CIR = { bb: 1.5, kc: 1.5 };   // círculos: Bandas y canales de Keltner con 1,5, como tu indicador (y LazyBear)
@@ -1806,32 +1815,58 @@ function sqzFromMt5(a, cd) {
   return { name, own: true, info: true, value: fmt(q.squeeze), score: 0,
            sqz: c, text: parts.join(' · ') };
 }
-// Recuadro «Squeeze» de cada tarjeta: comprimido o liberado, desde cuándo, los últimos círculos y hacia dónde va el impulso (15M).
-// En el US100 y el oro de FTMO, lo que dice tu indicador en MT5; en los demás (o si el indicador no llega), la misma cuenta con las velas de la web.
+// Los dos recuadros del Squeeze dentro del análisis, siempre en 15M: el Squeeze + ADX (solo donde tienes tu indicador, ver sqz en ASSETS)
+// y si está comprimido o liberado. En el US100 y el oro de FTMO, lo que dice tu indicador en MT5; en los demás
+// (o si el indicador no llega), la misma cuenta con las velas de la web.
+const SQ_CHIP = ['IMPULSO ALCISTA', 'IMPULSO ALCISTA', 'IMPULSO BAJISTA', 'IMPULSO BAJISTA'];
 function sqPaint(a) {
-  const el = $('sq-' + a.id), mem = cachedCandles(a, '15m'), cd = mem && mem.data;
-  if (!el) return;
-  if (!cd || cd.c.length < 60) { el.hidden = true; return; }
+  const el = $('sq-' + a.id), elA = $('sqa-' + a.id), mem = cachedCandles(a, '15m'), cd = mem && mem.data;
+  if (!el) return;   // el análisis está cerrado
+  if (!cd || cd.c.length < 60) { el.hidden = true; if (elA) elA.hidden = true; return; }
   const d = a.source === 'mt5' && (mt5Mem[a.id] || {}).data, q = d && d.squeeze && d.squeeze['15m'], p = q && q.params || {};
-  const st = sqzCircles(cd, p.cruz_bb, p.cruz_kc), lastT = cd.t[cd.t.length - 1];
-  const local = t => t - new Date(t * 1000).getTimezoneOffset() * 60;
-  const own = !!q && q.compresion != null && q.velas_estado > 0 && local(q.vela) === lastT;   // el de tu indicador, si es el de esta misma vela
-  let on = st[st.length - 1], n = sqzRun(st), clr;
-  if (own) { on = q.compresion; n = q.velas_estado; clr = q.color; }
-  else { const z = squeeze(cd); clr = z.clr[z.clr.length - 1]; }
+  const lastT = cd.t[cd.t.length - 1], local = t => t - new Date(t * 1000).getTimezoneOffset() * 60;
+  const own = !!q && local(q.vela) === lastT;   // el de tu indicador, si es el de esta misma vela
+  const z = squeeze(cd), i = cd.c.length - 1;
+  const put = (box, html) => {
+    if (box.dataset.h !== html) { box.innerHTML = html; box.dataset.h = html; }
+    box.classList.toggle('stale', isStale(a) || !!(mxState[a.id + '|15m'] || {}).stale);
+    box.hidden = false;
+  };
+  const head = (t, mine) => `<div class="pv-head"><b>${t}</b><span class="pv-tag">${mine ? 'tu indicador · ' : ''}15M</span></div>`;
+  if (elA) {
+    const mine = own && q.squeeze != null && q.adx != null && SQZ_ICON[q.color] != null;
+    const c = mine ? q.color : z.clr[i], v = mine ? q.squeeze : z.val[i], ax = mine ? q.adx : z.adx[i], a1 = mine ? q.adx_prev : z.adx[i - 1];
+    if (SQZ_ICON[c] == null || ax == null) elA.hidden = true;
+    else {
+      const key = p.nivel != null ? p.nivel : SQZ.key, up = ax > a1, above = ax > key, dir = c === 0 ? 1 : c === 2 ? -1 : 0;
+      const trend = up && (above || (mine && p.sobre_nivel === false)) && dir;
+      const vals = z.val.slice(-24), clrs = z.clr.slice(-24), top = Math.max(...vals.map(x => Math.abs(x || 0)), 1e-9);
+      const bars = vals.map((x, k) => { const h = Math.max(1, Math.abs(x || 0) / top * 21); return `<rect class="c${clrs[k]}" x="${k * 10 + 1.5}" y="${(x >= 0 ? 22 - h : 22).toFixed(1)}" width="7" height="${h.toFixed(1)}" rx="1"/>`; }).join('');
+      const back = t => Math.max(0, Math.round((lastT - local(t)) / 900)), ev = z.events[z.events.length - 1];
+      const last = mine && q.ultima && SQZ_LAST[q.ultima.tipo] ? `${SQZ_LAST[q.ultima.tipo]} ${agoText(back(q.ultima.vela))}`
+        : ev ? `${SQZ_LAST[{ alza: 0, baja: 1, pos: 2, neg: 3 }[ev.kind]]} ${agoText(i - ev.i)}` : '';
+      const warn = a.source === 'mt5' && !mine ? (sqzFromMt5(a, cd).value === '—' ? sqzFromMt5(a, cd).text : 'Calculado por la web mientras llega el dato de tu indicador') : '';
+      put(elA, `${head('Squeeze + ADX', mine)}
+    <div class="sq-row"><span class="sq-chip ${c < 2 ? 'up' : 'down'}">${SQZ_ICON[c]} ${SQ_CHIP[c]}</span>
+      <span class="sq-time">${c === 0 || c === 2 ? '<b>crece</b>' : '<b>se frena</b>'} · ${SQZ_COLOR[c].toLowerCase()} (${fmt(v)})</span></div>
+    <svg class="sq-bars" viewBox="0 0 240 44" preserveAspectRatio="none" role="img" aria-label="Squeeze en las últimas 24 velas de 15 minutos: barras hacia arriba, alcista; hacia abajo, bajista"><line x1="0" x2="240" y1="22" y2="22"/>${bars}</svg>
+    <div class="sq-adx"><span>ADX <b>${fmt(ax, 1)}</b> ${up ? '↑ subiendo' : '↓ bajando'}</span><i aria-hidden="true" title="La raya es tu nivel clave: ${fmt(key, 0)}"><u style="width:${Math.min(100, ax * 2).toFixed(0)}%"></u><s style="left:${Math.min(100, key * 2)}%"></s></i></div>
+    <div class="sq-txt">${trend ? `Tendencia ${dir > 0 ? 'ALCISTA' : 'BAJISTA'} con fuerza, alineada con el Squeeze.` : above ? `El ADX está por encima de tu nivel clave (${fmt(key, 0)}).` : `El ADX está por debajo de tu nivel clave (${fmt(key, 0)}): aún sin tendencia clara.`}${last ? (last.startsWith('el ADX') ? ` E${last.slice(1)}.` : ` El Squeeze ${last}.`) : ''}</div>
+    ${warn ? `<div class="sq-txt">${warn}</div>` : ''}`);
+    }
+  }
+  const st = sqzCircles(cd, p.cruz_bb, p.cruz_kc), mine = own && q.compresion != null && q.velas_estado > 0;
+  const on = mine ? q.compresion : st[i], n = mine ? q.velas_estado : sqzRun(st), clr = mine ? q.color : z.clr[i];
   if (on == null) { el.hidden = true; return; }
   const min = n * 15, dur = min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}`;
   const arrows = on ? '<path d="M1 7h6M4.500 3.500 8 7l-3.500 3.500M19 7h-6M15.500 3.500 12 7l3.500 3.500"/>' : '<path d="M8 7H1.500M5 3.500 1.500 7 5 10.500M12 7h6.500M15 3.500 18.500 7 15 10.500"/>';
-  const html = `<div class="pv-head"><b>Squeeze</b><span class="pv-tag">${own ? 'tu indicador · ' : ''}15M</span></div>
+  put(el, `${head('Squeeze: compresión', mine)}
     <div class="sq-row"><span class="sq-chip${on ? ' on' : ''}"><svg viewBox="0 0 20 14" aria-hidden="true">${arrows}</svg>${on ? 'COMPRIMIDO' : 'LIBERADO'}</span>
       <span class="sq-time">hace <b>${n} vela${n === 1 ? '' : 's'}</b> (${dur})</span></div>
-    <div class="sq-dots" role="img" aria-label="Últimas 24 velas de 15 minutos: círculo relleno, comprimido; hueco, liberado" title="Últimas 24 velas: relleno = comprimido, hueco = liberado">${
+    <div class="sq-dots" role="img" aria-label="Últimas 24 velas de 15 minutos: círculo negro, comprimido; claro, liberado" title="Últimas 24 velas: negro = comprimido, claro = liberado">${
       st.slice(-24).map(x => `<i${x ? ' class="on"' : ''}></i>`).join('')}</div>
-    ${SQZ_ICON[clr] ? `<div class="sq-imp ${clr < 2 ? 'up' : 'down'}">${SQZ_ICON[clr]} ${SQZ_TEXT[clr][0].toUpperCase()}${SQZ_TEXT[clr].slice(1)}</div>` : ''}
-    <div class="sq-txt">${on ? 'El precio está apretado: puede venir un movimiento fuerte, aún sin saber hacia dónde.' : 'Fuera de la compresión: el precio se mueve con holgura.'}</div>`;
-  if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
-  el.classList.toggle('stale', isStale(a) || !!(mxState[a.id + '|15m'] || {}).stale);
-  el.hidden = false;
+    ${!elA && SQZ_ICON[clr] ? `<div class="sq-txt">${SQZ_ICON[clr]} ${SQZ_TEXT[clr][0].toUpperCase()}${SQZ_TEXT[clr].slice(1)}.</div>` : ''}
+    <div class="sq-txt">${on ? 'El precio está apretado: puede venir un movimiento fuerte, aún sin saber hacia dónde.' : 'Fuera de la compresión: el precio se mueve con holgura.'}</div>`);
 }
 // ===================== ZONAS CLAVE DE SOPORTE Y RESISTENCIA =====================
 // Se calculan en el momento de pulsar Analizar, con las velas que ya hay (las de tu MT5 en el US100 y el oro):
@@ -2192,13 +2227,6 @@ function analyze(cd, a, htfCd) {
           + (st.barsSince !== null ? ` · cambió ${agoText(st.barsSince)}` : '') });
   }
 
-  // --- Tu Squeeze + ADX: en el Nasdaq (US100 y QQQ) y en el oro de FTMO, solo en 15M, donde lo tienes en MT5. Informativo: no suma ---
-  if (a.sqz) {
-    const sq = barSeconds(cd.t) !== TF_SEC['15m'] ? null : a.source === 'mt5' ? sqzFromMt5(a, cd) : squeezeCheck(cd);
-    checks.push(sq || { name: `Squeeze + ADX (${SQZ.mom}, ${SQZ.adx})`, own: true, info: true, value: '—', score: 0,
-                        text: 'Solo en 15M, como tu indicador de MT5: elige 15M arriba para verlo' });
-  }
-
   // --- Indicadores clásicos ---
   s = r < 30 ? 1 : r > 70 ? -1 : 0;
   checks.push({ name: 'RSI (14)', value: fmt(r, 1), score: s,
@@ -2220,6 +2248,14 @@ function analyze(cd, a, htfCd) {
   // --- VWAP del día: informativo, no suma (el precio contra la EMA 20 ya mira casi lo mismo) ---
   const vc = vwapCheck(cd, a);
   if (vc) checks.push(vc);
+
+  // --- Tu Squeeze + ADX: en el Nasdaq (US100 y QQQ) y en el oro de FTMO, solo en 15M, donde lo tienes en MT5. Informativo: no suma.
+  // En la web va en su propio recuadro, debajo de la lista (sqPaint); aquí se queda para el análisis del día ---
+  if (a.sqz) {
+    const sq = barSeconds(cd.t) !== TF_SEC['15m'] ? null : a.source === 'mt5' ? sqzFromMt5(a, cd) : squeezeCheck(cd);
+    checks.push(sq ? { ...sq, box: true } : { box: true, name: `Squeeze + ADX (${SQZ.mom}, ${SQZ.adx})`, own: true, info: true, value: '—', score: 0,
+                        text: 'Solo en 15M, como tu indicador de MT5: elige 15M arriba para verlo' });
+  }
 
   const total = checks.reduce((acc, c) => acc + c.score, 0);
   const verdict = total >= THRESHOLD ? 'buy' : total <= -THRESHOLD ? 'sell' : 'neutral';
@@ -2510,7 +2546,6 @@ function renderCards() {
       </div>
       ${a.source === 'mt5' ? `<div class="src-note wait" id="note-${a.id}">Leyendo los datos de tu MT5…</div>` : ''}
       ${a.pvny ? `<div class="pv" id="pv-${a.id}"><div class="pv-head"><b>Primera vela NY</b></div><div class="pv-sub">Cargando la señal de tu robot…</div></div>` : ''}
-      <div class="sq" id="sq-${a.id}" hidden></div>
       <div class="error" id="err-${a.id}"></div>
       <div class="an-row" id="anrow-${a.id}">
         <button class="primary" data-analyze="${a.id}">Analizar</button>
@@ -2622,20 +2657,22 @@ async function runAnalysis(a, btn) {
       ${chartLegend(a, r.vwap)}
       <div class="chart-actions"><button data-expand="${a.id}">⤢ Ampliar gráfico</button></div>
       <ul class="checks">
-        ${r.checks.map(c => `
+        ${r.checks.filter(c => !c.box).map(c => `
           <li>
-            ${c.sqz != null ? `<span class="${c.sqz < 2 ? 'up' : 'down'}" title="Squeeze: ${SQZ_TEXT[c.sqz]}">${SQZ_ICON[c.sqz]}</span>`
-                      : `<span class="${(c.icon ?? c.score) > 0 ? 'up' : (c.icon ?? c.score) < 0 ? 'down' : 'muted'}">${ICON[c.icon ?? c.score]}</span>`}
+            <span class="${(c.icon ?? c.score) > 0 ? 'up' : (c.icon ?? c.score) < 0 ? 'down' : 'muted'}">${ICON[c.icon ?? c.score]}</span>
             <span><b>${c.name}</b>${c.own ? ' <span class="tag">tuyo</span>' : ''}${c.info ? ' <span class="muted info-tag">no suma</span>' : ''}<br><span class="muted">${c.text}</span></span>
             <span class="val">${c.value}</span>
           </li>`).join('')}
       </ul>
+      ${a.sqz ? `<div class="sq" id="sqa-${a.id}" hidden></div>` : ''}
+      <div class="sq" id="sq-${a.id}" hidden></div>
       <div class="bt" id="bt-${a.id}"><span class="muted"><span class="spinner"></span>Calculando la fiabilidad de las señales…</span></div>
       <details class="zn" id="zn-${a.id}"${store.get('znCerrado') === '1' ? '' : ' open'}>
         <summary class="zn-head"><b>🎯 Zonas clave ahora</b><span class="zn-sum muted"><span class="spinner"></span>calculando…</span><span class="zn-car" aria-hidden="true">▾</span></summary>
         <div class="zn-body"></div></details>
       ${a.source === 'mt5' ? lectorHtml(a) : ''}
       <button class="an-close-end" data-collapse-end="${a.id}" aria-label="Contraer el análisis de ${a.name}" title="Contraer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>`;
+    sqPaint(a);
     res.classList.add('show');
     $('anrow-' + a.id).classList.add('open');
     res.querySelector('[data-collapse-end]').addEventListener('click', () => collapseAnalysis(a.id, true));
