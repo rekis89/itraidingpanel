@@ -2676,18 +2676,21 @@ function tfSet(v) {
 // Marca en el menú la sección que estás viendo y, al pulsar, baja hasta ella.
 (function () {
   const links = [...document.querySelectorAll('#nav a')], target = (l) => $(l.hash.slice(1));
-  let queued = false;
+  let queued = false, picked = null;   // picked: la sección pulsada, marcada hasta que muevas tú la página
   const paint = () => {
     queued = false;
     const seen = links.filter(l => target(l).offsetHeight);
     const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
-    const cur = end && scrollY > 0 ? seen.at(-1) : seen.filter(l => target(l).getBoundingClientRect().top < innerHeight * .4).at(-1) || seen[0];
+    // Cuenta plegada es muy baja: se mira solo lo alto de la pantalla para no marcar ya la siguiente
+    const cur = seen.includes(picked) ? picked
+      : end && scrollY > 0 ? seen.at(-1) : seen.filter(l => target(l).getBoundingClientRect().top < 120).at(-1) || seen[0];
     links.forEach(l => l === cur ? l.setAttribute('aria-current', 'true') : l.removeAttribute('aria-current'));
   };
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(paint); } };
   addEventListener('scroll', queue, { passive: true }); addEventListener('resize', queue);
+  ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach(t => addEventListener(t, () => { picked = null; }, { passive: true, capture: true }));
   links.forEach(l => l.addEventListener('click', (e) => {
-    e.preventDefault();
+    e.preventDefault(); picked = l; paint();
     const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
     if (l.hash === '#inicio') scrollTo({ top: 0, behavior }); else target(l).scrollIntoView({ behavior, block: 'start' });
   }));
