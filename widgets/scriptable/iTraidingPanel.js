@@ -3,7 +3,8 @@
 // Lee los mismos datos públicos que tu web:
 //   · las velas del US100 y del oro que el puente de tu ordenador sube desde tu MT5 (FTMO)
 //   · el calendario de eventos de alto impacto (Forex Factory, copiado por GitHub cada 3 h)
-// Calcula el Squeeze + ADX del US100 en 15M igual que tu indicador de MT5 (y que la web).
+// Calcula el Squeeze + ADX del US100 en 15M igual que tu indicador de MT5 (y que la web), y dice si está
+// comprimido (círculo relleno: puede venir un movimiento fuerte) o liberado (círculo hueco).
 // SOLO LEE: no toca tu MetaTrader, tus robots, tu cuenta ni tu web. Tus posiciones no salen
 // aquí porque van cifradas con tu contraseña.
 // Tamaños: pequeño, mediano y grande; y en la pantalla de bloqueo (rectángulo, círculo y línea).
@@ -23,7 +24,7 @@ const C = {   // los colores de tu web
 };
 
 // ===== Squeeze + ADX: copia exacta de tu SQZ_ADX_TTM_Avisos.mq5 (los mismos parámetros que tu gráfico) =====
-const SQZ = { bb: 20, mult: 2, kc: 20, mom: 20, adx: 14, di: 14, key: 20 };
+const SQZ = { bb: 20, mom: 20, adx: 14, di: 14, key: 23, cirBB: 1.5, cirKC: 1.5 };   // si llegan los de tu indicador, mandan esos
 const SQZ_HEX = ['#22e07a', '#15803d', '#ff5c5c', '#9f1d1d'];
 const SQZ_NOMBRE = ['Verde claro', 'Verde oscuro', 'Rojo claro', 'Rojo oscuro'];
 const SQZ_TEXTO = ['impulso alcista que crece', 'impulso alcista que se frena', 'impulso bajista que crece', 'impulso bajista que se frena'];
@@ -31,7 +32,6 @@ const SQZ_TEXTO = ['impulso alcista que crece', 'impulso alcista que se frena', 
 function squeeze(cd) {
   const { h, l, c } = cd, n = c.length, E = null;
   const sma = (a, i, p) => { if (i < p - 1) return E; let t = 0; for (let k = i - p + 1; k <= i; k++) { if (a[k] === E) return E; t += a[k]; } return t / p; };
-  const stdev = (a, i, p) => { const m = sma(a, i, p); if (m === E) return E; let t = 0; for (let k = i - p + 1; k <= i; k++) t += (a[k] - m) ** 2; return Math.sqrt(t / p); };
   const linreg = (a, i, p) => {
     if (i < p - 1) return E;
     let sx = 0, sy = 0, sxx = 0, sxy = 0;
@@ -46,7 +46,7 @@ function squeeze(cd) {
     return c[i] - ((hh + ll) / 2 + sma(c, i, p)) / 2;
   };
   const rma = (x, r, i, p) => { r[i] = x[i] === E ? E : (i > 0 && r[i - 1] !== E) ? (r[i - 1] * (p - 1) + x[i]) / p : sma(x, i, p); };
-  const tr = [], src = [], val = [], clr = [], pdm = [], mdm = [], rtr = [], rp = [], rm = [], dip = [], dim = [], dx = [], adx = [], comp = [];
+  const tr = [], src = [], val = [], clr = [], pdm = [], mdm = [], rtr = [], rp = [], rm = [], dip = [], dim = [], dx = [], adx = [];
   for (let i = 0; i < n; i++) {
     tr[i] = i === 0 ? E : Math.max(h[i] - l[i], Math.abs(h[i] - c[i - 1]), Math.abs(l[i] - c[i - 1]));
     src[i] = momSrc(i, SQZ.mom);
@@ -60,9 +60,6 @@ function squeeze(cd) {
     else { dip[i] = i > 0 ? dip[i - 1] : E; dim[i] = i > 0 ? dim[i - 1] : E; }
     dx[i] = dip[i] !== E && dim[i] !== E ? 100 * Math.abs(dip[i] - dim[i]) / ((dip[i] + dim[i]) || 1) : E;
     rma(dx, adx, i, SQZ.adx);
-    const bb = sma(c, i, SQZ.bb), kc = sma(c, i, SQZ.kc), dev = sma(tr, i, SQZ.bb), sd = stdev(c, i, SQZ.bb);
-    comp[i] = bb === E || kc === E || dev === E || sd === E ? E
-      : (bb - SQZ.mult * sd >= kc - dev * 1.5) || (bb + SQZ.mult * sd <= kc + dev * 1.5);
   }
   const events = [];
   for (let i = 2; i < n; i++) {
@@ -73,19 +70,38 @@ function squeeze(cd) {
     if (val[i] > 0 && val[i - 1] <= 0) events.push({ i, kind: 'pos' });
     if (val[i] <= 0 && val[i - 1] > 0) events.push({ i, kind: 'neg' });
   }
-  return { val, clr, adx, comp, events };
+  return { val, clr, adx, events };
+}
+
+// Los círculos, vela a vela, como en la web: true = comprimido (Bandas de Bollinger dentro de los canales de Keltner), false = liberado
+function circulos({ h, l, c }, mB, mK) {
+  const p = SQZ.bb, out = [], tr = c.map((x, i) => i ? Math.max(h[i] - l[i], Math.abs(h[i] - c[i - 1]), Math.abs(l[i] - c[i - 1])) : null);
+  for (let i = 0; i < c.length; i++) {
+    if (i < p) { out.push(null); continue; }
+    let m = 0, r = 0, v = 0;
+    for (let k = i - p + 1; k <= i; k++) { m += c[k]; r += tr[k]; }
+    m /= p; r /= p;
+    for (let k = i - p + 1; k <= i; k++) v += (c[k] - m) ** 2;
+    out.push(mB * Math.sqrt(v / p) < mK * r);
+  }
+  return out;
 }
 
 // Resumen del Squeeze en la última vela de 15 min cerrada (las mismas 300 velas que usa la web)
 function resumenSqueeze(d) {
   const v = (d.velas['15m'] || []).slice(-300);
   if (v.length < 60) return null;
-  const q = squeeze({ h: v.map(r => r[2]), l: v.map(r => r[3]), c: v.map(r => r[4]) });
+  const cd = { h: v.map(r => r[2]), l: v.map(r => r[3]), c: v.map(r => r[4]) }, q = squeeze(cd);
+  const ind = d.squeeze && d.squeeze['15m'], par = (ind && ind.params) || {};   // lo que dice tu indicador en MT5
+  const cir = circulos(cd, par.cruz_bb || SQZ.cirBB, par.cruz_kc || SQZ.cirKC);
   const i = v.length - 1, c = q.clr[i], a = q.adx[i], a1 = q.adx[i - 1];
   if (c === null || a === null) return null;
   const ev = q.events[q.events.length - 1];
+  let comprimido = cir[i], velas = 0;
+  while (velas <= i && cir[i - velas] === comprimido) velas++;
+  if (ind && ind.compresion != null && ind.velas_estado > 0 && ind.vela === v[i][0]) { comprimido = ind.compresion; velas = ind.velas_estado; }
   return {
-    color: c, adx: a, adxSube: a > a1, fuerte: a > a1 && a > SQZ.key, compresion: !!q.comp[i],
+    color: c, adx: a, adxSube: a > a1, fuerte: a > a1 && a > (par.nivel != null ? par.nivel : SQZ.key), comprimido, velas, circulos: cir.slice(-24),
     barras: q.val.slice(-24).map((x, k) => ({ v: x || 0, c: q.clr[i - 23 + k] })),
     evento: ev ? { kind: ev.kind, minutos: (i - ev.i) * 15 } : null,
   };
@@ -151,6 +167,7 @@ function mercadoAbierto(ms) {   // los CFD de índices de EE. UU. siguen el hora
   const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday), h = +p.hour;
   return (wd >= 1 && wd <= 4 && h !== 17) || (wd === 5 && h < 17) || (wd === 0 && h >= 18);
 }
+const duracion = (velas) => { const m = velas * 15, h = Math.floor(m / 60); return m < 60 ? `${m} min` : `${h} h${m % 60 ? ` ${m % 60} min` : ''}`; };
 const textoEvento = (ev) => !ev ? '' : (ev.kind === 'alza' ? 'Giró al alza' : ev.kind === 'baja' ? 'Giró a la baja'
   : ev.kind === 'pos' ? 'Cruzó a positivo' : 'Cruzó a negativo') + ' ' + (ev.minutos === 0 ? 'en la última vela' : hace(ev.minutos));
 
@@ -189,10 +206,12 @@ function estadoPuente(s, ahora) {
 }
 
 // ===== Dibujos =====
-// Histograma del Squeeze: las últimas 24 velas de 15 min con sus 4 colores de MT5
-function dibujoSqueeze(barras, ancho, alto) {
+// Histograma del Squeeze: las últimas 24 velas de 15 min con sus 4 colores de MT5. Si se le dan los círculos,
+// los pone debajo, uno por vela: relleno = comprimido, hueco = liberado
+function dibujoSqueeze(barras, ancho, altoTotal, cir) {
   const dc = new DrawContext();
-  dc.size = new Size(ancho, alto); dc.opaque = false; dc.respectScreenScale = true;
+  dc.size = new Size(ancho, altoTotal); dc.opaque = false; dc.respectScreenScale = true;
+  const alto = altoTotal - (cir ? 9 : 0);
   const max = Math.max(...barras.map(b => Math.abs(b.v)), 1e-9), mid = alto / 2, paso = ancho / barras.length;
   dc.setFillColor(C.line); dc.fillRect(new Rect(0, mid - 0.5, ancho, 1));
   barras.forEach((b, k) => {
@@ -200,6 +219,14 @@ function dibujoSqueeze(barras, ancho, alto) {
     dc.setFillColor(new Color(SQZ_HEX[b.c === null ? 1 : b.c]));
     dc.fillRect(new Rect(k * paso + paso * 0.15, b.v >= 0 ? mid - hgt : mid, paso * 0.7, hgt));
   });
+  if (cir) {
+    const t = Math.min(6, paso * 0.75);
+    dc.setFillColor(C.text); dc.setStrokeColor(C.muted); dc.setLineWidth(1.2);
+    cir.forEach((x, k) => {
+      const caja = (m) => new Rect(k * paso + (paso - t) / 2 + m, altoTotal - 7 + m, t - 2 * m, t - 2 * m);
+      if (x) dc.fillEllipse(caja(0)); else dc.strokeEllipse(caja(0.6));
+    });
+  }
   return dc.getImage();
 }
 // Línea del US100 de hoy (velas de 5 min)
@@ -240,6 +267,15 @@ function lineaSqueeze(pila, sq, tam, largo) {
   texto(f, largo ? `${SQZ_NOMBRE[sq.color]}: ${SQZ_TEXTO[sq.color]} · ${adx}` : `${SQZ_NOMBRE[sq.color]} · ${adx}`, tam, C.text);
   return f;
 }
+// «Comprimido» o «Liberado» y desde cuándo, con su círculo relleno o hueco
+function lineaCompresion(pila, sq, tam, largo) {
+  if (sq.velas == null) return;   // una copia guardada por la versión anterior no lo trae
+  const f = pila.addStack(); f.layoutHorizontally(); f.centerAlignContent(); f.spacing = 5;
+  const c = f.addStack(); c.size = new Size(tam - 2, tam - 2); c.cornerRadius = (tam - 2) / 2;
+  if (sq.comprimido) c.backgroundColor = C.text; else { c.borderWidth = 1.5; c.borderColor = C.text; }
+  const n = `${sq.velas} vela${sq.velas === 1 ? '' : 's'}`;
+  texto(f, (sq.comprimido ? 'Comprimido' : 'Liberado') + (largo ? ` desde hace ${n} (${duracion(sq.velas)})` : ` · ${n}`), tam, C.text, 'semibold');
+}
 function cabecera(w, puente, titulo) {
   const f = w.addStack(); f.layoutHorizontally(); f.centerAlignContent(); f.spacing = 5;
   texto(f, titulo, 12, C.muted, 'semibold');
@@ -257,9 +293,10 @@ function widgetPequeno(w, s, puente) {
   texto(w, flecha(s.us100.cambio) + ' ' + signo(s.us100.cambio), 13, colorCambio(s.us100.cambio), 'semibold');
   w.addSpacer();
   if (s.sqz) {
-    w.addImage(dibujoSqueeze(s.sqz.barras.slice(-16), 130, 22)).imageSize = new Size(130, 22);
-    w.addSpacer(4);
+    w.addImage(dibujoSqueeze(s.sqz.barras.slice(-16), 130, 20)).imageSize = new Size(130, 20);
+    w.addSpacer(3);
     lineaSqueeze(w, s.sqz, 11, false);
+    lineaCompresion(w, s.sqz, 11, false);
   }
   if (puente.color === C.down) { w.addSpacer(2); texto(w, puente.texto, 10, C.down); }
 }
@@ -274,9 +311,10 @@ function widgetMediano(w, s, puente) {
   if (s.sqz) {
     const f = w.addStack(); f.layoutHorizontally(); f.centerAlignContent(); f.spacing = 8;
     texto(f, 'Squeeze 15M', 11, C.muted, 'semibold');
-    f.addImage(dibujoSqueeze(s.sqz.barras, 180, 18)).imageSize = new Size(180, 18);
-    w.addSpacer(3);
-    lineaSqueeze(w, s.sqz, 11, false);
+    f.addImage(dibujoSqueeze(s.sqz.barras, 180, 25, s.sqz.circulos)).imageSize = new Size(180, 25);
+    w.addSpacer(2);
+    const g = w.addStack(); g.layoutHorizontally(); g.centerAlignContent(); g.spacing = 12;
+    lineaSqueeze(g, s.sqz, 11, false); lineaCompresion(g, s.sqz, 11, false);
   }
   const ev = s.eventos[0];
   if (ev) { w.addSpacer(3); texto(w, `${diaCorto(ev.t, Date.now())} ${hora(ev.t)} · ${ev.pais} · ${ev.titulo}`, 11, C.muted); }
@@ -294,11 +332,11 @@ function widgetGrande(w, s, puente) {
   if (s.sqz) {
     texto(w, 'Squeeze + ADX · US100 15M', 12, C.muted, 'semibold');
     w.addSpacer(3);
-    w.addImage(dibujoSqueeze(s.sqz.barras, 300, 26)).imageSize = new Size(300, 26);
+    w.addImage(dibujoSqueeze(s.sqz.barras, 300, 35, s.sqz.circulos)).imageSize = new Size(300, 35);
     w.addSpacer(3);
+    lineaCompresion(w, s.sqz, 12, true);
     lineaSqueeze(w, s.sqz, 12, true);
-    const extra = [s.sqz.compresion ? 'En compresión' : null,
-      s.sqz.fuerte && (s.sqz.color === 0 || s.sqz.color === 2) ? `Tendencia ${s.sqz.color === 0 ? 'alcista' : 'bajista'} con ADX` : null,
+    const extra = [s.sqz.fuerte && (s.sqz.color === 0 || s.sqz.color === 2) ? `Tendencia ${s.sqz.color === 0 ? 'alcista' : 'bajista'} con ADX` : null,
       textoEvento(s.sqz.evento) || null].filter(Boolean).join(' · ');
     if (extra) texto(w, extra, 11, C.muted);
   }
@@ -331,7 +369,7 @@ function bloqueo(w, s, familia) {
   const corto = (n) => flecha(n) + fmt(Math.abs(n), 1) + '%';
   const l1 = w.addText(`US100 ${fmt(q.precio, 0)} ${corto(q.cambio)}`); l1.font = Font.semiboldSystemFont(13); l1.minimumScaleFactor = 0.7; l1.lineLimit = 1;
   const l2 = w.addText(`Oro ${fmt(s.oro.precio, 0)} ${corto(s.oro.cambio)}`); l2.font = Font.systemFont(13); l2.minimumScaleFactor = 0.7; l2.lineLimit = 1;
-  const l3 = w.addText(s.sqz ? `Squeeze ${SQZ_NOMBRE[s.sqz.color].toLowerCase()}` : 'Squeeze —'); l3.font = Font.systemFont(13); l3.minimumScaleFactor = 0.7; l3.lineLimit = 1;
+  const l3 = w.addText(s.sqz ? s.sqz.velas == null ? `Squeeze ${SQZ_NOMBRE[s.sqz.color].toLowerCase()}` : `${SQZ_NOMBRE[s.sqz.color]} ${s.sqz.comprimido ? '● comprimido' : '○ liberado'}` : 'Squeeze —'); l3.font = Font.systemFont(13); l3.minimumScaleFactor = 0.7; l3.lineLimit = 1;
 }
 
 // ===== Montaje =====
