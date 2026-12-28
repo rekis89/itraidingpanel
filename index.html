@@ -6,8 +6,8 @@
 <title>iTraidingPanel</title>
 <!-- Instalable como app (móvil y ordenador) -->
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#f2f6f3" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b1310" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -21,14 +21,13 @@
      Verde vivo = sube/compra, rojo vivo = baja/venta, amarillo = neutral o aviso. Los rellenos --f-* son iguales en claro y en oscuro:
      el verde es claro con letra oscura y el rojo, oscuro con letra blanca, y siempre con signo, ▲▼ o palabra (apta para daltonismo). */
   :root {
-    --bg: #f2f6f3; --card: #fff; --hueco: #edf2ef; --alza: #fff; --line: #e3eae6; --borde: #7c8f86; --text: #11241d; --muted: #56665f;
+    --bg: #f2f2f7; --card: #fff; --hueco: #f0f0f5; --alza: #fff; --line: #e5e5ea; --borde: #85858b; --text: #1d1d1f; --muted: #5c5c62;
     --marca: #00755a; --sobre: #fff; --accent: #1f5fd0; --up: #0d7434; --down: #c81e1e; --t-up: #d6f7e1; --t-down: #ffe1e1; --neutral: #755200; --t-neutral: #fff3c2; --b-neutral: #e0ab00; --aviso: #755200; --sol: #ffcf3f;
     --f-up: #22c55e; --s-up: #04210f; --f-down: #d42020; --s-down: #fff; --f-neutral: #facc15; --s-neutral: #2b2000;
     --c-ambar: #8f4d00; --t-ambar: #fff0d6; --c-verde: #1c7a43; --t-verde: #dff5e4; --c-rosa: #bf2e58; --t-rosa: #ffe5ec;
     --c-lila: #5b45cf; --t-lila: #eae6ff; --c-agua: #0b6b80; --t-agua: #dcf2f6; --t-azul: #e0eefc;
-    --sombra: 0 1px 2px #11241d0a, 0 8px 24px #11241d0d; --sombra-alta: 0 10px 34px #0b1f1833;
-    --heroe: radial-gradient(90% 120% at 105% -10%, #1c9459 0, #1c945900 60%), radial-gradient(70% 90% at -10% 115%, #0fa3a3 0, #0fa3a300 60%), #006650;
-    --letra: ui-rounded, "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    --sombra: 0 1px 2px #0000000a; --sombra-alta: 0 12px 40px #0000002e, 0 2px 8px #00000014;
+    --letra: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, sans-serif;
     /* líneas de los gráficos (el código las lee de aquí) */
     --ch-up: #16a34a; --ch-down: #dc2626; --ch-ut: #2563eb; --ch-st: #ea580c; --ch-ema20: #0891b2; --ch-ema50: #7c8f86; --ch-ema200: #11241d;
     --ch-vwap: #7c3aed; --ch-day: #b57600; --ch-week: #d6336c; --ch-off: #63756c; --ch-res: #c79200; --ch-sup: #2563eb;
@@ -36,12 +35,11 @@
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #0b1310; --card: #15201b; --hueco: #1f2d27; --alza: #3a4d45; --line: #26352e; --text: #edf6f1; --muted: #a0b3aa;
+      --bg: #000; --card: #1c1c1e; --hueco: #2c2c2e; --alza: #55555a; --line: #38383a; --borde: #8e8e93; --text: #f5f5f7; --muted: #aeaeb4;
       --marca: #58dcae; --sobre: #06231a; --accent: #6aa8ff; --up: #2fd36c; --down: #ff6b6b; --t-up: #11351f; --t-down: #401a1c; --neutral: #facc15; --t-neutral: #2f280d; --b-neutral: #8a6d0a; --aviso: #facc15;
       --c-ambar: #ffc370; --t-ambar: #35291a; --c-verde: #84e0a1; --t-verde: #1a3324; --c-rosa: #ff9fb8; --t-rosa: #391f28;
       --c-lila: #b9abff; --t-lila: #29244a; --c-agua: #86d8e8; --t-agua: #17323a; --t-azul: #172c42;
-      --sombra: 0 0 #0000; --sombra-alta: 0 10px 34px #0009;
-      --heroe: radial-gradient(90% 120% at 105% -10%, #1f8f55 0, #1f8f5500 60%), radial-gradient(70% 90% at -10% 115%, #0a7575 0, #0a757500 60%), #004d3d;
+      --sombra: 0 0 #0000; --sombra-alta: 0 12px 40px #000c;
       --ch-up: #22c55e; --ch-down: #ef4444; --ch-ut: #3b82f6; --ch-st: #f97316; --ch-ema20: #4fd6ee; --ch-ema50: #a0b3aa; --ch-ema200: #ffffff;
       --ch-vwap: #a78bfa; --ch-day: #fbbf24; --ch-week: #f472b6; --ch-off: #8ba096; --ch-res: #facc15; --ch-sup: #5b95ff;
       color-scheme: dark;
@@ -147,10 +145,10 @@
 
   /* Ajustes como panel lateral que entra desde la izquierda */
   html.menu-open { overflow: hidden; }
-  #settingsModal { display: block; padding: 0; overflow: hidden; visibility: hidden; background: rgb(6 20 15 / 0);
+  #settingsModal { display: block; padding: 0; overflow: hidden; visibility: hidden; background: rgb(0 0 0 / 0);
                    -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0);
                    transition: background-color .4s, backdrop-filter .4s, -webkit-backdrop-filter .4s, visibility 0s .5s; }
-  #settingsModal.show { visibility: visible; background: rgb(6 20 15 / .6); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  #settingsModal.show { visibility: visible; background: rgb(0 0 0 / .42); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
                         transition: background-color .4s, backdrop-filter .4s, -webkit-backdrop-filter .4s; }
   #settingsModal .modal-box { position: absolute; top: 0; bottom: 0; left: 0; width: min(500px, 100%); max-width: none; margin: 0;
                               overflow-y: auto; overscroll-behavior: contain; border-radius: 0 30px 30px 0;
@@ -291,7 +289,7 @@
   .op-row > .muted:first-child { width: 48px; }
   .op-pick { display: inline-flex; padding: 4px; border-radius: 99px; background: var(--hueco); }
   .op-pick button { min-height: 40px; background: transparent; color: var(--muted); }
-  .op-pick button[aria-pressed="true"] { background: var(--alza); color: var(--text); box-shadow: 0 2px 8px #11241d1f; }
+  .op-pick button[aria-pressed="true"] { background: var(--alza); color: var(--text); box-shadow: 0 2px 8px #0000001f; }
   .op-row input { width: 84px; min-height: 40px; box-sizing: border-box; font-variant-numeric: tabular-nums; }
   .op-go { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .op-go a { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; min-height: 54px; padding: 12px 8px; text-align: center; border-radius: 20px; font-weight: 700; letter-spacing: .3px;
@@ -313,7 +311,7 @@
   .st-ctrl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
   .st-seg { display: inline-flex; padding: 4px; border-radius: 99px; background: var(--hueco); gap: 2px; }
   .st-seg button { border: 0; background: none; color: var(--muted); font-size: 13px; padding: 7px 13px; cursor: pointer; }
-  .st-seg button[aria-pressed="true"] { background: var(--alza); color: var(--text); box-shadow: 0 2px 8px #11241d1f; }
+  .st-seg button[aria-pressed="true"] { background: var(--alza); color: var(--text); box-shadow: 0 2px 8px #0000001f; }
   .st-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin-bottom: 12px; }
   .st-tile { padding: 12px 14px; border-radius: 18px; background: var(--hueco); }
   .st-tile span { display: block; font-size: 11px; color: var(--muted); }
@@ -390,7 +388,7 @@
   @media (prefers-reduced-motion: reduce) { .pv-live, .pv-in { animation: none; } .pv-meter > span { transition: none; } }
   /* Squeeze, dentro del análisis: el del ADX y el de comprimido (negro) o liberado (claro), como los círculos de tu indicador */
   .sq { margin: 12px 0 2px; padding: 14px 16px; border-radius: 20px; background: var(--hueco); --filo-n: #0000; --filo-c: var(--borde); }   /* el borde solo donde hace falta: el claro sobre claro y el negro sobre oscuro */
-  @media (prefers-color-scheme: dark) { .sq { --filo-n: #a0b3aa; --filo-c: #0000; } }
+  @media (prefers-color-scheme: dark) { .sq { --filo-n: #aeaeb4; --filo-c: #0000; } }
   .sq-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
   .sq-chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 99px; font-size: 13px; font-weight: 700; letter-spacing: .4px;
              background: #fff; color: #000; box-shadow: inset 0 0 0 1.5px var(--filo-c); }
@@ -398,7 +396,7 @@
   .sq-chip.up { background: var(--f-up); color: var(--s-up); box-shadow: none; } .sq-chip.down { background: var(--f-down); color: var(--s-down); box-shadow: none; }
   .sq-chip svg { width: 18px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   .sq-time { font-size: 13px; }
-  .sq-dots { display: flex; gap: 3px; margin: 12px 0 2px; max-width: 344px; padding: 4px 8px; border-radius: 99px; background: #7c8f86; }   /* banda gris: se ven igual de bien el negro y el blanco */
+  .sq-dots { display: flex; gap: 3px; margin: 12px 0 2px; max-width: 344px; padding: 4px 8px; border-radius: 99px; background: #8e8e93; }   /* banda gris: se ven igual de bien el negro y el blanco */
   .sq-dots i { flex: 1 1 0; max-width: 11px; aspect-ratio: 1; border-radius: 50%; background: #fff; }
   .sq-dots i.on { background: #000; }
   /* Las barras del Squeeze: hacia arriba, alcista; hacia abajo, bajista; llenas, crece; apagadas, se frena */
@@ -797,7 +795,7 @@
   footer { max-width: 1100px; margin: 0 auto; padding: 0 24px calc(110px + env(safe-area-inset-bottom));   /* abajo, sitio para el menú flotante */ color: var(--muted); font-size: 12px; line-height: 1.5; }
 
   /* --- Portada: fecha, saludo, cómo van tus tres mercados y el análisis del día --- */
-  .daily { margin-bottom: 26px; padding: 24px 22px; border-radius: 30px; background: var(--heroe); color: #fff;
+  .daily { margin-bottom: 26px; padding: 24px 22px; border-radius: 30px; color: var(--text);
            display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 18px; overflow: hidden; }
   .daily :focus-visible { outline-color: var(--sol); }
   .daily > .greet, .hx { grid-column: 1 / -1; }
@@ -881,7 +879,7 @@
   .ai-btn:active { transform: scale(.94); }
   .ai-btn:disabled { opacity: .5; }
   .note { font-size: 12px; color: var(--muted); margin-top: 6px; min-height: 1em; }
-  .modal { position: fixed; inset: 0; background: rgb(6 20 15 / .6); display: none; align-items: flex-start; justify-content: center;
+  .modal { position: fixed; inset: 0; background: rgb(0 0 0 / .42); display: none; align-items: flex-start; justify-content: center;
            padding: 24px 12px; overflow-y: auto; z-index: 10; }
   .modal.show { display: flex; }
   .modal-box { background: var(--card); border-radius: 30px; max-width: 820px; width: 100%; padding: 22px 26px; }
@@ -943,6 +941,122 @@
   .bridge-row.warn .dot { background: var(--f-neutral); color: var(--s-neutral); border-radius: 6px; clip-path: none; } .bridge-row.warn .dot::before { content: '!'; content: '!' / ''; }
   .bridge-row.bad .dot { background: var(--f-down); color: var(--s-down); border-radius: 6px; } .bridge-row.bad .dot::before { content: '✕'; content: '✕' / ''; }
   .bridge-row.wait .dot::before { content: none; }
+  /* ===== Estilo Apple: letra del sistema, fondos neutros, capas de cristal y movimiento de muelle =====
+     Va al final para ganar a lo de arriba. Los colores con significado (sube, baja, neutral, menú) son los de siempre. */
+  :root { --muelle: cubic-bezier(.22, 1, .36, 1); --cristal: color-mix(in srgb, var(--card) 72%, transparent); --luz: #ffffffb3; }
+  @supports (transition-timing-function: linear(0, 1)) { :root { --muelle: linear(0, .050, .161, .290, .418, .533, .631, .712, .778, .830, .871, .903, .927, .946, .960, .970, .978, .984, .988, .991, .994, .995, 1); } }
+  @media (prefers-color-scheme: dark) { :root { --luz: #ffffff24; } }
+  /* Letra: cuanto más grande, más junta; la pequeña, normal */
+  body { line-height: 1.4; }
+  html, .modal-box { scrollbar-color: var(--borde) transparent; } .modal-box { scrollbar-width: thin; }
+  h1, h2, h3 { letter-spacing: -.018em; }
+  .marca h1 { font-size: 17px; font-weight: 700; letter-spacing: -.015em; }
+  .events-head h2 { font-size: 22px; font-weight: 700; } .panel-head h2, .card-head h2 { font-size: 20px; font-weight: 700; }
+  .price { font-size: 36px; letter-spacing: -.028em; } .price-box .change { margin-top: 4px; }
+  /* Al apretar responde al momento; al soltar vuelve con el muelle */
+  button { transition: transform .4s var(--muelle), filter .15s, background-color .2s; }
+  :is(button, .op-go a, .hx a, a.ev, nav a):active { transform: scale(.97); transition-duration: .1s; }
+  :is(.op-go a, .hx a, a.ev) { transition: transform .4s var(--muelle), background-color .2s, opacity .3s, box-shadow .3s; }
+  /* Tarjetas */
+  .panel, .card { border-radius: 24px; }
+  .ev { border-radius: 20px; }
+  .ficha { width: 36px; height: 36px; border-radius: 10px; font-size: 19px; }
+  .card-head .ficha { width: 42px; height: 42px; border-radius: 12px; font-size: 22px; }
+  .switch-row input { width: 50px; height: 30px; border-radius: 15px; }
+  .switch-row input::after { width: 26px; height: 26px; top: 2px; left: 2px; box-shadow: 0 2px 6px #00000033; transition: transform .4s var(--muelle); }
+  .switch-row input:checked::after { transform: translateX(20px); }
+  /* Portada: título grande y los tres mercados en una tarjeta cada uno (en el móvil, en lista) */
+  .daily { padding: 6px 0 0; border-radius: 0; overflow: visible; margin-bottom: 34px; gap: 20px; }
+  .daily :focus-visible { outline-color: var(--marca); }
+  #dailyDate { font-size: 14px; font-weight: 600; color: var(--muted); }
+  .greet h1 { margin-top: 2px; font-size: clamp(34px, 6vw, 46px); line-height: 1.08; letter-spacing: -.026em; }
+  .greet button { background: color-mix(in srgb, var(--muted) 14%, transparent); color: var(--text); }
+  .hx a { color: var(--text); padding: 18px 20px; border-radius: 22px; background: var(--card); box-shadow: var(--sombra); font-size: 15px; font-weight: 600; }
+  .hx b { font-size: 27px; font-weight: 700; letter-spacing: -.024em; }
+  .hx-bar { margin-top: 6px; gap: 4px; } .hx-bar span { font-size: 11px; font-weight: 500; color: var(--muted); }
+  .hx-bar i { height: 18px; border-radius: 6px; background: var(--hueco); }
+  .hx-bar i.buy { background: var(--f-up); } .hx-bar i.sell { background: var(--f-down); }
+  .hx small { font-weight: 500; color: var(--muted); }
+  .daily .note { color: var(--muted); } .daily h2 { font-size: 22px; font-weight: 700; }
+  .ai-btn { background: var(--card); box-shadow: var(--sombra); }
+  #openChatGPT path { fill: var(--text); } #quickSum g { stroke: var(--muted); }
+  .quick-sum { border-radius: 22px; box-shadow: var(--sombra); }
+  @keyframes qsGlow { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--marca) 55%, transparent); } 100% { box-shadow: 0 0 0 11px transparent; } }
+  @media (max-width: 640px) {
+    .daily { margin-bottom: 28px; gap: 16px; }
+    .hx { grid-template-columns: 1fr; gap: 0; border-radius: 20px; background: var(--card); box-shadow: var(--sombra); overflow: hidden; }
+    .hx a { grid-template-columns: minmax(0, 1fr) 112px minmax(82px, auto); align-items: center; gap: 0 12px; padding: 12px 16px; border-radius: 0; background: none; box-shadow: none; font-size: 16px; position: relative; }
+    .hx a + a::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; border-top: 1px solid var(--line); }
+    .hx a > :nth-child(1) { grid-area: 1 / 1; align-self: end; } .hx small { grid-area: 2 / 1; align-self: start; font-size: 12px; }
+    .hx-bar { grid-area: 1 / 2 / 3 / 3; margin: 0; gap: 3px; } .hx-bar span { font-size: 10.5px; }
+    .hx b { grid-area: 1 / 3 / 3 / 4; font-size: 17px; text-align: right; letter-spacing: -.01em; }
+    .hx a:active { transform: none; background: var(--hueco); }
+    .sess-status { white-space: normal; line-height: 1.25; }
+  }
+  @media (max-width: 360px) { .hx a { grid-template-columns: minmax(0, 1fr) 92px minmax(74px, auto); gap: 0 10px; padding: 12px 14px; font-size: 15px; } .hx b { font-size: 16px; } }
+  /* Marco temporal: la lista sale de su botón y vuelve a él */
+  .tf-list { border-radius: 20px; background: color-mix(in srgb, var(--card) 80%, transparent); -webkit-backdrop-filter: blur(28px) saturate(1.8); backdrop-filter: blur(28px) saturate(1.8);
+             box-shadow: var(--sombra-alta), inset 0 0 0 .5px var(--luz), 0 0 0 .5px color-mix(in srgb, var(--text) 14%, transparent);
+             transition: opacity .2s, transform .4s var(--muelle), display .2s allow-discrete; }
+  .tf-list li { color: var(--text); border-radius: 14px; }
+  .tf-list[hidden] { opacity: 0; transform: scale(.86); pointer-events: none; }
+  @starting-style { .tf-list:not([hidden]) { opacity: 0; transform: scale(.86); } }
+  /* Menú de abajo: cápsula de cristal por la que pasa el contenido */
+  @media (max-width: 999px) {
+    html { scroll-padding-top: calc(74px + env(safe-area-inset-top)); }
+    header { position: sticky; top: env(safe-area-inset-top); z-index: 5; }
+    header::before { content: ''; position: absolute; z-index: -1; inset: calc(-1 * env(safe-area-inset-top)) 0 -18px; pointer-events: none;
+                     background: color-mix(in srgb, var(--bg) 78%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6);
+                     -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
+    nav { padding: 5px; border-radius: 99px; background: var(--cristal); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8);
+          box-shadow: var(--sombra-alta), inset 0 0 0 .5px var(--luz), 0 0 0 .5px color-mix(in srgb, var(--text) 12%, transparent); }
+    nav a { border-radius: 99px; font-size: 11px; letter-spacing: .01em; color: var(--text); }
+  }
+  /* Ordenador: menú como panel flotante */
+  @media (min-width: 1000px) {
+    body { padding-left: 252px; }
+    header { inset: 12px auto 12px 12px; width: 232px; padding: 22px 14px 14px; border: 0; border-radius: 26px; box-shadow: var(--sombra), 0 0 0 .5px color-mix(in srgb, var(--text) 10%, transparent); }
+    nav a { border-radius: 12px; padding: 10px 12px; font-size: 15px; color: var(--text); } nav a svg { width: 22px; height: 22px; }
+    nav a[aria-current] { color: var(--sobre); }
+    .menu-btn { border-radius: 12px; padding: 0 12px; color: var(--text); } .menu-txt { font-size: 15px; }
+    .nav-toggle { top: 38px; left: 228px; }
+    .menu-min body { padding-left: 88px; } .menu-min header { width: 72px; padding: 22px 12px 14px; } .menu-min .nav-toggle { left: 68px; }
+  }
+  /* Ajustes: panel flotante a la izquierda en el ordenador y hoja que sube desde abajo en el móvil. Se puede arrastrar para cerrarlo */
+  #settingsModal { transition: background-color .35s, visibility 0s .5s; }
+  #settingsModal.show { -webkit-backdrop-filter: none; backdrop-filter: none; transition: background-color .35s; }
+  #settingsModal .modal-box { top: 12px; bottom: 12px; left: 12px; width: min(480px, calc(100% - 24px)); border-radius: 28px; transform: translateX(calc(-100% - 40px)); transition: transform .5s var(--muelle); }
+  #settingsModal.show .modal-box { transform: none; }
+  #settingsModal .modal-box > *, #settingsModal.show .modal-box > * { opacity: 1; transform: none; transition: none; }
+  #settingsModal .modal-head { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+  #settingsModal .modal-head { background: color-mix(in srgb, var(--card) 78%, transparent); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); }
+  #settingsModal.drag .modal-head { cursor: grabbing; }
+  #settingsModal.drag, #settingsModal.drag .modal-box { transition: none; }
+  #settingsModal h2 { font-size: 22px; font-weight: 700; }
+  #settingsClose:hover { transform: none; }
+  @media (max-width: 640px) {
+    #settingsModal .modal-box { top: calc(10px + env(safe-area-inset-top)); bottom: 0; left: 0; width: 100%; border-radius: 28px 28px 0 0; padding: 24px 20px calc(28px + env(safe-area-inset-bottom)); transform: translateY(calc(100% + 40px)); }
+    #settingsModal .modal-head { top: -24px; margin: -24px -20px 12px; padding: 24px 20px 12px; }
+    #settingsModal .modal-head::before { content: ''; position: absolute; top: 8px; left: 50%; width: 38px; height: 5px; margin-left: -19px; border-radius: 9px; background: var(--borde); }
+  }
+  /* Gráfico ampliado y avisos: aparecen creciendo un poco, no de golpe */
+  .modal.show:not(#settingsModal) { animation: velo .25s ease-out; } .modal.show:not(#settingsModal) .modal-box { animation: hoja .5s var(--muelle); }
+  @keyframes velo { from { background-color: rgb(0 0 0 / 0); } }
+  @keyframes hoja { from { opacity: 0; transform: scale(.95); } }
+  .modal-box { border-radius: 28px; }
+  .toast { animation: toastIn .5s var(--muelle); }
+  /* Menos movimiento, menos transparencia o más contraste, si el dispositivo lo pide */
+  @media (prefers-reduced-motion: reduce) {
+    :is(button, .op-go a, .hx a, a.ev, nav a), .tf-list, .switch-row input::after { transition: opacity .2s, background-color .2s !important; }
+    :is(button, .op-go a, .hx a, a.ev, nav a):active, .tf-list[hidden] { transform: none; }
+    .modal.show:not(#settingsModal) .modal-box, .toast { animation: velo .2s; }
+  }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    :root { --cristal: var(--card); }
+    nav, .tf-list, #settingsModal .modal-head { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    header::before { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+  @media (prefers-contrast: more) { :root { --line: var(--borde); } .panel, .card, .ev, .hx a, nav { border: 1px solid var(--borde); } }
 </style>
 <script>try { if (localStorage.getItem('menu_min') === '1') document.documentElement.classList.add('menu-min'); } catch (e) { }</script>
 </head>
@@ -2750,6 +2864,7 @@ function tfSet(v) {
     // Debajo del botón; si no cabe (menú del ordenador), encima
     const b = btn.getBoundingClientRect(), h = list.offsetHeight, w = list.offsetWidth, below = b.bottom + 8;
     list.style.top = Math.max(8, below + h <= innerHeight - 8 ? below : b.top - h - 8) + 'px';
+    list.style.transformOrigin = below + h <= innerHeight - 8 ? '20% 0' : '20% 100%';   // crece desde su botón
     list.style.left = Math.max(8, Math.min(b.left, document.documentElement.clientWidth - w - 16)) + 'px';
     mark(items.findIndex(li => li.dataset.v === $('interval').value)); list.focus({ preventScroll: true });
   };
@@ -3983,8 +4098,6 @@ $('bridgeCheck').addEventListener('click', async (e) => {
   try { await paintBridge(true); } finally { e.target.disabled = false; e.target.textContent = 'Comprobar'; }
 });
 
-// Cada bloque de Ajustes entra un poco después que el anterior
-[...document.querySelector('#settingsModal .modal-box').children].forEach((el, i) => el.style.setProperty('--i', Math.min(i, 14)));
 function openSettings(focusId) {
   $('settingsModal').classList.add('show');
   document.documentElement.classList.add('menu-open');
@@ -4007,6 +4120,48 @@ function closeSettings() {
   document.documentElement.classList.remove('menu-open');
   $('settingsBtn').setAttribute('aria-expanded', 'false'); $('settingsBtn').setAttribute('aria-label', 'Abrir los ajustes');
 }
+// Arrastrar Ajustes por su cabecera para cerrarlo: hacia abajo en el móvil, hacia la izquierda en pantallas grandes.
+// Sigue al dedo, se resiste al pasarse y, al soltar, acaba donde iba el gesto, a la velocidad del dedo.
+(function () {
+  const modal = $('settingsModal'), box = modal.querySelector('.modal-box'), head = box.querySelector('.modal-head');
+  let g = null, raf = 0;
+  const vert = () => matchMedia('(max-width: 640px)').matches, calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const now = () => { const m = new DOMMatrixReadOnly(getComputedStyle(box).transform); return vert() ? m.m42 : -m.m41; };   // positivo = hacia fuera
+  const size = () => (vert() ? box.offsetHeight : box.offsetWidth) + 40;
+  const put = (p) => { box.style.transform = vert() ? `translateY(${p}px)` : `translateX(${-p}px)`;
+    modal.style.backgroundColor = `rgb(0 0 0 / ${(.42 * Math.max(0, Math.min(1, 1 - p / size()))).toFixed(3)})`; };
+  const clean = () => { cancelAnimationFrame(raf); raf = 0; modal.classList.remove('drag'); box.style.transform = modal.style.backgroundColor = ''; };
+  const spring = (p, v, to, end) => {   // muelle sin rebote (respuesta 0,35 s) que sale con la velocidad del dedo
+    const w = 2 * Math.PI / .35, a = p - to, b = v + w * a, t0 = performance.now();
+    const step = (n) => { const s = Math.max(0, n - t0) / 1000, x = (a + b * s) * Math.exp(-w * s);
+      if (s > .7 || (s > .1 && Math.abs(x) < .4)) { end(); return; }
+      put(to + x); raf = requestAnimationFrame(step); };
+    raf = requestAnimationFrame(step);
+  };
+  head.addEventListener('pointerdown', (e) => {
+    if (e.button || e.target.closest('button') || !modal.classList.contains('show')) return;
+    const p = now(); cancelAnimationFrame(raf); modal.classList.add('drag'); put(p);   // también se puede coger a medio camino
+    head.setPointerCapture(e.pointerId);
+    const c = vert() ? e.clientY : -e.clientX;
+    g = { id: e.pointerId, c, p, last: p, log: [[e.timeStamp, c]] };
+  });
+  head.addEventListener('pointermove', (e) => {
+    if (!g || e.pointerId !== g.id) return;
+    const c = vert() ? e.clientY : -e.clientX, p = g.p + c - g.c, d = size();
+    g.log.push([e.timeStamp, c]); while (g.log.length > 2 && e.timeStamp - g.log[0][0] > 90) g.log.shift();
+    put(g.last = p < 0 ? p * d * .55 / (d - .55 * p) * .4 : p);
+  });
+  const drop = (e) => {
+    if (!g || e.pointerId !== g.id) return;
+    const [t0, c0] = g.log[0], [t1, c1] = g.log.at(-1), v = e.type === 'pointercancel' || t1 <= t0 || e.timeStamp - t1 > 90 ? 0 : (c1 - c0) / (t1 - t0) * 1000, p = g.last;
+    g = null;
+    const out = p + v / 1000 * .998 / (1 - .998) > size() / 2;
+    if (calm()) { clean(); if (out) closeSettings(); return; }
+    if (out) spring(p, v, size(), () => { closeSettings(); modal.style.visibility = 'hidden'; requestAnimationFrame(() => { clean(); setTimeout(() => modal.style.visibility = '', 520); }); });
+    else spring(p, v, 0, clean);
+  };
+  head.addEventListener('pointerup', drop); head.addEventListener('pointercancel', drop);
+})();
 $('settingsBtn').addEventListener('click', () => $('settingsModal').classList.contains('show') ? closeSettings() : openSettings());
 // Interruptores de los avisos
 function alertStatusText() {
