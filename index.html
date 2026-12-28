@@ -388,6 +388,20 @@
   @keyframes pvIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   .pv-in { animation: pvIn .5s ease both; }
   @media (prefers-reduced-motion: reduce) { .pv-live, .pv-in { animation: none; } .pv-meter > span { transition: none; } }
+  /* Squeeze comprimido o liberado: los círculos de tu indicador (relleno = comprimido, hueco = liberado) */
+  .sq { margin: 12px 0 2px; padding: 14px 16px; border-radius: 20px; background: var(--hueco); }
+  .sq-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .sq-chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 99px; font-size: 13px; font-weight: 700; letter-spacing: .4px;
+             color: var(--text); box-shadow: inset 0 0 0 2px var(--muted); }
+  .sq-chip.on { background: var(--text); color: var(--card); box-shadow: none; }
+  .sq-chip svg { width: 18px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .sq-time { font-size: 13px; }
+  .sq-dots { display: flex; gap: 4px; margin: 12px 0 2px; }
+  .sq-dots i { flex: 1 1 0; max-width: 11px; aspect-ratio: 1; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--muted); }
+  .sq-dots i.on { background: var(--text); box-shadow: none; }
+  .sq-imp { font-size: 13px; font-weight: 600; margin-top: 10px; } .sq-imp.up { color: var(--up); } .sq-imp.down { color: var(--down); }
+  .sq-txt { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .sq.stale .sq-row, .sq.stale .sq-dots { opacity: .55; }
   .panel { margin-bottom: 16px; background: var(--card); border-radius: 26px; padding: 20px; box-shadow: var(--sombra); }
   @media (min-width: 760px) { .panel { padding: 24px; } }
   .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -1237,6 +1251,11 @@
           puntuación, así que te llegan aunque el panel esté cerrado: un aviso cuando todas las temporalidades elegidas se ponen en COMPRA
           o todas en VENTA (otra vez si se rompe y vuelve). El Nasdaq (QQQ) y el oro de Twelve Data no están: necesitan tu clave, que
           solo tiene el navegador. Respeta el horario de abajo.</p>
+        <div class="alert-label">Squeeze comprimido o liberado (US100 y oro, 15M)</div>
+        <div class="alert-assets" id="tgaSq" role="group" aria-label="Avisos del Squeeze comprimido o liberado"></div>
+        <p class="muted alert-note">Los de los círculos de tu indicador del Squeeze: <b>comprimido</b> cuando el precio se aprieta y puede venir
+          un movimiento fuerte; <b>liberado</b> cuando sale de la compresión. Si en la misma vela también cambia de color, llega en un solo aviso.
+          Los manda tu indicador de MT5, así que tiene que seguir puesto en el gráfico. Respeta el horario de abajo.</p>
         <div class="alert-label">Avisos de tus MetaTrader al móvil</div>
         <div class="alert-assets" id="tgaMt5"></div>
         <p class="muted alert-note">Los mismos que tus indicadores y robots te mandan al móvil, también por Telegram (de las dos cuentas).
@@ -1695,15 +1714,30 @@ function superTrend(cd, n, mult) {
 // En el US100 y el oro de FTMO NO se calcula aquí: se enseña lo que tu indicador escribe en MT5 (lo publica el puente,
 // ver sqzFromMt5). Este cálculo queda solo para el QQQ, que no está en tu MT5.
 // Mismo cálculo: Squeeze Momentum de LazyBear (20, 2, 20, 20), ADX 14/14 con nivel clave 20 y la compresión
-// (Bollinger dentro de Keltner). Estados (en tu MT5: verde claro, verde oscuro, rojo claro y rojo oscuro): aquí también con ▲ △ ▼ ▽.
+// (los círculos, ver sqzCircles). Estados (en tu MT5: verde claro, verde oscuro, rojo claro y rojo oscuro): aquí también con ▲ △ ▼ ▽.
 const SQZ = { bb: 20, mult: 2, kc: 20, mom: 20, adx: 14, di: 14, key: 20 };   // nivel clave 20, como en tu gráfico de MT5
 const SQZ_ICON = ['▲', '△', '▼', '▽'];
 const SQZ_COLOR = ['Verde claro', 'Verde oscuro', 'Rojo claro', 'Rojo oscuro'];
+const SQZ_CIR = { bb: 1.5, kc: 1.5 };   // círculos: Bandas y canales de Keltner con 1,5, como tu indicador (y LazyBear)
 const SQZ_TEXT = ['impulso alcista que crece', 'impulso alcista que se frena', 'impulso bajista que crece', 'impulso bajista que se frena'];
+// Los círculos, vela a vela: true = comprimido (Bandas de Bollinger dentro de los canales de Keltner), false = liberado, null = sin datos
+function sqzCircles(cd, mB = SQZ_CIR.bb, mK = SQZ_CIR.kc) {
+  const { h, l, c } = cd, p = SQZ.bb, out = [], tr = c.map((x, i) => i ? Math.max(h[i] - l[i], Math.abs(h[i] - c[i - 1]), Math.abs(l[i] - c[i - 1])) : null);
+  for (let i = 0; i < c.length; i++) {
+    if (i < p) { out.push(null); continue; }
+    let m = 0, r = 0, v = 0;
+    for (let k = i - p + 1; k <= i; k++) { m += c[k]; r += tr[k]; }
+    m /= p; r /= p;
+    for (let k = i - p + 1; k <= i; k++) v += (c[k] - m) ** 2;
+    out.push(mB * Math.sqrt(v / p) < mK * r);   // las dos usan la misma media: basta con comparar los anchos
+  }
+  return out;
+}
+const sqzRun = (st) => { let n = 0; while (n < st.length && st[st.length - 1 - n] === st[st.length - 1]) n++; return n; };   // velas seguidas igual
+const sqzSince = (on, n) => `${on ? 'comprimido' : 'liberado'} desde hace ${n} vela${n === 1 ? '' : 's'}`;
 function squeeze(cd) {
   const { h, l, c } = cd, n = c.length, E = null;
   const sma = (a, i, p) => { if (i < p - 1) return E; let t = 0; for (let k = i - p + 1; k <= i; k++) { if (a[k] === E) return E; t += a[k]; } return t / p; };
-  const stdev = (a, i, p) => { const m = sma(a, i, p); if (m === E) return E; let t = 0; for (let k = i - p + 1; k <= i; k++) t += (a[k] - m) ** 2; return Math.sqrt(t / p); };
   const linreg = (a, i, p) => {                    // linreg(src, p, 0) de Pine
     if (i < p - 1) return E;
     let sx = 0, sy = 0, sxx = 0, sxy = 0;
@@ -1718,7 +1752,7 @@ function squeeze(cd) {
     return c[i] - ((hh + ll) / 2 + sma(c, i, p)) / 2;
   };
   const rma = (x, r, i, p) => { r[i] = x[i] === E ? E : (i > 0 && r[i - 1] !== E) ? (r[i - 1] * (p - 1) + x[i]) / p : sma(x, i, p); };
-  const tr = [], src = [], val = [], clr = [], pdm = [], mdm = [], rtr = [], rp = [], rm = [], dip = [], dim = [], dx = [], adx = [], comp = [];
+  const tr = [], src = [], val = [], clr = [], pdm = [], mdm = [], rtr = [], rp = [], rm = [], dip = [], dim = [], dx = [], adx = [];
   for (let i = 0; i < n; i++) {
     tr[i] = i === 0 ? E : Math.max(h[i] - l[i], Math.abs(h[i] - c[i - 1]), Math.abs(l[i] - c[i - 1]));
     src[i] = momSrc(i, SQZ.mom);
@@ -1732,9 +1766,6 @@ function squeeze(cd) {
     else { dip[i] = i > 0 ? dip[i - 1] : E; dim[i] = i > 0 ? dim[i - 1] : E; }
     dx[i] = dip[i] !== E && dim[i] !== E ? 100 * Math.abs(dip[i] - dim[i]) / ((dip[i] + dim[i]) || 1) : E;
     rma(dx, adx, i, SQZ.adx);
-    const bb = sma(c, i, SQZ.bb), kc = sma(c, i, SQZ.kc), dev = sma(tr, i, SQZ.bb), sd = stdev(c, i, SQZ.bb);
-    comp[i] = bb === E || kc === E || dev === E || sd === E ? E
-      : (bb - SQZ.mult * sd >= kc - dev * 1.5) || (bb + SQZ.mult * sd <= kc + dev * 1.5);
   }
   // Los avisos del indicador, vela a vela: giro al alza / a la baja (cambio de color) y cruce del cero
   const events = [];
@@ -1746,7 +1777,7 @@ function squeeze(cd) {
     if (val[i] > 0 && val[i - 1] <= 0) events.push({ i, kind: 'pos' });
     if (val[i] <= 0 && val[i - 1] > 0) events.push({ i, kind: 'neg' });
   }
-  return { val, clr, adx, comp, events };
+  return { val, clr, adx, circles: sqzCircles(cd), events };
 }
 // El Squeeze tal como lo da tu indicador de MT5 (el puente publica sus valores de la última vela cerrada)
 const SQZ_LAST = ['giró al ALZA', 'giró a la BAJA', 'cruzó a POSITIVO', 'cruzó a NEGATIVO',
@@ -1766,13 +1797,41 @@ function sqzFromMt5(a, cd) {
   if (q.squeeze == null || ax == null || SQZ_ICON[c] == null) return none('Tu indicador aún no tiene datos suficientes');
   const adxUp = ax > a1, above = ax > key, dir = c === 0 ? 1 : c === 2 ? -1 : 0;
   const parts = [`${SQZ_COLOR[c]}: ${SQZ_TEXT[c]}`];
-  if (q.compresion) parts.push('en compresión (puede venir un movimiento fuerte)');
+  if (q.compresion != null && q.velas_estado) parts.push(sqzSince(q.compresion, q.velas_estado));
+  else if (q.compresion) parts.push('comprimido');
   parts.push(`ADX ${fmt(ax, 1)} ${adxUp ? 'subiendo' : 'bajando'}${above ? '' : ` (bajo ${fmt(key, 0)})`}`
     + (adxUp && (above || p.sobre_nivel === false) && dir ? `: tendencia ${dir > 0 ? 'ALCISTA' : 'BAJISTA'} alineada con el Squeeze` : ''));
   if (q.ultima && SQZ_LAST[q.ultima.tipo]) parts.push(`${SQZ_LAST[q.ultima.tipo]} ${agoText(Math.max(0, bars(q.ultima.vela)))}`);
   parts.push('de tu indicador en MT5');
   return { name, own: true, info: true, value: fmt(q.squeeze), score: 0,
            sqz: c, text: parts.join(' · ') };
+}
+// Recuadro «Squeeze» de cada tarjeta: comprimido o liberado, desde cuándo, los últimos círculos y hacia dónde va el impulso (15M).
+// En el US100 y el oro de FTMO, lo que dice tu indicador en MT5; en los demás (o si el indicador no llega), la misma cuenta con las velas de la web.
+function sqPaint(a) {
+  const el = $('sq-' + a.id), mem = cachedCandles(a, '15m'), cd = mem && mem.data;
+  if (!el) return;
+  if (!cd || cd.c.length < 60) { el.hidden = true; return; }
+  const d = a.source === 'mt5' && (mt5Mem[a.id] || {}).data, q = d && d.squeeze && d.squeeze['15m'], p = q && q.params || {};
+  const st = sqzCircles(cd, p.cruz_bb, p.cruz_kc), lastT = cd.t[cd.t.length - 1];
+  const local = t => t - new Date(t * 1000).getTimezoneOffset() * 60;
+  const own = !!q && q.compresion != null && q.velas_estado > 0 && local(q.vela) === lastT;   // el de tu indicador, si es el de esta misma vela
+  let on = st[st.length - 1], n = sqzRun(st), clr;
+  if (own) { on = q.compresion; n = q.velas_estado; clr = q.color; }
+  else { const z = squeeze(cd); clr = z.clr[z.clr.length - 1]; }
+  if (on == null) { el.hidden = true; return; }
+  const min = n * 15, dur = min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}`;
+  const arrows = on ? '<path d="M1 7h6M4.500 3.500 8 7l-3.500 3.500M19 7h-6M15.500 3.500 12 7l3.500 3.500"/>' : '<path d="M8 7H1.500M5 3.500 1.500 7 5 10.500M12 7h6.500M15 3.500 18.500 7 15 10.500"/>';
+  const html = `<div class="pv-head"><b>Squeeze</b><span class="pv-tag">${own ? 'tu indicador · ' : ''}15M</span></div>
+    <div class="sq-row"><span class="sq-chip${on ? ' on' : ''}"><svg viewBox="0 0 20 14" aria-hidden="true">${arrows}</svg>${on ? 'COMPRIMIDO' : 'LIBERADO'}</span>
+      <span class="sq-time">hace <b>${n} vela${n === 1 ? '' : 's'}</b> (${dur})</span></div>
+    <div class="sq-dots" role="img" aria-label="Últimas 24 velas de 15 minutos: círculo relleno, comprimido; hueco, liberado" title="Últimas 24 velas: relleno = comprimido, hueco = liberado">${
+      st.slice(-24).map(x => `<i${x ? ' class="on"' : ''}></i>`).join('')}</div>
+    ${SQZ_ICON[clr] ? `<div class="sq-imp ${clr < 2 ? 'up' : 'down'}">${SQZ_ICON[clr]} ${SQZ_TEXT[clr][0].toUpperCase()}${SQZ_TEXT[clr].slice(1)}</div>` : ''}
+    <div class="sq-txt">${on ? 'El precio está apretado: puede venir un movimiento fuerte, aún sin saber hacia dónde.' : 'Fuera de la compresión: el precio se mueve con holgura.'}</div>`;
+  if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+  el.classList.toggle('stale', isStale(a) || !!(mxState[a.id + '|15m'] || {}).stale);
+  el.hidden = false;
 }
 // ===================== ZONAS CLAVE DE SOPORTE Y RESISTENCIA =====================
 // Se calculan en el momento de pulsar Analizar, con las velas que ya hay (las de tu MT5 en el US100 y el oro):
@@ -1979,7 +2038,7 @@ function squeezeCheck(cd) {
   if (c === null || a === null) return null;
   const adxUp = a > a1, above = a > SQZ.key, dir = c === 0 ? 1 : c === 2 ? -1 : 0;
   const parts = [`${SQZ_COLOR[c]}: ${SQZ_TEXT[c]}`];
-  if (q.comp[i]) parts.push('en compresión (puede venir un movimiento fuerte)');
+  if (q.circles[i] != null) parts.push(sqzSince(q.circles[i], sqzRun(q.circles)));
   parts.push(`ADX ${fmt(a, 1)} ${adxUp ? 'subiendo' : 'bajando'}${above ? '' : ` (bajo ${SQZ.key})`}`
     + (adxUp && above && dir ? `: tendencia ${dir > 0 ? 'ALCISTA' : 'BAJISTA'} alineada con el Squeeze` : ''));
   const ev = q.events[q.events.length - 1];
@@ -2451,6 +2510,7 @@ function renderCards() {
       </div>
       ${a.source === 'mt5' ? `<div class="src-note wait" id="note-${a.id}">Leyendo los datos de tu MT5…</div>` : ''}
       ${a.pvny ? `<div class="pv" id="pv-${a.id}"><div class="pv-head"><b>Primera vela NY</b></div><div class="pv-sub">Cargando la señal de tu robot…</div></div>` : ''}
+      <div class="sq" id="sq-${a.id}" hidden></div>
       <div class="error" id="err-${a.id}"></div>
       <div class="an-row" id="anrow-${a.id}">
         <button class="primary" data-analyze="${a.id}">Analizar</button>
@@ -2767,6 +2827,7 @@ function mxPaint(a, tf) {
   sum.textContent = txt;
   sum.className = 'mx-sum ' + cls;
   if (tf === '15m' && a.id === opAs) opAcierto();
+  if (tf === '15m') sqPaint(a);
   heroPaint(a);
   checkAlignment(a);
 }
@@ -4179,14 +4240,15 @@ $('opCard').querySelector('.panel-head').addEventListener('click', () => { if ($
 // La última línea es el código que entienden los dos: cfg:1|us=ut,st|xau=ok|tf=15m|not=30|hor=8-22|ana=7|res=15|vig=1|sem=7|pos=1|pv=1|ftm=1|zon=us100,gold|cie=21|ali=15m,1h,4h,1d|alc=us100,gold,btc,btceur|mt5=sqz,vel,...
 const TGA_TF = { '5m': '5M', '15m': '15M', '1h': '1H', '4h': '4H', '1d': 'D' };
 const TGA_US = { ut: 'UT Bot', st: 'Supertrend' }, TGA_XAU = { ok: 'Las que opera', no: 'Las que descarta' };
-const TGA_MT5 = { sqz: 'Squeeze', pvn: 'Primera vela NY (indicador y robot)', vel: 'Lector de velas', sen: 'Señales de los robots', ges: 'Gestión (break even, trailing, stops)',
+const TGA_SQ = { sqc: 'Al comprimirse', sql: 'Al liberarse' };   // van en la misma lista que TGA_MT5
+const TGA_MT5 = { sqz: 'Squeeze (giros, cruces y ADX)', pvn: 'Primera vela NY (indicador y robot)', vel: 'Lector de velas', sen: 'Señales de los robots', ges: 'Gestión (break even, trailing, stops)',
                   res: 'Entradas y resultados', vig: 'Vigilante', otr: 'Otros' };   // como GRUPOS en tools/avisos_mt5.py
 const TGA_ALI_TF = { '15m': '15M', '1h': '1H', '4h': '4H', '1d': 'D' };   // las del semáforo
 const TGA_ALI_AS = { us100: 'US100', gold: 'Oro', btc: 'Bitcoin', btceur: 'Bitcoin (EUR)' };   // como ACTIVOS en tools/semaforo.py
 const TGA_ZON = { us100: 'US100', gold: 'Oro' };   // como ZON_ACTIVOS en tools/mt5_puente.py
 const TGA_DEF = { on: true, us: ['ut', 'st'], xau: ['ok'], tf: ['15m'], news: 30, hor: null, ana: 7, res: 15, vig: true, sem: 7, pos: true, pv: true,
                   ftm: true, zon: Object.keys(TGA_ZON), cie: 21, ali: false, aliTf: Object.keys(TGA_ALI_TF), aliAs: Object.keys(TGA_ALI_AS),
-                  mt5: ['sqz', 'pvn', 'vel', 'sen', 'ges', 'vig', 'otr'] };   // lo mismo que el puente por defecto
+                  mt5: ['sqz', 'sqc', 'sql', 'pvn', 'vel', 'sen', 'ges', 'vig', 'otr'] };   // lo mismo que el puente por defecto
 function tgaParse(text) {
   const m = /cfg:(\S+)/.exec(text || '');
   if (!m) return null;
@@ -4198,19 +4260,21 @@ function tgaParse(text) {
            zon: kv.zon === undefined ? Object.keys(TGA_ZON) : list(kv.zon).filter(x => x in TGA_ZON),
            cie: kv.cie === undefined ? 21 : /^\d+$/.test(kv.cie) && +kv.cie < 24 ? +kv.cie : null,
            // mt5v=2: la lista ya trae «Primera vela NY»; en las guardadas antes iba dentro de Señales u Otros, así que sale marcada
-           mt5: kv.mt5 === undefined ? TGA_DEF.mt5.slice() : list(kv.mt5).filter(g => g in TGA_MT5).concat(kv.mt5v ? [] : ['pvn']),
+           // mt5v=3: ya trae el Squeeze comprimido y liberado; en las guardadas antes iban con el Squeeze, así que salen como él
+           mt5: kv.mt5 === undefined ? TGA_DEF.mt5.slice() : list(kv.mt5).filter(g => g in TGA_MT5 || g in TGA_SQ).concat(kv.mt5v ? [] : ['pvn'],
+             +kv.mt5v >= 3 || !list(kv.mt5).includes('sqz') ? [] : Object.keys(TGA_SQ)),
            ali: list(kv.ali).length > 0,
            aliTf: list(kv.ali).filter(t => t in TGA_ALI_TF).length ? list(kv.ali).filter(t => t in TGA_ALI_TF) : TGA_DEF.aliTf.slice(),
            aliAs: kv.alc === undefined ? TGA_DEF.aliAs.slice() : list(kv.alc).filter(x => x in TGA_ALI_AS) };
 }
-const tgaCode = (c) => `cfg:${c.on ? 1 : 0}|us=${c.us.join(',')}|xau=${c.xau.join(',')}|tf=${c.tf.join(',')}|not=${c.news}|hor=${c.hor ? c.hor.join('-') : ''}|ana=${c.ana == null ? '' : c.ana}|res=${c.res == null ? '' : c.res}|vig=${c.vig ? 1 : 0}|sem=${c.sem == null ? '' : c.sem}|pos=${c.pos ? 1 : 0}|pv=${c.pv ? 1 : 0}|ftm=${c.ftm ? 1 : 0}|zon=${c.zon.join(',')}|cie=${c.cie == null ? '' : c.cie}|ali=${c.ali ? c.aliTf.join(',') : ''}|alc=${c.aliAs.join(',')}|mt5=${c.mt5.join(',')}|mt5v=2`;
+const tgaCode = (c) => `cfg:${c.on ? 1 : 0}|us=${c.us.join(',')}|xau=${c.xau.join(',')}|tf=${c.tf.join(',')}|not=${c.news}|hor=${c.hor ? c.hor.join('-') : ''}|ana=${c.ana == null ? '' : c.ana}|res=${c.res == null ? '' : c.res}|vig=${c.vig ? 1 : 0}|sem=${c.sem == null ? '' : c.sem}|pos=${c.pos ? 1 : 0}|pv=${c.pv ? 1 : 0}|ftm=${c.ftm ? 1 : 0}|zon=${c.zon.join(',')}|cie=${c.cie == null ? '' : c.cie}|ali=${c.ali ? c.aliTf.join(',') : ''}|alc=${c.aliAs.join(',')}|mt5=${c.mt5.join(',')}|mt5v=3`;
 function tgaRead() {
   const pick = (id) => [...$(id).querySelectorAll('input:checked')].map(i => i.value);
   return { on: $('tgaOn').checked, us: pick('tgaUs'), xau: pick('tgaXau'), tf: pick('tgaTfs'),
            news: +($('tgaNews').querySelector('input:checked') || {}).value || 0,
            hor: $('tgaHorOn').checked ? [+$('tgaFrom').value, +$('tgaTo').value] : null,
            ana: $('tgaAnaOn').checked ? +$('tgaAnaH').value : null, res: $('tgaResOn').checked ? +$('tgaResH').value : null, vig: $('tgaVig').checked,
-           sem: $('tgaSemOn').checked ? +$('tgaSemH').value : null, pos: $('tgaPos').checked, pv: $('tgaPv').checked, ftm: $('tgaFtm').checked, zon: pick('tgaZon'), cie: $('tgaCieOn').checked ? +$('tgaCieH').value : null, mt5: pick('tgaMt5'),
+           sem: $('tgaSemOn').checked ? +$('tgaSemH').value : null, pos: $('tgaPos').checked, pv: $('tgaPv').checked, ftm: $('tgaFtm').checked, zon: pick('tgaZon'), cie: $('tgaCieOn').checked ? +$('tgaCieH').value : null, mt5: [...pick('tgaMt5'), ...pick('tgaSq')],
            ali: $('tgaAliOn').checked, aliTf: pick('tgaAliTfs'), aliAs: pick('tgaAliAs') };
 }
 function tgaPaint(c) {
@@ -4220,6 +4284,7 @@ function tgaPaint(c) {
   $('tgaXau').innerHTML = chips(TGA_XAU, c.xau);
   $('tgaTfs').innerHTML = chips(TGA_TF, c.tf);
   $('tgaMt5').innerHTML = chips(TGA_MT5, c.mt5);
+  $('tgaSq').innerHTML = chips(TGA_SQ, c.mt5);
   $('tgaAliOn').checked = c.ali;
   $('tgaAliTfs').innerHTML = chips(TGA_ALI_TF, c.aliTf);
   $('tgaAliAs').innerHTML = chips(TGA_ALI_AS, c.aliAs);
@@ -4252,6 +4317,7 @@ function tgaMessage(c) {
     `Primera vela NY (decisión del día): ${c.pv ? 'avisar ✅' : 'no avisar ❌'}`,
     `Al llegar a una zona clave: ${yes(TGA_ZON, c.zon)}`,
     `Alineación del semáforo: ${c.ali ? `${c.aliAs.map(x => TGA_ALI_AS[x]).join(', ')} en ${c.aliTf.map(t => TGA_ALI_TF[t]).join(', ')} ✅` : 'no avisar ❌'}`,
+    `Squeeze comprimido o liberado: ${yes(TGA_SQ, c.mt5)}`,
     `Avisos de tus MT5: ${yes(TGA_MT5, c.mt5)}`,
     `Horario: ${c.hor ? `de ${c.hor[0]} a ${c.hor[1]} h` : 'siempre'}`,
     `Análisis del día: ${c.ana != null ? `a las ${c.ana}:00, de lunes a viernes` : 'no'}`,

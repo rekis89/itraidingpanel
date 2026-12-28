@@ -14,7 +14,9 @@ import plantilla as T
 
 # Tipos de aviso: código (el del mensaje fijado de Telegram) -> (nombre, ¿activado por defecto?)
 GRUPOS = {
-    "sqz": ("Squeeze (SQZ+ADX)", True),
+    "sqz": ("Squeeze (giros, cruces y ADX)", True),
+    "sqc": ("Squeeze comprimido", True),
+    "sql": ("Squeeze liberado", True),
     "pvn": ("Primera vela NY (tu indicador y tu robot)", True),
     "vel": ("Lector de velas", True),
     "sen": ("Señales de los robots", True),
@@ -34,8 +36,24 @@ _PVN = re.compile(r" · (?:hoy )?(?:compra|venta|COMPRA|VENTA) (?:FUERTE|floja) 
 _LINEA = re.compile(r"^\S+\t\S+\t(\d\d):(\d\d):(\d\d)\.\d+\tNotifications\tnotification '(.*)' sent to '[^']*'\s*$")
 
 
+# Los círculos de tu indicador del Squeeze (1.09 o más): «Squeeze COMPRIMIDO: empieza la compresión (histograma verde claro)»,
+# «Squeeze LIBERADO tras 15 velas comprimido (histograma …)» y, si en la misma vela cambia el color, uno solo:
+# «Squeeze LIBERADO y cambia de color a la vez: ALZA (rojo claro -> rojo oscuro)»
+_CIRCULO = re.compile(r" \| Squeeze (COMPRIMIDO|LIBERADO)\b( y cambia de color a la vez)?[^|]* \| vela \d\d:\d\d, cierre ")
+
+
+def se_manda(g, texto, elegidos):
+    """¿Has elegido este aviso? El que junta el círculo y el cambio de color vale también para el Squeeze de siempre
+    (si no, apagando los círculos te perderías ese cambio de color)."""
+    c = _CIRCULO.search(texto)
+    return g in elegidos or bool(c and c[2] and "sqz" in elegidos)
+
+
 def grupo(texto):
     t = texto.strip()
+    c = _CIRCULO.search(t)
+    if c:
+        return "sqc" if c[1] == "COMPRIMIDO" else "sql"
     # Tu indicador del Squeeze: «<nombre que elijas> US100.cash M15 | Squeeze gira… | vela 14:00, cierre …»
     # (se reconoce por lo de dentro, no por el nombre, que puedes cambiar en sus parámetros)
     if t.startswith("SQZ+ADX") or re.search(r" \| [^|]*Squeeze[^|]* \| vela \d\d:\d\d, cierre ", t) or re.search(r": push de prueba, los avisos llegan bien$", t):
@@ -86,6 +104,15 @@ def _cap(x):
     return x[:1].upper() + x[1:]
 
 
+def _duracion(n, tf):
+    """« (3 h 45 min)»: lo que duran n velas de esa temporalidad."""
+    u = {"M": 1, "H": 60, "D": 1440}.get(tf[0])
+    if not u:
+        return ""
+    m = n * u * int(tf[1:])
+    return f" ({m} min)" if m < 60 else f" ({m // 60} h{f' {m % 60} min' if m % 60 else ''})"
+
+
 def _squeeze(t):
     m = re.match(r"^(?P<n>.+?) (?P<s>\S+) (?P<tf>[MHDW]\d+): push de prueba", t)
     if m:
@@ -95,6 +122,21 @@ def _squeeze(t):
     if not m:
         return None
     q, lineas = m["q"], []
+    vela = ("🕯️", f"Vela de {T.tf(m['tf'])} recién cerrada · cierre {T.num(m['c'])}")
+    c = re.match(r"^Squeeze (COMPRIMIDO|LIBERADO)(?: tras (\d+) velas comprimido| y cambia de color a la vez: (ALZA|BAJA)|: [^(]*)?\s*(?:\(([^)]*)\))?$", q)
+    if c:
+        comprimido, color = c[1] == "COMPRIMIDO", (c[4] or "").replace("histograma ", "").replace(" -> ", " → ")
+        sube = c[3] == "ALZA" if c[3] else None if comprimido or not color else color.startswith("verde")
+        lineas.append(vela)
+        if c[2]:
+            n = int(c[2])
+            lineas.append(("⏳", f"Ha estado comprimido {n} vela{'' if n == 1 else 's'}{_duracion(n, m['tf'])}"))
+        if color:
+            lineas.append(("🎨", ("Cambia de color: " if c[3] else "Histograma ") + T.esc(color)))
+        lineas.append(("💡", "El precio se aprieta: puede venir un movimiento fuerte, aún sin saber hacia dónde." if comprimido
+                       else "Sale de la compresión: el precio vuelve a moverse con holgura."))
+        titulo = f"Squeeze {c[1]}" + (f" y cambia de color, {'al ALZA' if sube else 'a la BAJA'}" if c[3] else "") + f" {T.punto(sube)}"
+        return T.SQUEEZE, T.activo(m["s"]), titulo, lineas, m["n"]
     sube = True if re.search(r"ALZA|POSITIVO|ALCISTA|ENCIMA", q) else False if re.search(r"BAJA|NEGATIVO|BAJISTA|DEBAJO|RECHAZO", q) else None
     par = re.search(r"\s*\(([^)]*)\)\s*$", q)
     if par:
@@ -302,7 +344,7 @@ def _otro(t):
     return T.OTRO, _sujeto(t), T.esc(_limpio(titulo) or titulo), lineas, ""
 
 
-_LECTORES = {"sqz": [_squeeze], "pvn": [_primera_vela], "vel": [_lector], "sen": [_senal, _squeeze],
+_LECTORES = {"sqz": [_squeeze], "sqc": [_squeeze], "sql": [_squeeze], "pvn": [_primera_vela], "vel": [_lector], "sen": [_senal, _squeeze],
              "res": [_operacion], "ges": [_gestion], "vig": [_vigilante]}
 
 

@@ -219,6 +219,8 @@ Los sábados, a la hora que elijas (por defecto a las 7:00), el puente te manda 
 
 En la web, el Squeeze + ADX del **US100 y del oro de FTMO a 15M** sale de tu indicador `SQZ_ADX_TTM_Avisos` (versión 1.07 o más), no de un cálculo aparte. Con su opción *Guardar los valores de la última vela cerrada para el puente* (activada de serie), el indicador escribe en `%APPDATA%\MetaQuotes\Terminal\Common\Files\itraidingpanel\sqz_<símbolo>_M15.json` el valor, el color, el ADX, la compresión, la última señal y sus parámetros. El puente lo lee y lo publica con las velas (`squeeze` en `us100.json` y `xauusd.json`). Si quitas el indicador del gráfico, la web lo dice en esa fila. El QQQ, que no está en tu MT5, lo sigue calculando la web.
 
+**Comprimido o liberado (los círculos, versión 1.09 o más).** Cada activo tiene en su tarjeta un recuadro *Squeeze* con el estado en 15M, desde hace cuántas velas y los círculos de las últimas 24 (relleno = comprimido, hueco = liberado). En el US100 y el oro de FTMO el estado es el de tu indicador (`compresion` y `velas_estado`); en los demás activos la web hace la misma cuenta con sus velas: Bandas de Bollinger dentro de los canales de Keltner, 20 velas y factor 1,5.
+
 ## Cierre del día
 
 Todos los días a las **21:00** (o a la hora que elijas en ☰ Ajustes → *Cierre del día*; en el mensaje fijado es `cie=21`, vacío = no, y si no está, a las 21) el puente te manda un resumen del día:
@@ -293,6 +295,8 @@ Tus indicadores y robots (el **Squeeze SQZ+ADX**, los lectores de velas, los rob
 | Tipo | Ejemplos | Por defecto |
 |---|---|---|
 | Squeeze | «SQ US100.cash M15 · Squeeze cruza a POSITIVO» (el nombre del principio se elige en el parámetro *Nombre al principio de cada aviso* del indicador; el puente lo reconoce lo llames como lo llames) | ✅ |
+| Squeeze comprimido | «SQ US100.cash M15 · Squeeze COMPRIMIDO: empieza la compresión» (círculos de tu indicador, 1.09 o más; tiene su propio apartado en Ajustes) | ✅ |
+| Squeeze liberado | «SQ XAUUSD M15 · Squeeze LIBERADO tras 15 velas comprimido» (igual) | ✅ |
 | Lector de velas | «🕯 Oro Lector · Peonza (bajista)» | ✅ |
 | Señales de los robots | «🟢 SEÑAL DE COMPRA», «Supertrend BUY», «⏸ SEÑAL NO OPERADA» | ✅ |
 | Gestión | «🛡 BREAK EVEN», «🚀 TRAILING activado», «🛡 STOP COLOCADO», «🛡 GUARDIÁN FTMO» | ✅ |
@@ -300,6 +304,7 @@ Tus indicadores y robots (el **Squeeze SQZ+ADX**, los lectores de velas, los rob
 | Vigilante | «VIGILANTE OK», «VIGILANTE AVISO» | ✅ |
 | Otros | Mensajes de prueba, fin de una optimización... | ✅ |
 
+- Si el Squeeze se comprime o se libera **y cambia de color en la misma vela**, tu indicador manda un solo aviso: llega si tienes activado ese estado o el tipo *Squeeze*.
 - Respetan la pausa y el horario de los avisos. Lo que se apuntó hace más de 20 minutos (por ejemplo, con el ordenador apagado) no se manda.
 - Si un MetaTrader está cerrado, no hay nada que leer; el puente no lo abre.
 

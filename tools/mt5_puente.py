@@ -443,7 +443,7 @@ def config_telegram():
 #        coincidir y activos; ali vacío o si no está = no; alc si no está = todos)
 #   ...|cie=21  (hora del cierre del día por Telegram, todos los días; vacío = no; si no está, a las 21)
 #   ...|ftm=1  (avisar al acercarte a los límites de pérdida de FTMO y al llegar al objetivo; si no está, sí)
-#   ...|mt5=sqz,vel,sen,ges,vig,otr  (qué avisos de tus MT5 al móvil reenviar, ver avisos_mt5.py; si no está, los de por defecto)
+#   ...|mt5=sqz,sqc,sql,vel,sen,ges,vig,otr  (qué avisos de tus MT5 al móvil reenviar, ver avisos_mt5.py; si no está, los de por defecto)
 #   ...|zon=us100,gold  (aviso al llegar el precio a una zona clave de soporte o resistencia; vacío = no; si no está, los dos)
 # (1/0 = activados o en pausa · señales del US100 y del oro · temporalidades · minutos antes de las noticias (0 = no) · horario)
 _web = {"en": 0, "ajustes": None}
@@ -474,7 +474,9 @@ def leer_ajustes_web(texto, cfg):
             "zonas": [x for x in ("us100", "gold") if x in lista("zon")] if "zon" in kv else None,
             "cierre": hora("cie") if "cie" in kv else CIERRE_POR_DEFECTO,
             # mt5v=2: la lista ya trae «Primera vela NY»; en las guardadas antes, esos avisos se siguen mandando como hasta ahora
-            "avisos_mt5": ([g for g in lista("mt5") if g in avisos_mt5.GRUPOS] + ([] if "mt5v" in kv else ["pvn"])) if "mt5" in kv else None,
+            # mt5v=3: ya trae el Squeeze comprimido (sqc) y liberado (sql); en las guardadas antes, van con el Squeeze
+            "avisos_mt5": ([g for g in lista("mt5") if g in avisos_mt5.GRUPOS] + ([] if "mt5v" in kv else ["pvn"])
+                           + (["sqc", "sql"] if "sqz" in lista("mt5") and kv.get("mt5v", "") < "3" else [])) if "mt5" in kv else None,
             "alineacion": {"temporalidades": [t for t in semaforo.TFS if t in lista("ali")],
                            "activos": [x for x in semaforo.ACTIVOS if x in lista("alc")] if "alc" in kv else list(semaforo.ACTIVOS)}
                           if lista("ali") else None}
@@ -1262,7 +1264,7 @@ def revisar_avisos_mt5(carpetas):
     if not cfg:
         return
     elegidos = grupos_mt5(cfg)
-    nuevos = [n for n in nuevos if n[1] in elegidos]
+    nuevos = [n for n in nuevos if avisos_mt5.se_manda(n[1], n[2], elegidos)]
     if not nuevos:
         return
     if en_silencio(cfg):
