@@ -45,6 +45,8 @@ ACTIVOS = {"us100": {"simbolo": "US100.cash", "gestor": "UTBot_Gestor"},
 SWING = {"izq": 3, "der": 3, "buffer": 0.1, "min": 0.5, "max": 4.0, "atras": 200}
 LINEA = {"buffer": 0.1, "min": 0.5, "max": 5.0}
 
+REPE = 120                     # segundos en los que otra petición igual a la recién abierta se toma por repetida
+_ultima = {}                   # la última que se abrió desde aquí: activo, lado y hora
 _pendiente = {}                # la orden que espera tu confirmación (solo una a la vez)
 
 
@@ -481,7 +483,13 @@ def atender(P, arg):
     try:
         o = preparar(P, p[0], lado, None if lote == "auto" else float(lote))
     except NoSePuede as e:
-        return _aviso(P, "No se puede ahora ⚠️", [("💡", T.esc(e))], T.activo(ACTIVOS[p[0]]["simbolo"])), None
+        nombre, u = T.activo(ACTIVOS[p[0]]["simbolo"]), _ultima
+        if "Ya tienes una" in str(e) and (u.get("activo"), u.get("d")) == (p[0], lado) and time.time() - u["t"] < REPE:
+            P.log(f"Orden repetida ({nombre}): ya se abrió hace {time.time() - u['t']:.0f} s. No se abre otra.")
+            return _aviso(P, "Ya está abierta ✅", [
+                f"La {T.lado(lado > 0)} se abrió a las {time.strftime('%H:%M:%S', time.localtime(u['t']))}.",
+                ("💡", "Me ha llegado la misma petición dos veces. <b>No abro otra.</b>")], nombre), None
+        return _aviso(P, "No se puede ahora ⚠️", [("💡", T.esc(e))], nombre), None
     if not o["vale"]:
         return _aviso(P, "MetaTrader no la aceptaría ❌", _datos(o) + [("💡", T.esc(o["motivo"]))], o["nombre"]), None
     clave = secrets.token_hex(4)
@@ -532,6 +540,7 @@ def _responder(P, si, clave):
     if e["estado"] == "duda":
         return _aviso(P, "No sé si se ha abierto ⚠️", [("👀", "<b>Mira tu MetaTrader manual antes de repetirla.</b>"),
                                                        ("💡", "MetaTrader no lo ha confirmado y no veo la operación.")], o["nombre"]), None
+    _ultima.update(activo=o["activo"], d=o["d"], t=time.time())
     lineas = [("📦", f"Lote {T.num(e['lotes'])}"), ("💵", f"Entrada {T.num(e['precio'])}")]
     if e["stop"]:
         o = {**o, "entrada": e["precio"], "stop": e["stop"]}
