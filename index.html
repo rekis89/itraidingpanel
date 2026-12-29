@@ -598,6 +598,7 @@
   .result.show { display: flex; flex-direction: column; gap: 28px; }   /* el mismo aire entre bloques que entre la Primera vela y Analizar */
   .result.show > * { margin-top: 0; margin-bottom: 0; }
   .result.show > .legend { margin-top: -18px; }          /* gráfico, leyenda y Ampliar van juntos: un solo bloque */
+  .result.show > .chart-live { margin-top: -16px; }
   .result.show > .chart-actions { margin-top: -16px; }
   .result.show > .an-close-end { margin: 0 auto; }
   /* Analizar y, con el análisis abierto, Contraer (deja la caja como al cargar la web) */
@@ -908,6 +909,7 @@
   .legend i { width: 16px; height: 2px; display: inline-block; }
   .legend i.dotted { height: 0; border-top: 2px dotted; }
   .legend i.dashed { height: 0; border-top: 1px dashed; } .legend i.vw { width: 20px; border-top-width: 2px; }
+  .chart-live { font-size: 12px; }
   .chart-actions { display: flex; margin: 8px 0 14px; }
   .chart-actions button { flex: 1; font-size: 15px; min-height: 46px;
                           display: flex; align-items: center; justify-content: center; gap: 8px;
@@ -2748,6 +2750,7 @@ async function loadQuoteNow(a) {
       priceEl.classList.add(q.price > prev ? 'flash-up' : 'flash-down');
     }
     renderSpark(a);
+    liveTick(a, q.price);
     const chg = $('chg-' + a.id);
     chg.textContent = `${q.changePct >= 0 ? '+' : ''}${fmt(q.changePct)}% ${q.period}`;
     chg.className = 'change ' + (q.changePct >= 0.005 ? 'up' : q.changePct <= -0.005 ? 'down' : '');
@@ -2797,6 +2800,15 @@ async function refreshAll() {
     + `<span class="upd-time">${new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}<span class="upd-short">h</span></span>`;
 }
 
+const checksHtml = (r) => `<ul class="checks">
+        ${r.checks.filter(c => !c.box).map(c => `
+          <li>
+            <span class="${(c.icon ?? c.score) > 0 ? 'up' : (c.icon ?? c.score) < 0 ? 'down' : 'muted'}">${ICON[c.icon ?? c.score]}</span>
+            <span><b>${c.name}</b>${c.own ? ' <span class="tag">tuyo</span>' : ''}${c.info ? ' <span class="muted info-tag">no suma</span>' : ''}<br><span class="muted">${c.text}</span></span>
+            <span class="val">${c.value}</span>
+          </li>`).join('')}
+      </ul>`;
+
 async function runAnalysis(a, btn) {
   const res = $('res-' + a.id), err = $('err-' + a.id);
   const interval = $('interval').value;
@@ -2811,15 +2823,9 @@ async function runAnalysis(a, btn) {
       ${verdictHtml(r, label)}
       <div class="chart" id="chart-${a.id}"></div>
       ${chartLegend(a, r.vwap)}
+      <div class="chart-live muted" id="live-${a.id}" hidden></div>
       <div class="chart-actions"><button data-expand="${a.id}">⤢ Ampliar gráfico</button></div>
-      <ul class="checks">
-        ${r.checks.filter(c => !c.box).map(c => `
-          <li>
-            <span class="${(c.icon ?? c.score) > 0 ? 'up' : (c.icon ?? c.score) < 0 ? 'down' : 'muted'}">${ICON[c.icon ?? c.score]}</span>
-            <span><b>${c.name}</b>${c.own ? ' <span class="tag">tuyo</span>' : ''}${c.info ? ' <span class="muted info-tag">no suma</span>' : ''}<br><span class="muted">${c.text}</span></span>
-            <span class="val">${c.value}</span>
-          </li>`).join('')}
-      </ul>
+      ${checksHtml(r)}
       ${a.sqz ? `<div class="sq" id="sqa-${a.id}" hidden></div>` : ''}
       <div class="sq" id="sq-${a.id}" hidden></div>
       <div class="bt" id="bt-${a.id}"><span class="muted"><span class="spinner"></span>Calculando la fiabilidad de las señales…</span></div>
@@ -2850,14 +2856,112 @@ async function runAnalysis(a, btn) {
         document.querySelectorAll('details.zn').forEach(d => { if (d !== zEl && d.open !== zEl.open) d.open = zEl.open; });
       });
     }
-    chartData[a.id] = { candles, r, title: `${a.name} · velas de ${label}`, levels: lv && { ...lv, zones } };
+    chartData[a.id] = { candles, r, tf: interval, title: `${a.name} · velas de ${label}`, levels: lv && { ...lv, zones } };
     renderSmallChart(a.id);
+    liveUpdate(a);
     res.querySelector('[data-expand]').addEventListener('click', () => openBigChart(a.id));
   } catch (e) {
     err.textContent = e.message;
   } finally {
     if (btn) btn.disabled = false;
   }
+}
+
+// ===================== EL GRÁFICO DEL ANÁLISIS, AL DÍA =====================
+// La señal se calcula solo con velas cerradas, como en MT5. Pero el gráfico enseña también la vela que se está formando
+// (en claro) y, al cerrarse una vela, el análisis abierto se rehace sin tocar tu zoom.
+const anOpen = (id) => !!chartData[id] && $('res-' + id).classList.contains('show') && !!$('chart-' + id);
+
+async function formingBar(a, tf, cd) {   // la vela en curso, con la misma hora que usa el gráfico; null si no hay
+  const last = cd.t[cd.t.length - 1], loc = (s) => s - new Date(s * 1000).getTimezoneOffset() * 60;
+  if (a.source === 'binance') {
+    const k = (await getJSON(`${BINANCE}/api/v3/klines?symbol=${a.symbol}&interval=${INTERVALS[tf].binance}&limit=1`))[0];
+    const t = loc(k[0] / 1000);
+    return t > last ? { t, o: +k[1], h: +k[2], l: +k[3], c: +k[4] } : null;
+  }
+  if (a.source !== 'mt5' || tf === '5m') return null;   // el puente manda velas de 5 min ya cerradas: en 5M no hay nada más nuevo
+  const d = await mt5Data(a), v = d.velas[tf] || [], v5 = d.velas['5m'] || [];
+  if (!v.length || !v5.length || loc(v[v.length - 1][0]) !== last) return null;
+  const off = (d.desfase_servidor_h || 0) * 3600, dur = TF_SEC[tf], end = v[v.length - 1][0] + dur, now = v5[v5.length - 1][0];
+  if (now < end) return null;
+  const start = tf === '1w' ? end + Math.floor((now - end) / dur) * dur : Math.floor((now + off) / dur) * dur - off;
+  const p = v5.filter(k => k[0] >= start);
+  return { t: loc(start), o: p[0][1], h: Math.max(...p.map(k => k[2])), l: Math.min(...p.map(k => k[3])), c: p[p.length - 1][4] };
+}
+
+function liveBar(id) {
+  const b = chartData[id].live;
+  if (!b) return null;
+  const col = (b.c >= b.o ? CH_COLORS.up : CH_COLORS.down) + '80';
+  return { time: b.t, open: b.o, high: b.h, low: b.l, close: b.c, color: col, wickColor: col };
+}
+
+function paintLive(a) {
+  const d = chartData[a.id], b = d.live, el = $('live-' + a.id);
+  if (b) [smallCharts[a.id], bigChart && bigChart.id === a.id ? bigChart : null].forEach(ch => { if (ch) ch.levels.series.update(liveBar(a.id)); });
+  if (!el) return;
+  el.hidden = !b;
+  if (b) el.textContent = `La última vela, más clara, aún se está formando (${fmt(b.c)}). No cuenta para la señal.`;
+}
+
+async function liveUpdate(a) {
+  const d = chartData[a.id];
+  if (!d) return;
+  const b = await formingBar(a, d.tf, d.candles).catch(() => undefined);   // sin conexión: se queda la que había
+  if (b === undefined || chartData[a.id] !== d || !anOpen(a.id)) return;
+  d.live = b;
+  paintLive(a);
+}
+
+// Bitcoin: el precio llega cada 10 s y mueve la vela en curso
+function liveTick(a, price) {
+  const d = chartData[a.id], b = d && d.live;
+  if (a.source !== 'binance' || !b || !anOpen(a.id) || Date.now() / 1000 - new Date().getTimezoneOffset() * 60 >= b.t + TF_SEC[d.tf]) return;
+  Object.assign(b, { c: price, h: Math.max(b.h, price), l: Math.min(b.l, price) });
+  paintLive(a);
+}
+
+async function anRefresh(a) {
+  const d = chartData[a.id], cd = await fetchCandles(a, d.tf), same = () => chartData[a.id] === d && anOpen(a.id);
+  if (!same()) return;
+  if (cd.t[cd.t.length - 1] !== d.candles.t[d.candles.t.length - 1]) {
+    const r = analyze(cd, a), live = await formingBar(a, d.tf, cd).catch(() => null);
+    const lv = keyLevels(d.tf === '1d' ? cd : await fetchCandles(a, '1d').catch(() => null)), zones = await keyZones(a, lv).catch(() => null);
+    if (!same()) return;
+    const res = $('res-' + a.id), html = (sel, h) => { const el = res.querySelector(sel); if (el) el.outerHTML = h; };
+    html('.verdict', verdictHtml(r, INTERVALS[d.tf].label));
+    html('.checks', checksHtml(r));
+    html('.legend', chartLegend(a, r.vwap));
+    const zEl = $('zn-' + a.id);
+    if (zEl) { zEl.querySelector('.zn-sum').innerHTML = znSummary(zones); zEl.querySelector('.zn-body').innerHTML = zonesHtml(a, zones); }
+    if (a.source === 'mt5') html('.lv', lectorHtml(a));
+    getBacktest(a, d.tf).then(s => { const el = $('bt-' + a.id); if (el && (chartData[a.id] || {}).tf === d.tf) el.innerHTML = btHtml(s, d.tf, r.verdict, r.vwapSide); }).catch(() => null);
+    chartData[a.id] = { ...d, candles: cd, r, live, levels: lv && { ...lv, zones } };
+    keepView(smallCharts[a.id], cd, () => { renderSmallChart(a.id); return smallCharts[a.id]; });
+    if (bigChart && bigChart.id === a.id) keepView(bigChart, cd, () => { openBigChart(a.id); return bigChart; });
+    paintLive(a);
+  } else await liveUpdate(a);
+}
+
+function keepView(old, cd, redraw) {   // si estabas al final, sigue al final; si mirabas atrás, no se mueve
+  const ts = old && old.chart.timeScale(), lr = ts && ts.getVisibleLogicalRange(), tr = ts && ts.getVisibleRange();
+  const ch = redraw();
+  if (!lr || !ch) return;
+  const atEnd = lr.to >= old.n - 1;
+  if (atEnd) ch.chart.timeScale().setVisibleLogicalRange({ from: lr.from + ch.n - old.n, to: lr.to + ch.n - old.n });
+  else if (tr && tr.from >= cd.t[0]) ch.chart.timeScale().setVisibleRange(tr);
+}
+
+let anBusy = false;
+async function refreshCharts() {
+  if (anBusy || document.hidden) return;
+  anBusy = true;
+  try { await Promise.all(ASSETS.filter(a => anOpen(a.id)).map(a => anRefresh(a).catch(() => null))); }   // si falla, se reintenta al minuto
+  finally { anBusy = false; }
+}
+// Al cambiar el marco temporal, los análisis abiertos pasan a esa temporalidad (menos el que ya se está rehaciendo)
+function anChangeTf(except) {
+  ASSETS.filter(a => a.id !== except && anOpen(a.id) && chartData[a.id].tf !== $('interval').value).forEach(a => runAnalysis(a));
 }
 
 // ===================== MINIGRÁFICO DE CADA TARJETA =====================
@@ -2911,7 +3015,7 @@ function tfSet(v) {
     list.style.left = Math.max(8, Math.min(b.left, document.documentElement.clientWidth - w - 16)) + 'px';
     mark(items.findIndex(li => li.dataset.v === $('interval').value)); list.focus({ preventScroll: true });
   };
-  const pick = (li) => { tfSet(li.dataset.v); close(true); };
+  const pick = (li) => { tfSet(li.dataset.v); close(true); anChangeTf(); };
   btn.addEventListener('click', () => list.hidden ? open() : close(true));
   btn.addEventListener('keydown', (e) => { if (['ArrowDown', 'ArrowUp'].includes(e.key) && list.hidden) { e.preventDefault(); open(); } });
   list.addEventListener('click', (e) => { const li = e.target.closest('li'); if (li) pick(li); });
@@ -2981,7 +3085,7 @@ function renderMatrix() {
                            aria-label="${a.name}, ${INTERVALS[tf].label}"><span class="dot"></span></button>`).join('')).join('');
   document.querySelectorAll('.mx-cell').forEach(b => b.addEventListener('click', () => {
     const a = ASSETS.find(x => x.id === b.dataset.a);
-    tfSet(b.dataset.tf);
+    tfSet(b.dataset.tf); anChangeTf(a.id);
     $('card-' + a.id).scrollIntoView({ behavior: 'smooth', block: 'start' });
     runAnalysis(a, document.querySelector(`[data-analyze="${a.id}"]`));
   }));
@@ -3299,7 +3403,7 @@ async function refreshMatrix() {
       }
     }));
   } finally { mxBusy = false; }
-  if (!document.hidden) heroTf();
+  if (!document.hidden) { heroTf(); refreshCharts(); }
 }
 
 function initMatrix() {
@@ -3445,7 +3549,7 @@ function buildChart(container, id, opts = {}) {
     layout: { background: { color: 'transparent' }, textColor: chVar('muted'), fontFamily: chVar('letra') },
     grid: { vertLines: { visible: false }, horzLines: { color: chVar('line') } },
     rightPriceScale: { borderColor: chVar('line') },
-    timeScale: { borderColor: chVar('line'), timeVisible: !['1d', '1w'].includes($('interval').value), rightOffset: 3 },
+    timeScale: { borderColor: chVar('line'), timeVisible: !['1d', '1w'].includes(chartData[id].tf), rightOffset: 3 },
     crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
     localization: { locale: 'es-ES', priceFormatter: (p) => fmt(p) },
     handleScroll: opts.interactive !== false, handleScale: opts.interactive !== false,
@@ -3453,7 +3557,7 @@ function buildChart(container, id, opts = {}) {
 
   const candles = chart.addCandlestickSeries({ upColor: CH_COLORS.up, downColor: CH_COLORS.down, borderVisible: false,
                                                 wickUpColor: CH_COLORS.up, wickDownColor: CH_COLORS.down });
-  candles.setData(cd.t.map((t, i) => ({ time: t, open: cd.o[i], high: cd.h[i], low: cd.l[i], close: cd.c[i] })));
+  candles.setData(cd.t.map((t, i) => ({ time: t, open: cd.o[i], high: cd.h[i], low: cd.l[i], close: cd.c[i] })).concat(liveBar(id) || []));
 
   // UT Bot: línea de trailing (el oro no lo usa)
   if (r.ut) {
@@ -3516,7 +3620,7 @@ function buildChart(container, id, opts = {}) {
 
   const n = cd.t.length, show = opts.bars || 80;
   chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - show), to: n + 2 });
-  return { chart, emas, levels, vwapBands };
+  return { chart, emas, levels, vwapBands, n };
 }
 
 function setLevelsVisible(c, on) {
@@ -4735,7 +4839,7 @@ $('saveGeminiKey').addEventListener('click', () => {
   $('geminiKeyStatus').textContent = v ? 'Guardada ✔' : 'Clave borrada';
 });
 
-$('refresh').addEventListener('click', refreshAll);
+$('refresh').addEventListener('click', () => { refreshAll(); refreshCharts(); });
 $('analyzeAll').addEventListener('click', async (ev) => {
   const btn = ev.currentTarget, txt = btn.querySelector('.btn-txt');
   clearTimeout(btn._done);
