@@ -1734,10 +1734,12 @@ async function fetchCandles(a, interval) {
   if (a.xau && interval !== '4h') await fetchCandles(a, '4h').catch(() => null);   // filtro H4 del Supertrend_XAU
   const k = candleKey(a, interval);
   const c = cachedCandles(a, interval);
-  if (c && c.exp > Date.now()) return c.data;
+  // Las de tu MT5 valen mientras el puente no publique otras (mt5Data lo mira como mucho una vez por minuto)
+  const ver = a.source === 'mt5' ? await mt5Data(a).then(d => d.actualizado, () => null) : null;
+  if (c && (ver ? c.ver === ver : c.exp > Date.now())) return c.data;
   if (candleInflight.has(k)) return candleInflight.get(k);
   const p = downloadCandles(a, interval).then(data => {
-    const entry = { exp: candleExpiry(a, interval), data };
+    const entry = { exp: candleExpiry(a, interval), data, ver };
     candleMem.set(k, entry);
     store.set(k, JSON.stringify(entry));
     return data;
