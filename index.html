@@ -7,7 +7,7 @@
 <!-- Instalable como app (móvil y ordenador) -->
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0f1822" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -35,12 +35,12 @@
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #000; --card: #1c1c1e; --hueco: #2c2c2e; --alza: #55555a; --line: #38383a; --borde: #8e8e93; --text: #f5f5f7; --muted: #aeaeb4;
-      --marca: #58dcae; --sobre: #06231a; --accent: #6aa8ff; --up: #2fd36c; --down: #ff6b6b; --t-up: #11351f; --t-down: #401a1c; --neutral: #facc15; --t-neutral: #2f280d; --b-neutral: #8a6d0a; --aviso: #facc15;
-      --c-ambar: #ffc370; --t-ambar: #35291a; --c-verde: #84e0a1; --t-verde: #1a3324; --c-rosa: #ff9fb8; --t-rosa: #391f28;
-      --c-lila: #b9abff; --t-lila: #29244a; --c-agua: #86d8e8; --t-agua: #17323a; --t-azul: #172c42;
-      --sombra: 0 0 #0000; --sombra-alta: 0 12px 40px #000c;
-      --ch-up: #22c55e; --ch-down: #ef4444; --ch-ut: #3b82f6; --ch-st: #f97316; --ch-ema20: #4fd6ee; --ch-ema50: #a0b3aa; --ch-ema200: #ffffff;
+      --bg: #0f1822; --card: #283748; --hueco: #384a5d; --alza: #64768a; --line: #475a6e; --borde: #9fb0c1; --text: #f7f9fb; --muted: #c3cfdb;
+      --marca: #58dcae; --sobre: #06231a; --accent: #8abcff; --up: #3ddc7a; --down: #ff8a8a; --t-up: #14482c; --t-down: #5a2429; --neutral: #facc15; --t-neutral: #3d3410; --b-neutral: #8a6d0a; --aviso: #facc15;
+      --c-ambar: #ffc370; --t-ambar: #4d3a1f; --c-verde: #84e0a1; --t-verde: #1b4a32; --c-rosa: #ff9fb8; --t-rosa: #562c3a;
+      --c-lila: #b9abff; --t-lila: #3b3569; --c-agua: #86d8e8; --t-agua: #1b4a56; --t-azul: #1c4470;
+      --sombra: 0 0 0 1px #ffffff17, 0 8px 24px #00000047; --sombra-alta: 0 12px 40px #000a;
+      --ch-up: #22c55e; --ch-down: #ff5c5c; --ch-ut: #5a9cff; --ch-st: #f97316; --ch-ema20: #4fd6ee; --ch-ema50: #a0b3aa; --ch-ema200: #ffffff;
       --ch-vwap: #a78bfa; --ch-day: #fbbf24; --ch-week: #f472b6; --ch-off: #8ba096; --ch-res: #facc15; --ch-sup: #5b95ff;
       color-scheme: dark;
     }
@@ -49,6 +49,12 @@
   html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(12px + env(safe-area-inset-top)); }
   body { margin: 0; font-family: var(--letra); background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased;
          padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  /* De noche: fondo azul profundo con luces suaves, fijo detrás de todo; los bloques van más claros y con filo para que se separen */
+  @media (prefers-color-scheme: dark) {
+    body::before { content: ''; position: fixed; inset: -10vh 0; z-index: -1; pointer-events: none;
+      background: radial-gradient(60vmax 46vmax at 8% 0%, #23807a80, transparent 70%), radial-gradient(56vmax 50vmax at 100% 22%, #3568bd75, transparent 70%),
+                  radial-gradient(64vmax 50vmax at 30% 104%, #5553ab70, transparent 70%), linear-gradient(#12202d, #0e1721); }
+  }
   h1, h2, h3 { text-wrap: balance; letter-spacing: -.022em; line-height: 1.2; }
   h1 { font-size: 20px; margin: 0; }
   a { color: var(--marca); }
@@ -1070,7 +1076,7 @@
     nav, .tf-list, #settingsModal .modal-head { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
     header::before { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
   }
-  @media (prefers-contrast: more) { :root { --line: var(--borde); } .panel, .card, .ev, .hx a, nav { border: 1px solid var(--borde); } }
+  @media (prefers-contrast: more) { :root { --line: var(--borde); } body::before { display: none; } .panel, .card, .ev, .hx a, nav { border: 1px solid var(--borde); } }
 </style>
 <script>try { if (localStorage.getItem('menu_min') === '1') document.documentElement.classList.add('menu-min'); } catch (e) { }</script>
 </head>
