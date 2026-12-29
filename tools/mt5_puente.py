@@ -143,6 +143,10 @@ FTMO_AVISOS = SALIDA / "ftmo_avisos.json"   # qué avisos de los límites de FTM
 FTMO_NIVELES = (0.7, 0.9)          # avisa al gastar el 70 % y el 90 % de lo que se puede perder
 ALINEACION = SALIDA / "alineacion.json"   # cómo estaba cada activo en el semáforo la última vez (para avisar solo al alinearse)
 ALI_REPETIR_H = 12                 # si sigue alineado, no lo repite salvo que no lo viera desde hace 12 h (como la web)
+PUNTUACION = SALIDA / "puntuacion.json"   # última puntuación vista de cada activo y temporalidad (para avisar solo al cambiar)
+# Aviso al pasar a COMPRA o VENTA, si el panel no dice otra cosa (lo mismo que TGA_DEF en index.html)
+PUN_PUNTOS = [3, 4, 5, 6, -3, -4, -5, -6]
+PUN_POR_DEFECTO = {"puntos": PUN_PUNTOS, "temporalidades": ["15m"], "activos": ["us100", "gold", "btc"]}
 PV_MARGEN_H = 3                    # con el ordenador apagado a esa hora, la manda al encenderlo (hasta 3 h después)
 ZONAS_AVISADAS = SALIDA / "zonas_avisadas.json"   # zonas clave ya avisadas (para no repetir)
 ZON_REPETIR_H = 4                  # la misma zona no se vuelve a avisar hasta 4 h después
@@ -441,6 +445,8 @@ def config_telegram():
 #   ...|pv=1  (mandar la decisión del día de la primera vela NY de tu robot PrimeraVelaNY; si no está, sí)
 #   ...|ali=15m,1h,4h,1d|alc=us100,gold,btc,btceur  (avisos de alineación del semáforo: temporalidades que deben
 #        coincidir y activos; ali vacío o si no está = no; alc si no está = todos)
+#   ...|pun=3,4,5,6,-3,-4,-5,-6|put=15m|pua=us100,gold,btc  (aviso cuando un activo pasa a COMPRA o VENTA: puntuaciones,
+#        temporalidades y activos; pun vacío = no; si no está, todas en 15M)
 #   ...|cie=21  (hora del cierre del día por Telegram, todos los días; vacío = no; si no está, a las 21)
 #   ...|ftm=1  (avisar al acercarte a los límites de pérdida de FTMO y al llegar al objetivo; si no está, sí)
 #   ...|mt5=sqz,sqc,sql,vel,sen,ges,vig,otr  (qué avisos de tus MT5 al móvil reenviar, ver avisos_mt5.py; si no está, los de por defecto)
@@ -465,7 +471,12 @@ def leer_ajustes_web(texto, cfg):
     divisas = (cfg.get("noticias") or NOTICIAS_POR_DEFECTO).get("divisas", ["USD"])
     hor = re.fullmatch(r"(\d+)-(\d+)", kv.get("hor", ""))
     hora = lambda clave: int(kv[clave]) if kv.get(clave, "").isdigit() and int(kv[clave]) < 24 else None
+    puntos = [int(x) for x in lista("pun") if x.lstrip("-").isdigit() and int(x) in PUN_PUNTOS]
     return {"activo": activo == "1", "avisos": avisos,
+            "puntuacion": {"puntos": puntos,
+                           "temporalidades": [t for t in semaforo.TFS if t in lista("put")] or PUN_POR_DEFECTO["temporalidades"],
+                           "activos": [x for x in semaforo.ACTIVOS if x in lista("pua")] or PUN_POR_DEFECTO["activos"]}
+                          if puntos else None if "pun" in kv else PUN_POR_DEFECTO,
             "noticias": {"minutos": minutos, "divisas": divisas} if minutos else False,
             "horario": [int(hor.group(1)), int(hor.group(2))] if hor else None,
             "analisis": hora("ana"), "resumen": hora("res"), "vigilar": kv.get("vig") != "0",
@@ -516,6 +527,9 @@ def describir(a):
     partes.append("con avisos de los límites de FTMO" if a.get("ftmo", True) else "sin avisos de los límites de FTMO")
     zon = zonas_elegidas(a)
     partes.append(f"aviso en zonas clave de {'+'.join(zon)}" if zon else "sin aviso en zonas clave")
+    pun = a.get("puntuacion", PUN_POR_DEFECTO)
+    partes.append(f"paso a compra o venta de {'+'.join(pun['activos'])} en {'+'.join(pun['temporalidades'])} con {','.join(map(str, pun['puntos']))}"
+                  if pun else "sin aviso al pasar a compra o venta")
     al = a.get("alineacion")
     partes.append(f"alineación de {'+'.join(al['activos']) or 'ningún activo'} en {'+'.join(al['temporalidades'])}"
                   if al else "sin avisos de alineación")
@@ -1142,6 +1156,74 @@ def avisar_alineacion(datos, ahora=None):
     ALINEACION.write_text(json.dumps(memoria), encoding="utf-8")
 
 
+_pun_fallos = {}
+
+
+def avisar_puntuacion(datos, ahora=None):
+    """Avisa por Telegram cuando la puntuación de un activo pasa a COMPRA o a VENTA (entra en una de las elegidas), al cierre
+    de la vela. Mismas reglas que checkScore() de la web: no se repite mientras siga del mismo lado."""
+    cfg = config_telegram()
+    pun = (cfg or {}).get("puntuacion", PUN_POR_DEFECTO) if cfg else None
+    if not pun:
+        return
+    ahora = ahora or time.time()
+    tfs = pun["temporalidades"]
+    try:
+        memoria = json.loads(PUNTUACION.read_text(encoding="utf-8"))
+    except Exception:
+        memoria = {}
+    abierto = mercado_abierto(dt.datetime.fromtimestamp(ahora, dt.timezone.utc))
+    claves = [c for c in pun["activos"] if abierto or semaforo.ACTIVOS[c]["fuente"] != "mt5"]
+    for clave, velas in semaforo.velas_varios(claves, datos, tfs, ahora).items():
+        a = semaforo.ACTIVOS[clave]
+        if isinstance(velas, Exception):        # p. ej. Binance no contesta: lo dice como mucho una vez cada hora
+            if ahora - _pun_fallos.get(clave, 0) > 3600:
+                _pun_fallos[clave] = ahora
+                log(f"Compra o venta ({a['nombre']}): no se han podido leer las velas: {velas}")
+            continue
+        cambios, vistas = {1: [], -1: []}, {1: {}, -1: {}}
+        for tf in tfs:
+            v = (velas or {}).get(tf) or []
+            p = semaforo.puntuacion(v, a["sistema"], velas.get("4h")) if v else None
+            if not p:
+                continue
+            t, dur, k = v[-1][0], senales.DURACION[tf], f"{clave}|{tf}"
+            visto = memoria.get(k)
+            if visto and visto["t"] == t:       # esta vela ya se miró
+                continue
+            nueva, lado = {"t": t, "s": p[0]}, 0
+            if ahora - (t + dur) <= 2 * dur + 15 * 60:      # no con velas viejas (p. ej. al encender el ordenador horas después)
+                # se compara con lo último que vio, o con la vela anterior si hace mucho que no miraba
+                if visto and 0 < t - visto["t"] <= 4 * dur:
+                    antes = visto["s"]
+                else:
+                    q = semaforo.puntuacion(v[:-1], a["sistema"], velas.get("4h"))
+                    antes = q[0] if q else None
+                lado = semaforo.cambio(p[0], antes, pun["puntos"]) if antes is not None else 0
+            if lado:
+                cambios[lado].append((tf, p[0], antes, v[-1][4], t + dur))
+                vistas[lado][k] = nueva         # se apunta al mandarlo: si falla, se reintenta en la próxima vuelta
+            else:
+                memoria[k] = nueva
+        for lado, lista in cambios.items():     # un solo mensaje por activo aunque cambien varias temporalidades a la vez
+            if not lista:
+                continue
+            ultimo = lista[0]
+            txt = semaforo.texto_cambio(clave, lado > 0, [c[:3] for c in lista], precio(ultimo[3]), ultimo[4], PANEL)
+            resumen = f"{plantilla.plano(txt)} ({', '.join(f'{senales.NOMBRE_TF[c[0]]} {c[1]:+d}' for c in lista)})"
+            if en_silencio(cfg):
+                memoria.update(vistas[lado])
+                log(f"Compra o venta sin mandar (en pausa o fuera de horario): {resumen}")
+                continue
+            try:
+                enviar(cfg, txt, html=True)
+                memoria.update(vistas[lado])
+                log(f"Compra o venta enviada por Telegram: {resumen}")
+            except Exception as ex:
+                log(f"Telegram (compra o venta): {ex}")
+    PUNTUACION.write_text(json.dumps(memoria), encoding="utf-8")
+
+
 def zonas_elegidas(cfg):
     """Activos con aviso al llegar a una zona clave (si el panel no dice nada: los dos)."""
     z = (cfg or {}).get("zonas")
@@ -1700,6 +1782,10 @@ def bucle():
                 avisar_alineacion(datos)   # después de publicar (descarga velas de Binance): no retrasa la web
             except Exception as e:
                 log(f"Telegram (alineación): {e}")
+            try:
+                avisar_puntuacion(datos)     # un activo pasa a COMPRA o VENTA en el semáforo
+            except Exception as e:
+                log(f"Telegram (compra o venta): {e}")
             try:
                 avisar_zonas(datos)          # el precio llega a una zona clave de soporte o resistencia
             except Exception as e:

@@ -404,6 +404,11 @@ def o_ajustes(cfg, arg):
     lineas.append("• Aviso al abrir y cerrar tus operaciones: " + ("sí" if cfg.get("posiciones", True) else "no"))
     lineas.append("• Decisión de la primera vela NY: " + ("sí" if cfg.get("primera_vela", True) else "no"))
     lineas.append("• Límites de FTMO (70 % y 90 %) y objetivo: " + ("sí, a cualquier hora" if cfg.get("ftmo", True) else "no"))
+    pun = cfg.get("puntuacion", P.PUN_POR_DEFECTO)
+    lineas.append("• Al pasar a compra o venta: " + (
+        f"{', '.join(P.semaforo.ACTIVOS[x]['nombre'] for x in pun['activos'])} en "
+        f"{', '.join(senales.NOMBRE_TF[t] for t in pun['temporalidades'])} con {', '.join(f'{x:+d}'.replace('-', '−') for x in pun['puntos'])}"
+        if pun else "no"))
     al = cfg.get("alineacion")
     lineas.append("• Alineación del semáforo: " + (
         f"{', '.join(P.semaforo.ACTIVOS[x]['nombre'] for x in al['activos']) or 'ningún activo'} en "

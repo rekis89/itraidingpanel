@@ -113,7 +113,7 @@ def puntuacion(velas, sistema, velas_h4=None):
     puntos.append(1 if ema(c, 50)[n] > ema(c, 200)[n] else -1)
     puntos.append(1 if c[n] > ema(c, 20)[n] else -1)
     total = sum(puntos)
-    return total, "buy" if total >= UMBRAL else "sell" if total <= -UMBRAL else "neutral"
+    return total, veredicto(total)
 
 
 # ---- velas
@@ -178,6 +178,16 @@ def estado(clave, velas, tfs):
     return {"v": v, "tfs": res}
 
 
+def veredicto(total):
+    return "buy" if total >= UMBRAL else "sell" if total <= -UMBRAL else "neutral"
+
+
+def cambio(total, antes, elegidas):
+    """+1 / -1 si la puntuación ENTRA en las elegidas de compra o de venta (antes no estaba en ese lado); 0 si no."""
+    lado = lambda x: 0 if x not in elegidas else 1 if x > 0 else -1
+    return lado(total) if lado(total) and lado(total) != lado(antes) else 0
+
+
 def lista_es(cosas):
     cosas = list(cosas)
     return cosas[0] if len(cosas) == 1 else ", ".join(cosas[:-1]) + " y " + cosas[-1]
@@ -192,3 +202,16 @@ def texto(clave, e, tfs, precio_txt, panel):
         ("📶", f"{'COMPRA' if compra else 'VENTA'} en {lista_es(senales.NOMBRE_TF[t] for t in tfs)} a la vez"),
         ("🧮", f"Puntos: {puntos}"),
         ("💵", f"Precio {precio_txt}")], T.PANEL_ORIGEN, "Semáforo", enlace=panel)
+
+
+def texto_cambio(clave, compra, cambios, precio_txt, cierre, panel):
+    """Aviso de Telegram de un activo que pasa a COMPRA o a VENTA. cambios: [(tf, puntuación, la de antes)] del mismo lado."""
+    import plantilla as T
+    n = lambda x: f"{'+' if x > 0 else '−' if x < 0 else ''}{abs(x)}"
+    nombre = {"buy": "compra", "sell": "venta", "neutral": "neutral"}
+    lado = "COMPRA" if compra else "VENTA"
+    nuevo = any(veredicto(antes) != veredicto(total) for _, total, antes in cambios)
+    titulo = f"Pasa a {lado} {T.punto(compra)}" if nuevo else f"{lado} con {n(cambios[0][1])} {T.punto(compra)}"
+    return T.mensaje(T.SEMAFORO, ACTIVOS[clave]["nombre"], titulo, [
+        *(("🧮", f"{senales.NOMBRE_TF[tf]}: <b>{n(total)}</b> de ±{MAX_PUNTOS} (antes {n(antes)}, {nombre[veredicto(antes)]})") for tf, total, antes in cambios),
+        ("💵", f"Precio {precio_txt}")], T.PANEL_ORIGEN, "Semáforo", cierre, enlace=panel)

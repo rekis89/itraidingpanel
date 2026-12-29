@@ -23,7 +23,7 @@ GEMINI, PAUSA, ORDEN = "🧠", "⏯️", "🛒"
 LEYENDA = [
     (SENAL, "Señal de compra o venta (robots, indicadores y panel)"),
     (NO_OPERADA, "Señal que el robot no opera"),
-    (SEMAFORO, "Semáforo alineado"),
+    (SEMAFORO, "Semáforo: un activo pasa a compra o venta, o se alinea"),
     (ZONA, "Zona clave de soporte o resistencia"),
     (SQUEEZE, "Squeeze (SQZ+ADX)"),
     (VWAP, "VWAP"),

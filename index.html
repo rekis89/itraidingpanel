@@ -529,6 +529,7 @@
   .alert-more { margin: 10px 0 0 58px; }
   .alert-set:not(.on) .alert-more { display: none; }
   .alert-assets { display: flex; gap: 6px; flex-wrap: wrap; }
+  .alert-assets + .alert-assets { margin-top: 8px; }
   .alert-label { font-size: 13px; font-weight: 600; margin: 16px 0 8px; }
   .alert-label:first-child { margin-top: 0; }
   .alert-assets label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; min-height: 38px; padding: 6px 14px 6px 10px; border-radius: 19px;
@@ -1364,6 +1365,17 @@
         <p class="muted alert-note">Avisa cuando una vela de 5 minutos llega a una de las zonas que ves en «Zonas clave ahora»: la resistencia
           o el soporte clave, o una de 3 estrellas. Te dice por qué es importante, la señal del panel en 15M y 1H y la última lectura
           de tu Lector de velas. La misma zona no se repite hasta 4 horas después. Lo calcula tu ordenador, con la web cerrada. Respeta el horario de abajo.</p>
+        <div class="alert-label">Cuando un activo pasa a COMPRA o VENTA</div>
+        <div class="alert-assets">
+          <label><input type="checkbox" id="tgaPunOn">Avisarme cuando la puntuación llegue a una de estas:</label>
+        </div>
+        <div class="alert-assets" id="tgaPunC" role="group" aria-label="Puntuaciones de compra con aviso por Telegram"></div>
+        <div class="alert-assets" id="tgaPunV" role="group" aria-label="Puntuaciones de venta con aviso por Telegram"></div>
+        <div class="alert-assets" id="tgaPunTfs" role="group" aria-label="Temporalidades del aviso de compra o venta"></div>
+        <div class="alert-assets" id="tgaPunAs" role="group" aria-label="Activos con aviso de compra o venta por Telegram"></div>
+        <p class="muted alert-note">De +3 a +6 es COMPRA ▲ y de −3 a −6 es VENTA ▼, con la misma puntuación que ves en el semáforo. Llega al cierre
+          de la vela y no se repite mientras siga del mismo lado. Lo calcula tu ordenador, con la web cerrada. En 15M suelen ser unos 4 o 5
+          al día por activo; en 1H, uno. Respeta el horario de abajo.</p>
         <div class="alert-label">Alineación del semáforo</div>
         <div class="alert-assets">
           <label><input type="checkbox" id="tgaAliOn">Avisarme cuando un activo se alinee en estas temporalidades:</label>
@@ -1407,6 +1419,25 @@
         <button id="bridgeCheck" title="Volver a leer los datos de tu MT5">Comprobar</button></div>
       <div id="bridgeRows"></div>
       <p class="muted" id="bridgeHelp"></p>
+    </div>
+    <div class="alert-set" id="ptSet">
+      <label class="switch-row"><input type="checkbox" id="ptOn" role="switch">
+        <span><b>Cuando un activo pasa a COMPRA o VENTA</b><br><span class="muted">Te aviso al cierre de la vela cuando la puntuación del semáforo
+          llega a una de las que elijas: de +3 a +6 es COMPRA y de −3 a −6 es VENTA.</span></span></label>
+      <div class="alert-more">
+        <div class="alert-label">Compra ▲ con puntuación</div>
+        <div class="alert-assets" id="ptBuy" role="group" aria-label="Puntuaciones de compra con aviso"></div>
+        <div class="alert-label">Venta ▼ con puntuación</div>
+        <div class="alert-assets" id="ptSell" role="group" aria-label="Puntuaciones de venta con aviso"></div>
+        <div class="alert-label">Temporalidades</div>
+        <div class="alert-assets" id="ptTfs" role="group" aria-label="Temporalidades con aviso"></div>
+        <div class="alert-label">Activos</div>
+        <div class="alert-assets" id="ptAssets" role="group" aria-label="Activos con aviso"></div>
+        <div class="alert-actions"><button id="ptTest">Probar aviso</button><span class="muted" id="ptStatus"></span></div>
+        <p class="muted alert-note">Un aviso al pasar a COMPRA o a VENTA; mientras siga así no se repite. En 15M suelen ser unos 4 o 5 al día
+          por activo; en 1H, uno, y en 4H, uno cada 2 o 3 días. El ±6 es rarísimo. Funciona con el panel abierto: para recibirlos con él
+          cerrado, actívalos también en «Avisos por Telegram del puente MT5», más arriba.</p>
+      </div>
     </div>
     <div class="alert-set">
       <label class="switch-row"><input type="checkbox" id="alertOn" role="switch">
@@ -3011,6 +3042,40 @@ function checkAlignment(a) {
   sendAlert(`${v === 'buy' ? '🟢' : '🔴'} ${a.name}: alineado ${v === 'buy' ? 'al alza ▲' : 'a la baja ▼'}`,
             `${VERDICT_TEXT[v]} en ${listaEs(tfs.map(t => MX_HEAD[t]))} (${scores}). Revisa el gráfico antes de operar.`, a.id, v);
 }
+// ===================== AVISOS AL PASAR A COMPRA O VENTA =====================
+// Avisa cuando la puntuación de un activo entra en una de las elegidas (de +3 a +6 es COMPRA; de −3 a −6, VENTA), al cierre de la vela.
+// Mientras siga del mismo lado no se repite. Las mismas reglas que avisar_puntuacion() en tools/mt5_puente.py.
+const PT_SCORES = [3, 4, 5, 6, -3, -4, -5, -6];
+const PT_DEF = { tfs: ['15m'], as: ['us100', 'gold', 'btc'] };
+const ptOn = () => store.get('pt_on') !== '0';
+const ptScores = () => sigList('pt_scores', PT_SCORES, PT_SCORES);
+const ptTfs = () => sigList('pt_tfs', MX_TF, PT_DEF.tfs);
+const ptAssets = () => sigList('pt_assets', ASSETS.map(a => a.id), PT_DEF.as);
+const ptNum = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}`;
+const ptVerdict = (n) => n >= THRESHOLD ? 'buy' : n <= -THRESHOLD ? 'sell' : 'neutral';
+function ptTitle(a, tf, now, prev) {
+  const v = ptVerdict(now), side = v === 'buy' ? 'COMPRA ▲' : 'VENTA ▼';
+  return `${v === 'buy' ? '🟢' : '🔴'} ${a.name}: ${ptVerdict(prev) === v ? `${side} llega a ${ptNum(now)}` : `pasa a ${side}`} (${MX_HEAD[tf]})`;
+}
+function checkScore(a, tf, cd, r, stale) {
+  if (stale || !ptOn() || !ptAssets().includes(a.id) || !ptTfs().includes(tf)) return;
+  const n = cd.t.length - 1, t = cd.t[n], dur = TF_SEC[tf], k = `pt|${a.id}|${tf}`;
+  let seen = null;
+  try { seen = JSON.parse(store.get(k) || 'null'); } catch (e) { /* se vuelve a empezar */ }
+  if (seen && seen.t === t) return;                                   // esta vela ya se miró
+  store.set(k, JSON.stringify({ t, s: r.total }));
+  const closedAt = (t + dur + new Date(t * 1000).getTimezoneOffset() * 60) * 1000;   // hora real de cierre
+  if (Date.now() - closedAt > 2 * dur * 1000 + 15 * 60000) return;    // vela vieja (p. ej. al abrir el panel horas después)
+  // Con qué se compara: lo último que se vio, o la vela anterior si hace mucho que no se miraba
+  const prev = seen && seen.t < t && t - seen.t <= 4 * dur ? seen.s : scoreSeries(cd, a, a.xau && (cachedCandles(a, '4h') || {}).data)[n - 1];
+  if (prev == null) return;
+  const sel = ptScores(), side = (x) => sel.includes(x) ? Math.sign(x) : 0;
+  if (!side(r.total) || side(r.total) === side(prev)) return;
+  const hora = new Date(closedAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  sendAlert(ptTitle(a, tf, r.total, prev),
+            `Puntuación ${ptNum(r.total)} de ±${MAX_SCORE} (antes ${ptNum(prev)}, ${VERDICT_TEXT[ptVerdict(prev)]}) · vela cerrada a las ${hora} · precio ${fmt(cd.c[n])}. Revisa el gráfico antes de operar.`,
+            a.id, r.total > 0 ? 'buy' : 'sell', `pt-${a.id}-${tf}`);
+}
 async function sendAlert(title, body, assetId, v, tag) {
   showToast(title, body, assetId, v);
   if (!('Notification' in window) || Notification.permission !== 'granted') return false;
@@ -3174,18 +3239,23 @@ function mxSet(a, tf, r, stale = false) {
 }
 
 async function refreshMatrix() {
-  if (mxBusy || (document.hidden && !alertsOn() && !anySigOn())) return;   // con avisos, también en segundo plano
+  if (mxBusy) return;
+  // En segundo plano, solo si hay avisos; con solo los de compra o venta, basta con sus activos y temporalidades
+  const few = document.hidden && !alertsOn() && !anySigOn();
+  if (few && !ptOn()) return;
+  const ids = few ? ptAssets() : null, tfs = few ? MX_TF.filter(t => ptTfs().includes(t)) : MX_TF;
   mxBusy = true;
   try {
     // Cada activo a la vez: una fuente lenta o bloqueada no retrasa a las demás.
     // (Twelve Data sigue respetando su límite de consultas por minuto con tdSlot.)
-    await Promise.all(ASSETS.map(async (a) => {
+    await Promise.all(ASSETS.filter(a => !ids || ids.includes(a.id)).map(async (a) => {
       await quoteBusy[a.id];   // saber antes si su mercado está abierto (loadQuote nunca falla)
-      for (const tf of MX_TF) {
+      for (const tf of tfs) {
         try {
           const cd = await fetchCandles(a, tf), r = analyze(cd, a), stale = isStale(a);
           mxSet(a, tf, r, stale);
           checkSignals(a, tf, cd, r, stale);
+          checkScore(a, tf, cd, r, stale);
           if (tf === '15m') renderSpark(a);
         } catch (e) {
           const k = `${a.id}|${tf}`;
@@ -4242,6 +4312,36 @@ for (const [id, c] of Object.entries(SIG_CFG)) {
   });
   paintSigSettings(id);
 }
+// Aviso al pasar a COMPRA o VENTA (encendido por defecto, como el de la primera vela NY)
+function paintPtSettings() {
+  const chip = (v, name, on) => `<label><input type="checkbox" value="${v}" ${on ? 'checked' : ''}>${name}</label>`;
+  const sel = ptScores(), tfs = ptTfs(), as = ptAssets();
+  $('ptOn').checked = ptOn(); $('ptSet').classList.toggle('on', ptOn());
+  $('ptBuy').innerHTML = PT_SCORES.filter(x => x > 0).map(x => chip(x, ptNum(x), sel.includes(x))).join('');
+  $('ptSell').innerHTML = PT_SCORES.filter(x => x < 0).map(x => chip(x, ptNum(x), sel.includes(x))).join('');
+  $('ptTfs').innerHTML = MX_TF.map(t => chip(t, MX_HEAD[t], tfs.includes(t))).join('');
+  $('ptAssets').innerHTML = ASSETS.map(a => chip(a.id, a.name, as.includes(a.id))).join('');
+  $('ptStatus').textContent = alertStatusText();
+}
+$('ptOn').addEventListener('change', async (e) => {
+  store.set('pt_on', e.target.checked ? '1' : '0');
+  if (e.target.checked && 'Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (err) { } }
+  paintPtSettings();
+});
+for (const [boxes, key, what] of [[['ptBuy', 'ptSell'], 'pt_scores', 'una puntuación'], [['ptTfs'], 'pt_tfs', 'una temporalidad'], [['ptAssets'], 'pt_assets', 'un activo']]) {
+  boxes.forEach(b => $(b).addEventListener('change', (e) => {
+    const chosen = boxes.flatMap(x => [...$(x).querySelectorAll('input:checked')].map(i => key === 'pt_scores' ? +i.value : i.value));
+    if (!chosen.length) { e.target.checked = true; $('ptStatus').textContent = `Elige al menos ${what}, o apaga el interruptor.`; return; }
+    store.set(key, JSON.stringify(chosen));
+    $('ptStatus').textContent = alertStatusText();
+  }));
+}
+$('ptTest').addEventListener('click', async () => {
+  const a = ASSETS.find(x => x.id === ptAssets()[0]), s = ptScores()[0];
+  const ok = await sendAlert(ptTitle(a, ptTfs()[0], s, 1) + ' · prueba', `Así te llegará el aviso cuando su puntuación pase a ${ptNum(s)}.`, a.id, s > 0 ? 'buy' : 'sell', 'pt-test');
+  $('ptStatus').textContent = ok ? 'Aviso de prueba enviado ✔' : alertStatusText() || 'Sin permiso para notificaciones: el aviso sale solo dentro del panel.';
+});
+paintPtSettings();
 // Interruptor del aviso de la primera vela NY (encendido por defecto: dentro del panel sale siempre; fuera, con permiso)
 function paintPvSettings() {
   $('pvOn').checked = pvOn(); $('pvSet').classList.toggle('on', pvOn()); $('pvStatus').textContent = alertStatusText();
@@ -4429,7 +4529,7 @@ $('opCard').querySelector('.panel-head').addEventListener('click', () => { if ($
 
 // ---- Avisos de Telegram del puente MT5 ----
 // La web los guarda en un mensaje fijado del chat con el bot; el puente (tools/mt5_puente.py) lo lee cada 5 min.
-// La última línea es el código que entienden los dos: cfg:1|us=ut,st|xau=ok|tf=15m|not=30|hor=8-22|ana=7|res=15|vig=1|sem=7|pos=1|pv=1|ftm=1|zon=us100,gold|cie=21|ali=15m,1h,4h,1d|alc=us100,gold,btc,btceur|mt5=sqz,vel,...
+// La última línea es el código que entienden los dos: cfg:1|us=ut,st|xau=ok|tf=15m|not=30|hor=8-22|ana=7|res=15|vig=1|sem=7|pos=1|pv=1|ftm=1|zon=us100,gold|cie=21|ali=15m,1h,4h,1d|alc=us100,gold,btc,btceur|pun=3,4,5,6,-3,-4,-5,-6|put=15m|pua=us100,gold,btc|mt5=sqz,vel,...
 const TGA_TF = { '5m': '5M', '15m': '15M', '1h': '1H', '4h': '4H', '1d': 'D' };
 const TGA_US = { ut: 'UT Bot', st: 'Supertrend' }, TGA_XAU = { ok: 'Las que opera', no: 'Las que descarta' };
 const TGA_SQ = { sqc: 'Al comprimirse', sql: 'Al liberarse' };   // van en la misma lista que TGA_MT5
@@ -4437,9 +4537,11 @@ const TGA_MT5 = { sqz: 'Squeeze (giros, cruces y ADX)', pvn: 'Primera vela NY (i
                   res: 'Entradas y resultados', vig: 'Vigilante', otr: 'Otros' };   // como GRUPOS en tools/avisos_mt5.py
 const TGA_ALI_TF = { '15m': '15M', '1h': '1H', '4h': '4H', '1d': 'D' };   // las del semáforo
 const TGA_ALI_AS = { us100: 'US100', gold: 'Oro', btc: 'Bitcoin', btceur: 'Bitcoin (EUR)' };   // como ACTIVOS en tools/semaforo.py
+const TGA_PUN = { '3': '+3', '4': '+4', '5': '+5', '6': '+6', '-3': '−3', '-4': '−4', '-5': '−5', '-6': '−6' };   // como PUN_* en tools/mt5_puente.py
 const TGA_ZON = { us100: 'US100', gold: 'Oro' };   // como ZON_ACTIVOS en tools/mt5_puente.py
 const TGA_DEF = { on: true, us: ['ut', 'st'], xau: ['ok'], tf: ['15m'], news: 30, hor: null, ana: 7, res: 15, vig: true, sem: 7, pos: true, pv: true,
                   ftm: true, zon: Object.keys(TGA_ZON), cie: 21, ali: false, aliTf: Object.keys(TGA_ALI_TF), aliAs: Object.keys(TGA_ALI_AS),
+                  pun: true, punS: Object.keys(TGA_PUN), punTf: ['15m'], punAs: ['us100', 'gold', 'btc'],
                   mt5: ['sqz', 'sqc', 'sql', 'pvn', 'vel', 'sen', 'ges', 'vig', 'otr'] };   // lo mismo que el puente por defecto
 function tgaParse(text) {
   const m = /cfg:(\S+)/.exec(text || '');
@@ -4455,11 +4557,14 @@ function tgaParse(text) {
            // mt5v=3: ya trae el Squeeze comprimido y liberado; en las guardadas antes iban con el Squeeze, así que salen como él
            mt5: kv.mt5 === undefined ? TGA_DEF.mt5.slice() : list(kv.mt5).filter(g => g in TGA_MT5 || g in TGA_SQ).concat(kv.mt5v ? [] : ['pvn'],
              +kv.mt5v >= 3 || !list(kv.mt5).includes('sqz') ? [] : Object.keys(TGA_SQ)),
+           // pun: puntuaciones con aviso al pasar a compra o venta (vacío = no; si no está, todas)
+           ...((s, t, a) => ({ pun: kv.pun === undefined || s.length > 0, punS: s.length ? s : TGA_DEF.punS.slice(), punTf: t.length ? t : TGA_DEF.punTf.slice(), punAs: a.length ? a : TGA_DEF.punAs.slice() }))(
+             list(kv.pun).filter(x => x in TGA_PUN), list(kv.put).filter(x => x in TGA_ALI_TF), list(kv.pua).filter(x => x in TGA_ALI_AS)),
            ali: list(kv.ali).length > 0,
            aliTf: list(kv.ali).filter(t => t in TGA_ALI_TF).length ? list(kv.ali).filter(t => t in TGA_ALI_TF) : TGA_DEF.aliTf.slice(),
            aliAs: kv.alc === undefined ? TGA_DEF.aliAs.slice() : list(kv.alc).filter(x => x in TGA_ALI_AS) };
 }
-const tgaCode = (c) => `cfg:${c.on ? 1 : 0}|us=${c.us.join(',')}|xau=${c.xau.join(',')}|tf=${c.tf.join(',')}|not=${c.news}|hor=${c.hor ? c.hor.join('-') : ''}|ana=${c.ana == null ? '' : c.ana}|res=${c.res == null ? '' : c.res}|vig=${c.vig ? 1 : 0}|sem=${c.sem == null ? '' : c.sem}|pos=${c.pos ? 1 : 0}|pv=${c.pv ? 1 : 0}|ftm=${c.ftm ? 1 : 0}|zon=${c.zon.join(',')}|cie=${c.cie == null ? '' : c.cie}|ali=${c.ali ? c.aliTf.join(',') : ''}|alc=${c.aliAs.join(',')}|mt5=${c.mt5.join(',')}|mt5v=3`;
+const tgaCode = (c) => `cfg:${c.on ? 1 : 0}|us=${c.us.join(',')}|xau=${c.xau.join(',')}|tf=${c.tf.join(',')}|not=${c.news}|hor=${c.hor ? c.hor.join('-') : ''}|ana=${c.ana == null ? '' : c.ana}|res=${c.res == null ? '' : c.res}|vig=${c.vig ? 1 : 0}|sem=${c.sem == null ? '' : c.sem}|pos=${c.pos ? 1 : 0}|pv=${c.pv ? 1 : 0}|ftm=${c.ftm ? 1 : 0}|zon=${c.zon.join(',')}|cie=${c.cie == null ? '' : c.cie}|ali=${c.ali ? c.aliTf.join(',') : ''}|alc=${c.aliAs.join(',')}|pun=${c.pun ? c.punS.join(',') : ''}|put=${c.punTf.join(',')}|pua=${c.punAs.join(',')}|mt5=${c.mt5.join(',')}|mt5v=3`;
 function tgaRead() {
   const pick = (id) => [...$(id).querySelectorAll('input:checked')].map(i => i.value);
   return { on: $('tgaOn').checked, us: pick('tgaUs'), xau: pick('tgaXau'), tf: pick('tgaTfs'),
@@ -4467,7 +4572,8 @@ function tgaRead() {
            hor: $('tgaHorOn').checked ? [+$('tgaFrom').value, +$('tgaTo').value] : null,
            ana: $('tgaAnaOn').checked ? +$('tgaAnaH').value : null, res: $('tgaResOn').checked ? +$('tgaResH').value : null, vig: $('tgaVig').checked,
            sem: $('tgaSemOn').checked ? +$('tgaSemH').value : null, pos: $('tgaPos').checked, pv: $('tgaPv').checked, ftm: $('tgaFtm').checked, zon: pick('tgaZon'), cie: $('tgaCieOn').checked ? +$('tgaCieH').value : null, mt5: [...pick('tgaMt5'), ...pick('tgaSq')],
-           ali: $('tgaAliOn').checked, aliTf: pick('tgaAliTfs'), aliAs: pick('tgaAliAs') };
+           ali: $('tgaAliOn').checked, aliTf: pick('tgaAliTfs'), aliAs: pick('tgaAliAs'),
+           pun: $('tgaPunOn').checked, punS: [...pick('tgaPunC'), ...pick('tgaPunV')], punTf: pick('tgaPunTfs'), punAs: pick('tgaPunAs') };
 }
 function tgaPaint(c) {
   const chips = (obj, sel) => Object.entries(obj).map(([k, n]) => `<label><input type="checkbox" value="${k}" ${sel.includes(k) ? 'checked' : ''}>${n}</label>`).join('');
@@ -4477,6 +4583,11 @@ function tgaPaint(c) {
   $('tgaTfs').innerHTML = chips(TGA_TF, c.tf);
   $('tgaMt5').innerHTML = chips(TGA_MT5, c.mt5);
   $('tgaSq').innerHTML = chips(TGA_SQ, c.mt5);
+  $('tgaPunOn').checked = c.pun;
+  const pun = (buy) => chips(Object.fromEntries(Object.entries(TGA_PUN).filter(([k]) => (+k > 0) === buy).sort((x, y) => Math.abs(x[0]) - Math.abs(y[0]))), c.punS);
+  $('tgaPunC').innerHTML = pun(true); $('tgaPunV').innerHTML = pun(false);
+  $('tgaPunTfs').innerHTML = chips(TGA_ALI_TF, c.punTf);
+  $('tgaPunAs').innerHTML = chips(TGA_ALI_AS, c.punAs);
   $('tgaAliOn').checked = c.ali;
   $('tgaAliTfs').innerHTML = chips(TGA_ALI_TF, c.aliTf);
   $('tgaAliAs').innerHTML = chips(TGA_ALI_AS, c.aliAs);
@@ -4508,6 +4619,7 @@ function tgaMessage(c) {
     `Límites de FTMO (70 % y 90 %) y objetivo: ${c.ftm ? 'avisar ✅' : 'no avisar ❌'}`,
     `Primera vela NY (decisión del día): ${c.pv ? 'avisar ✅' : 'no avisar ❌'}`,
     `Al llegar a una zona clave: ${yes(TGA_ZON, c.zon)}`,
+    `Al pasar a compra o venta: ${c.pun ? `${c.punAs.map(x => TGA_ALI_AS[x]).join(', ')} en ${c.punTf.map(t => TGA_ALI_TF[t]).join(', ')} con ${c.punS.map(x => TGA_PUN[x]).join(', ')} ✅` : 'no avisar ❌'}`,
     `Alineación del semáforo: ${c.ali ? `${c.aliAs.map(x => TGA_ALI_AS[x]).join(', ')} en ${c.aliTf.map(t => TGA_ALI_TF[t]).join(', ')} ✅` : 'no avisar ❌'}`,
     `Squeeze comprimido o liberado: ${yes(TGA_SQ, c.mt5)}`,
     `Avisos de tus MT5: ${yes(TGA_MT5, c.mt5)}`,
@@ -4537,9 +4649,10 @@ $('tgaOn').addEventListener('change', (e) => $('tgaSet').classList.toggle('on', 
 $('tgaSave').addEventListener('click', async () => {
   const { token, chat } = tgCfg(), c = tgaRead(), btn = $('tgaSave');
   if (!token || !chat) { $('tgaStatus').textContent = 'Primero guarda arriba el token de tu bot y tu número de chat.'; return; }
-  if (c.on && !c.us.length && !c.xau.length && !c.news && c.ana == null && c.res == null && !c.vig && c.sem == null && !c.pos && !c.pv && !c.ftm && !c.zon.length && c.cie == null && !c.ali && !c.mt5.length) { $('tgaStatus').textContent = 'No has elegido ningún aviso: marca alguno o apaga el interruptor.'; return; }
+  if (c.on && !c.us.length && !c.xau.length && !c.news && c.ana == null && c.res == null && !c.vig && c.sem == null && !c.pos && !c.pv && !c.ftm && !c.zon.length && c.cie == null && !c.ali && !c.pun && !c.mt5.length) { $('tgaStatus').textContent = 'No has elegido ningún aviso: marca alguno o apaga el interruptor.'; return; }
   if ((c.us.length || c.xau.length) && !c.tf.length) { $('tgaStatus').textContent = 'Elige al menos una temporalidad para las señales.'; return; }
   if (c.ali && (!c.aliTf.length || !c.aliAs.length)) { $('tgaStatus').textContent = 'Para la alineación, elige al menos una temporalidad y un activo.'; return; }
+  if (c.pun && (!c.punS.length || !c.punTf.length || !c.punAs.length)) { $('tgaStatus').textContent = 'Para el aviso de compra o venta, elige al menos una puntuación, una temporalidad y un activo.'; return; }
   if (c.hor && c.hor[0] === c.hor[1]) { $('tgaStatus').textContent = 'El horario empieza y acaba a la misma hora.'; return; }
   btn.disabled = true; $('tgaStatus').textContent = 'Guardando…';
   try {

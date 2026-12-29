@@ -28,7 +28,7 @@ El puente es un pequeño programa que lee las velas del **US100.cash** y del **X
 | `plantilla.py` | El formato común de todos los avisos de Telegram (emoji del tipo, activo, qué pasa, datos y pie) y la lista de emojis. |
 | `primera_vela.py` | Calcula la decisión del día de tu robot PrimeraVelaNY (primera vela de Nueva York en el US100), igual que el robot y el panel. |
 | `cierre_dia.py` | Da forma al cierre del día por Telegram (cuentas, operaciones de hoy, límites de FTMO, señales, alineaciones, primera vela NY y eventos de mañana). |
-| `semaforo.py` | Calcula el semáforo del panel (la puntuación de −6 a +6 de cada temporalidad) para los avisos de alineación por Telegram. |
+| `semaforo.py` | Calcula el semáforo del panel (la puntuación de −6 a +6 de cada temporalidad) para los avisos de paso a compra o venta y de alineación por Telegram. |
 | `zonas.py` | Calcula las zonas clave de soporte y resistencia (las mismas que «Zonas clave ahora» del panel) para el aviso por Telegram. |
 | `posiciones.py` | Lee tus posiciones de MT5, prepara los avisos al abrir y cerrar, y las cifra para el panel. |
 | `probar_resumen.bat` | Doble clic: pide ya el resumen rápido a Gemini y te lo manda por Telegram (gasta 1 consulta). |
@@ -321,6 +321,15 @@ Y te lo manda por Telegram una vez al día. Se activa o desactiva en ☰ Ajustes
 Los avisos que tu indicador `PrimeraVelaNY_Indicator` y tu robot mandan al móvil con la decisión del día (fuerte, floja, o por qué no se opera) tienen su propia casilla en *Avisos de tus MetaTrader al móvil*: **Primera vela NY (indicador y robot)**, activada por defecto. Se reconocen por lo que dicen, no por el nombre que les pongas (`NY Ind`, `NY Bot`…). Si solo quieres el aviso del puente, quítala. Las entradas, cierres y problemas del robot siguen en *Señales de los robots* / *Otros*.
 
 En el panel, las tarjetas del **US100** y del **Nasdaq 100** tienen un recuadro con la cuenta atrás hasta la decisión, la decisión (con la barra de fuerza contra el mínimo de 1,36), la entrada, el stop y cómo va la operación en R hasta las 22:59. La del Nasdaq 100 usa también el US100 de tu MT5 (es la señal real del robot, no la del QQQ). Con el panel abierto también te avisa (☰ Ajustes → *Primera vela NY (US100)*).
+
+## Aviso cuando un activo pasa a COMPRA o VENTA
+
+Te avisa cuando la puntuación de un activo en el semáforo llega a una de las que elijas: de +3 a +6 es COMPRA y de −3 a −6 es VENTA. Por Telegram lo calcula el puente (funciona con la web cerrada, con el ordenador y MT5 encendidos); la web tiene su propio aviso, con el panel abierto.
+
+- **Cuándo avisa:** al cierre de la vela, una vez al pasar a compra o a venta. No se repite mientras siga del mismo lado. Si solo eliges puntuaciones altas (por ejemplo ±5), avisa al llegar a ellas. Si varias temporalidades cambian a la vez, llegan en un solo mensaje.
+- **Cuántos son:** en 15M, unos 4 o 5 al día por activo; en 1H, uno; en 4H, uno cada 2 o 3 días (medido con tus velas de diciembre de 2026). El ±6 casi nunca sale.
+- **No avisa** con velas viejas (por ejemplo al encender el ordenador horas después) ni con el mercado de los CFD cerrado, salvo bitcoin. Respeta la pausa y el horario.
+- **Dónde se elige:** ☰ Ajustes → *Cuando un activo pasa a COMPRA o VENTA* (puntuaciones, temporalidades y activos). En el mensaje fijado es `pun=3,4,5,6,-3,-4,-5,-6|put=15m|pua=us100,gold,btc` (`pun` vacío = no; si no está, sale así por defecto). La última puntuación vista queda en `salida\puntuacion.json`.
 
 ## Alineación del semáforo por Telegram
 
