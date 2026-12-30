@@ -72,6 +72,7 @@ import bot_telegram as bot  # noqa: E402
 import posiciones as pos  # noqa: E402
 import avisos_mt5  # noqa: E402
 import primera_vela  # noqa: E402
+import rango_ny  # noqa: E402
 import semaforo  # noqa: E402
 import cierre_dia  # noqa: E402
 import zonas  # noqa: E402
@@ -331,6 +332,17 @@ def leer_lector(simbolo, desfase_h):
     return out
 
 
+def leer_rango(simbolo, desfase):
+    """Lo que hace hoy tu robot RangoNY (solo el US100). Si falla, el resto del panel se publica igual."""
+    if SIMBOLOS.get(simbolo) != "us100.json":
+        return None
+    try:
+        return rango_ny.leer(mt5, simbolo, desfase, time.time())
+    except Exception as e:
+        log(f"Rango NY: {e}")
+        return None
+
+
 def generar():
     """Devuelve {archivo: datos} con todos los símbolos."""
     with MT5_LOCK:
@@ -338,6 +350,7 @@ def generar():
         try:
             horas = desfase_servidor_horas()
             velas = {s: leer_velas(s, horas * 3600) for s in SIMBOLOS}
+            rango = {s: leer_rango(s, horas * 3600) for s in SIMBOLOS}
         finally:
             mt5.shutdown()  # solo cierra el enlace con Python; MT5 sigue abierto
     ahora = int(time.time())
@@ -350,6 +363,7 @@ def generar():
             "velas": velas[simbolo],
             "squeeze": leer_squeeze(simbolo, horas),     # de tu indicador en MT5 (vacío si no lo tienes puesto)
             "lector": leer_lector(simbolo, horas),       # de tu Lector de Velas en MT5 (igual)
+            **({"rango": rango[simbolo]} if rango[simbolo] else {}),   # el rango de hoy de tu robot RangoNY
         }
         for simbolo, archivo in SIMBOLOS.items()
     }

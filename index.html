@@ -388,6 +388,11 @@
   .pv-grid b { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .pv-grid b.up { color: var(--up); } .pv-grid b.down { color: var(--down); }
   .pv-foot { margin-top: 10px; font-size: 11px; color: var(--muted); }
+  /* Rango NY (tu robot RangoNY): una línea dentro del mismo recuadro */
+  .rg { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; margin: 12px -6px -4px; padding: 8px 12px;
+        border-radius: 14px; background: var(--card); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .rg b { color: var(--text); font-weight: 600; } .rg b.up { color: var(--up); } .rg b.down { color: var(--down); }
+  .rg small { flex-basis: 100%; font-size: 11px; }
   @keyframes pvPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.75); } }
   @keyframes pvIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   .pv-in { animation: pvIn .5s ease both; }
@@ -2301,6 +2306,18 @@ function pvState(d, now) {
   return st;
 }
 
+// ===================== RANGO NY (tu robot RangoNY_EA, US100.cash) =====================
+// Lo calcula el puente (tools/rango_ny.py, copia de RangoNY_EA.mq5 v1.01) con velas de 1 min y ticks; aquí solo se enseña. Hora del servidor:
+// de 16:00 a 16:30 mide el rango y, hasta las 19:00, entra al romperse un lado. fase: 'wait', 'pending' o las del puente ('midiendo', 'espera', 'nada', 'sin_datos', 'roto')
+const RG = { min: 30, lastH: 19, lastM: 0 };
+function rgState(d, now) {
+  const { t0 } = pvState({ desfase_servidor_h: d.desfase_servidor_h, velas: {} }, now), nowS = now / 1000;   // el mismo día que la primera vela
+  const base = { start: t0 - RG.min * 60, t0, until: t0 + ((RG.lastH - PV.h) * 60 + RG.lastM - PV.m) * 60 }, r = d.rango;
+  if (nowS < base.start) return { ...base, phase: 'wait' };
+  if (r && r.t0 === t0 && !(r.fase === 'midiendo' && nowS >= t0)) return { ...base, ...r, phase: r.fase };
+  return { ...base, phase: nowS < t0 ? 'midiendo' : 'pending' };
+}
+
 // ===================== SUPERTREND_XAU (solo el oro) =====================
 // Mismas reglas que tu indicador y tu robot Supertrend_XAU de MT5.
 const TF_SEC = { '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
@@ -3300,22 +3317,40 @@ function pvHtml(a, st, now) {
   }
   return { cls, key: 'done', html: html + (st.finished || !strong ? foot : '') };
 }
+// Rango NY: una línea al pie del mismo recuadro (el rango, si se ha roto y cómo va)
+function rgHtml(st, now) {
+  if (!st) return '';
+  const lim = st.max != null ? `${fmt(st.min)} – ${fmt(st.max)}` : '', row = (v, sub) => `<div class="rg"><b>Rango NY</b><span>${v}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  if (st.phase === 'wait') {
+    const hoy = new Date(st.start * 1000).toDateString() === new Date(now).toDateString();
+    return row(hoy ? `se mide de ${pvHM(st.start)} a ${pvHM(st.t0)}` : `se mide ${pvWhen(st.start)}`);
+  }
+  if (st.phase === 'midiendo') return row(`<span class="pv-live"></span>midiendo hasta las ${pvHM(st.t0)}`, lim && `Por ahora ${lim}`);
+  if (st.phase === 'espera') return row('<b>▬ Sin romper</b>', `${lim} · puede entrar hasta las ${pvHM(st.until)}`);
+  if (st.phase === 'nada') return row('<b>▬ No se rompió</b>', `${lim} · hoy no se opera`);
+  if (st.phase === 'sin_datos') return row('hoy sin datos: no se opera');
+  if (st.phase !== 'roto') return row('esperando los datos de tu MT5');
+  const c = st.r >= 0.05 ? 'up' : st.r <= -0.05 ? 'down' : '';
+  return row(`<b class="${st.dir > 0 ? 'up' : 'down'}">${st.dir > 0 ? '▲ COMPRA' : '▼ VENTA'}</b> · ${st.fin ? (st.fin === 'stop' ? 'stop' : 'final') : 'en curso'} <b class="${c}">${pvR(st.r)}</b>`,
+    `Rompió ${fmt(st.dir > 0 ? st.max : st.min)} a las ${pvHM(st.rompe)} · stop ${fmt(st.stop)}`);
+}
 let pvFetchAt = 0;
 function pvTick() {
   const m = mt5Mem.us100, d = m && m.data, now = Date.now();
-  let st = null;
-  if (d) { try { st = pvState(d, now); } catch (e) { st = null; } }
+  let st = null, rg = null;
+  if (d) { try { st = pvState(d, now); } catch (e) { st = null; } try { rg = rgState(d, now); } catch (e) { rg = null; } }
   for (const a of ASSETS.filter(x => x.pvny)) {
     const el = $('pv-' + a.id);
     if (!el || (!d && el.dataset.k === undefined)) continue;   // aún cargando: se deja el mensaje inicial
     const r = pvHtml(a, st, now);
+    r.html += rgHtml(rg, now);
     if (el.dataset.h !== r.html) { el.innerHTML = r.html; el.dataset.h = r.html; el.dataset.k = r.key || ''; }
     el.className = 'pv ' + (r.cls || '');
   }
   if (st) pvNotify(st);
   // Cerca de la decisión, o con la operación en curso, mira los datos de tu MT5 cada minuto
   const near = st && (st.phase === 'forming' || st.phase === 'pending' || (st.phase === 'wait' && st.dec * 1000 - now < 60000)
-    || (st.phase === 'done' && st.strong && !st.finished));
+    || (st.phase === 'done' && st.strong && !st.finished) || (rg && (['midiendo', 'pending', 'espera'].includes(rg.phase) || (rg.phase === 'roto' && !rg.fin))));
   if ((!d || near) && !document.hidden && now - pvFetchAt > (d ? 30000 : 15000)) { pvFetchAt = now; mt5Data(pvAsset()).catch(() => {}); }
 }
 // Aviso de la web: una vez por día de señal, solo si la decisión es de hace menos de 3 h

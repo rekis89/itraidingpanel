@@ -26,7 +26,7 @@ VUELTAS = 600_000
 BLOQUE = 1024           # el texto se rellena hasta un múltiplo de esto: el tamaño no deja adivinar cuántas hay
 
 # Nombre de cada robot según cómo empieza el comentario de sus operaciones
-ROBOTS = {"UTB4": "UT Bot", "ST1": "Supertrend", "STX": "Supertrend_XAU", "PV5": "Primera vela NY"}
+ROBOTS = {"UTB4": "UT Bot", "ST1": "Supertrend", "STX": "Supertrend_XAU", "PV5": "Primera vela NY", "RG9": "Rango NY"}
 HISTORIAL = "historial.json"                                   # operaciones cerradas, cifradas, para las estadísticas del panel
 # Por qué se cerró (DEAL_REASON de MT5)
 MOTIVO = {0: "a mano", 1: "a mano (móvil)", 2: "a mano (web)", 3: "el robot", 4: "stop loss",
