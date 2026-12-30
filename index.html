@@ -1384,6 +1384,13 @@
         <p class="muted alert-note">En cuanto cierra la vela de las 9:30 de Nueva York (15:35 en España, 16:35 en el servidor): COMPRA o VENTA
           fuerte con su stop, o floja (no se opera). La calcula tu ordenador igual que el robot y suele llegar unos segundos antes que
           la de tu MT5. Los avisos de tu indicador y tu robot PrimeraVelaNY se eligen aparte, en «Avisos de tus MetaTrader al móvil». Respeta el horario de abajo.</p>
+        <div class="alert-label">Rango NY (US100)</div>
+        <div class="alert-assets">
+          <label><input type="checkbox" id="tgaRg">Avisarme cuando se rompe el rango</label>
+        </div>
+        <p class="muted alert-note">COMPRA o VENTA en cuanto el precio se sale del rango de 15:00 a 15:30, con la entrada aproximada y el stop. Si a las
+          18:00 no se ha roto, te lo dice. Lo mira tu ordenador cada 15 segundos, con las reglas de tu robot RangoNY. Lo que manda el propio robot
+          se elige aparte, en «Avisos de tus MetaTrader al móvil». Respeta el horario de abajo.</p>
         <div class="alert-label">Zonas clave de soporte y resistencia</div>
         <div class="alert-assets" id="tgaZon" role="group" aria-label="Activos con aviso al llegar a una zona clave"></div>
         <p class="muted alert-note">Avisa cuando una vela de 5 minutos llega a una de las zonas que ves en «Zonas clave ahora»: la resistencia
@@ -1501,6 +1508,16 @@
         <div class="alert-actions"><button id="pvTest">Probar aviso</button><span class="muted" id="pvStatus"></span></div>
         <p class="muted alert-note">Funciona con el panel abierto (como los otros avisos de aquí). Para recibirlo siempre, actívalo también
           en Telegram, más arriba. Los datos llegan de tu ordenador cada 5 minutos: el aviso sale uno o dos minutos después del cierre de la vela.</p>
+      </div>
+    </div>
+    <div class="alert-set" id="rgSet">
+      <label class="switch-row"><input type="checkbox" id="rgOn" role="switch">
+        <span><b>Rango NY (US100)</b><br><span class="muted">Te aviso cuando se rompe el rango de 15:00 a 15:30 de tu robot RangoNY: COMPRA si pasa
+          del máximo, VENTA si baja del mínimo. Si a las 18:00 no se ha roto, también te lo digo.</span></span></label>
+      <div class="alert-more">
+        <div class="alert-actions"><button id="rgTest">Probar aviso</button><span class="muted" id="rgStatus"></span></div>
+        <p class="muted alert-note">Funciona con el panel abierto. Para recibirlo siempre, actívalo también en Telegram, más arriba. Tu ordenador
+          lo mira cada 15 segundos: el aviso sale uno o dos minutos después de la rotura (por Telegram, antes).</p>
       </div>
     </div>
     <div class="alert-set" id="sigxSet">
@@ -3348,6 +3365,7 @@ function pvTick() {
     el.className = 'pv ' + (r.cls || '');
   }
   if (st) pvNotify(st);
+  if (rg) rgNotify(rg);
   // Cerca de la decisión, o con la operación en curso, mira los datos de tu MT5 cada minuto
   const near = st && (st.phase === 'forming' || st.phase === 'pending' || (st.phase === 'wait' && st.dec * 1000 - now < 60000)
     || (st.phase === 'done' && st.strong && !st.finished) || (rg && (['midiendo', 'pending', 'espera'].includes(rg.phase) || (rg.phase === 'roto' && !rg.fin))));
@@ -3369,6 +3387,20 @@ function pvNotify(st) {
   if (!pvOn()) return;
   const [title, body, v] = pvMessage(st);
   sendAlert(title, body, 'us100', v, 'pvny');
+}
+
+// Aviso del Rango NY: una vez al día, al romperse (si hace menos de 3 h) o si a la hora límite no se ha roto
+const rgOn = () => store.get('rg_on') !== '0';
+function rgNotify(st) {
+  const now = Date.now() / 1000;
+  if (!(st.phase === 'roto' ? now - st.rompe < 3 * 3600 : st.phase === 'nada' && now - st.until < 3600)) return;
+  if (store.get('rg_sent') === String(st.t0)) return;
+  store.set('rg_sent', String(st.t0));
+  if (!rgOn()) return;
+  if (st.phase === 'nada') { sendAlert('⚪ Rango NY: no se rompió', `A las ${pvHM(st.until)} seguía entre ${fmt(st.min)} y ${fmt(st.max)}: hoy no se opera.`, 'us100', null, 'rgny'); return; }
+  const up = st.dir > 0;
+  sendAlert(`${up ? '🟢' : '🔴'} Rango NY: ${up ? 'COMPRA' : 'VENTA'}`, `Rompió el ${up ? 'máximo' : 'mínimo'} ${fmt(up ? st.max : st.min)} a las ${pvHM(st.rompe)}. ` +
+    (st.fin === 'stop' ? 'El stop ya ha saltado.' : `Stop ${fmt(st.stop)}.`), 'us100', up ? 'buy' : 'sell', 'rgny');
 }
 
 // ===================== AVISOS DE SEÑALES (US100: UT Bot y Supertrend · oro FTMO: Supertrend_XAU) =====================
@@ -4538,6 +4570,20 @@ $('pvTest').addEventListener('click', async () => {
   $('pvStatus').textContent = ok ? 'Aviso de prueba enviado ✔' : alertStatusText() || 'Sin permiso para notificaciones: el aviso sale solo dentro del panel.';
 });
 paintPvSettings();
+// Interruptor del aviso del Rango NY (encendido por defecto, como el de la primera vela)
+function paintRgSettings() {
+  $('rgOn').checked = rgOn(); $('rgSet').classList.toggle('on', rgOn()); $('rgStatus').textContent = alertStatusText();
+}
+$('rgOn').addEventListener('change', async (e) => {
+  store.set('rg_on', e.target.checked ? '1' : '0');
+  if (e.target.checked && 'Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (err) { } }
+  paintRgSettings();
+});
+$('rgTest').addEventListener('click', async () => {
+  const ok = await sendAlert('🟢 Rango NY: COMPRA (prueba)', 'Así te llegará el aviso cuando se rompa el rango de 15:00 a 15:30.', 'us100', 'buy', 'rgny-test');
+  $('rgStatus').textContent = ok ? 'Aviso de prueba enviado ✔' : alertStatusText() || 'Sin permiso para notificaciones: el aviso sale solo dentro del panel.';
+});
+paintRgSettings();
 // Al tocar una notificación, el service worker abre el panel y pide ir a la tarjeta del activo
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.card) goToCard(e.data.card); });
 $('settingsClose').addEventListener('click', closeSettings);
@@ -4715,16 +4761,16 @@ $('opCard').querySelector('.panel-head').addEventListener('click', () => { if ($
 const TGA_TF = { '5m': '5M', '15m': '15M', '1h': '1H', '4h': '4H', '1d': 'D' };
 const TGA_US = { ut: 'UT Bot', st: 'Supertrend' }, TGA_XAU = { ok: 'Las que opera', no: 'Las que descarta' };
 const TGA_SQ = { sqc: 'Al comprimirse', sql: 'Al liberarse' };   // van en la misma lista que TGA_MT5
-const TGA_MT5 = { sqz: 'Squeeze (giros, cruces y ADX)', pvn: 'Primera vela NY (indicador y robot)', vel: 'Lector de velas', sen: 'Señales de los robots', ges: 'Gestión (break even, trailing, stops)',
+const TGA_MT5 = { sqz: 'Squeeze (giros, cruces y ADX)', pvn: 'Primera vela NY (indicador y robot)', rgn: 'Rango NY (robot)', vel: 'Lector de velas', sen: 'Señales de los robots', ges: 'Gestión (break even, trailing, stops)',
                   res: 'Entradas y resultados', vig: 'Vigilante', otr: 'Otros' };   // como GRUPOS en tools/avisos_mt5.py
 const TGA_ALI_TF = { '15m': '15M', '1h': '1H', '4h': '4H', '1d': 'D' };   // las del semáforo
 const TGA_ALI_AS = { us100: 'US100', gold: 'Oro', btc: 'Bitcoin', btceur: 'Bitcoin (EUR)' };   // como ACTIVOS en tools/semaforo.py
 const TGA_PUN = { '3': '+3', '4': '+4', '5': '+5', '6': '+6', '-3': '−3', '-4': '−4', '-5': '−5', '-6': '−6' };   // como PUN_* en tools/mt5_puente.py
 const TGA_ZON = { us100: 'US100', gold: 'Oro' };   // como ZON_ACTIVOS en tools/mt5_puente.py
-const TGA_DEF = { on: true, us: ['ut', 'st'], xau: ['ok'], tf: ['15m'], news: 30, hor: null, ana: 7, res: 15, vig: true, sem: 7, pos: true, pv: true,
+const TGA_DEF = { on: true, us: ['ut', 'st'], xau: ['ok'], tf: ['15m'], news: 30, hor: null, ana: 7, res: 15, vig: true, sem: 7, pos: true, pv: true, rg: true,
                   ftm: true, zon: Object.keys(TGA_ZON), cie: 21, ali: false, aliTf: Object.keys(TGA_ALI_TF), aliAs: Object.keys(TGA_ALI_AS),
                   pun: true, punS: Object.keys(TGA_PUN), punTf: ['15m'], punAs: ['us100', 'gold', 'btc'],
-                  mt5: ['sqz', 'sqc', 'sql', 'pvn', 'vel', 'sen', 'ges', 'vig', 'otr'] };   // lo mismo que el puente por defecto
+                  mt5: ['sqz', 'sqc', 'sql', 'pvn', 'rgn', 'vel', 'sen', 'ges', 'vig', 'otr'] };   // lo mismo que el puente por defecto
 function tgaParse(text) {
   const m = /cfg:(\S+)/.exec(text || '');
   if (!m) return null;
@@ -4732,12 +4778,13 @@ function tgaParse(text) {
   const list = (v) => (v || '').split(',').filter(Boolean);
   const h = /^(\d+)-(\d+)$/.exec(kv.hor || '');
   return { on: on === '1', us: list(kv.us), xau: list(kv.xau), tf: list(kv.tf), news: +kv.not || 0, hor: h ? [+h[1], +h[2]] : null,
-           ana: /^\d+$/.test(kv.ana || '') ? +kv.ana : null, res: /^\d+$/.test(kv.res || '') ? +kv.res : null, vig: kv.vig !== '0', sem: /^\d+$/.test(kv.sem || '') ? +kv.sem : null, pos: kv.pos !== '0', pv: kv.pv !== '0', ftm: kv.ftm !== '0',
+           ana: /^\d+$/.test(kv.ana || '') ? +kv.ana : null, res: /^\d+$/.test(kv.res || '') ? +kv.res : null, vig: kv.vig !== '0', sem: /^\d+$/.test(kv.sem || '') ? +kv.sem : null, pos: kv.pos !== '0', pv: kv.pv !== '0', rg: kv.rg !== '0', ftm: kv.ftm !== '0',
            zon: kv.zon === undefined ? Object.keys(TGA_ZON) : list(kv.zon).filter(x => x in TGA_ZON),
            cie: kv.cie === undefined ? 21 : /^\d+$/.test(kv.cie) && +kv.cie < 24 ? +kv.cie : null,
            // mt5v=2: la lista ya trae «Primera vela NY»; en las guardadas antes iba dentro de Señales u Otros, así que sale marcada
            // mt5v=3: ya trae el Squeeze comprimido y liberado; en las guardadas antes iban con el Squeeze, así que salen como él
-           mt5: kv.mt5 === undefined ? TGA_DEF.mt5.slice() : list(kv.mt5).filter(g => g in TGA_MT5 || g in TGA_SQ).concat(kv.mt5v ? [] : ['pvn'],
+           // mt5v=4: ya trae el Rango NY; en las guardadas antes sale marcado
+           mt5: kv.mt5 === undefined ? TGA_DEF.mt5.slice() : list(kv.mt5).filter(g => g in TGA_MT5 || g in TGA_SQ).concat(kv.mt5v ? [] : ['pvn'], +kv.mt5v >= 4 ? [] : ['rgn'],
              +kv.mt5v >= 3 || !list(kv.mt5).includes('sqz') ? [] : Object.keys(TGA_SQ)),
            // pun: puntuaciones con aviso al pasar a compra o venta (vacío = no; si no está, todas)
            ...((s, t, a) => ({ pun: kv.pun === undefined || s.length > 0, punS: s.length ? s : TGA_DEF.punS.slice(), punTf: t.length ? t : TGA_DEF.punTf.slice(), punAs: a.length ? a : TGA_DEF.punAs.slice() }))(
@@ -4746,14 +4793,14 @@ function tgaParse(text) {
            aliTf: list(kv.ali).filter(t => t in TGA_ALI_TF).length ? list(kv.ali).filter(t => t in TGA_ALI_TF) : TGA_DEF.aliTf.slice(),
            aliAs: kv.alc === undefined ? TGA_DEF.aliAs.slice() : list(kv.alc).filter(x => x in TGA_ALI_AS) };
 }
-const tgaCode = (c) => `cfg:${c.on ? 1 : 0}|us=${c.us.join(',')}|xau=${c.xau.join(',')}|tf=${c.tf.join(',')}|not=${c.news}|hor=${c.hor ? c.hor.join('-') : ''}|ana=${c.ana == null ? '' : c.ana}|res=${c.res == null ? '' : c.res}|vig=${c.vig ? 1 : 0}|sem=${c.sem == null ? '' : c.sem}|pos=${c.pos ? 1 : 0}|pv=${c.pv ? 1 : 0}|ftm=${c.ftm ? 1 : 0}|zon=${c.zon.join(',')}|cie=${c.cie == null ? '' : c.cie}|ali=${c.ali ? c.aliTf.join(',') : ''}|alc=${c.aliAs.join(',')}|pun=${c.pun ? c.punS.join(',') : ''}|put=${c.punTf.join(',')}|pua=${c.punAs.join(',')}|mt5=${c.mt5.join(',')}|mt5v=3`;
+const tgaCode = (c) => `cfg:${c.on ? 1 : 0}|us=${c.us.join(',')}|xau=${c.xau.join(',')}|tf=${c.tf.join(',')}|not=${c.news}|hor=${c.hor ? c.hor.join('-') : ''}|ana=${c.ana == null ? '' : c.ana}|res=${c.res == null ? '' : c.res}|vig=${c.vig ? 1 : 0}|sem=${c.sem == null ? '' : c.sem}|pos=${c.pos ? 1 : 0}|pv=${c.pv ? 1 : 0}|rg=${c.rg ? 1 : 0}|ftm=${c.ftm ? 1 : 0}|zon=${c.zon.join(',')}|cie=${c.cie == null ? '' : c.cie}|ali=${c.ali ? c.aliTf.join(',') : ''}|alc=${c.aliAs.join(',')}|pun=${c.pun ? c.punS.join(',') : ''}|put=${c.punTf.join(',')}|pua=${c.punAs.join(',')}|mt5=${c.mt5.join(',')}|mt5v=4`;
 function tgaRead() {
   const pick = (id) => [...$(id).querySelectorAll('input:checked')].map(i => i.value);
   return { on: $('tgaOn').checked, us: pick('tgaUs'), xau: pick('tgaXau'), tf: pick('tgaTfs'),
            news: +($('tgaNews').querySelector('input:checked') || {}).value || 0,
            hor: $('tgaHorOn').checked ? [+$('tgaFrom').value, +$('tgaTo').value] : null,
            ana: $('tgaAnaOn').checked ? +$('tgaAnaH').value : null, res: $('tgaResOn').checked ? +$('tgaResH').value : null, vig: $('tgaVig').checked,
-           sem: $('tgaSemOn').checked ? +$('tgaSemH').value : null, pos: $('tgaPos').checked, pv: $('tgaPv').checked, ftm: $('tgaFtm').checked, zon: pick('tgaZon'), cie: $('tgaCieOn').checked ? +$('tgaCieH').value : null, mt5: [...pick('tgaMt5'), ...pick('tgaSq')],
+           sem: $('tgaSemOn').checked ? +$('tgaSemH').value : null, pos: $('tgaPos').checked, pv: $('tgaPv').checked, rg: $('tgaRg').checked, ftm: $('tgaFtm').checked, zon: pick('tgaZon'), cie: $('tgaCieOn').checked ? +$('tgaCieH').value : null, mt5: [...pick('tgaMt5'), ...pick('tgaSq')],
            ali: $('tgaAliOn').checked, aliTf: pick('tgaAliTfs'), aliAs: pick('tgaAliAs'),
            pun: $('tgaPunOn').checked, punS: [...pick('tgaPunC'), ...pick('tgaPunV')], punTf: pick('tgaPunTfs'), punAs: pick('tgaPunAs') };
 }
@@ -4778,7 +4825,7 @@ function tgaPaint(c) {
     .map(([v, n]) => `<label><input type="radio" name="tgaNews" value="${v}" ${c.news === v ? 'checked' : ''}>${n}</label>`).join('');
   const hours = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${h}</option>`).join('');
   $('tgaFrom').innerHTML = hours; $('tgaTo').innerHTML = hours;
-  $('tgaVig').checked = c.vig; $('tgaPos').checked = c.pos; $('tgaPv').checked = c.pv; $('tgaFtm').checked = c.ftm;
+  $('tgaVig').checked = c.vig; $('tgaPos').checked = c.pos; $('tgaPv').checked = c.pv; $('tgaRg').checked = c.rg; $('tgaFtm').checked = c.ftm;
   $('tgaHorOn').checked = !!c.hor;
   $('tgaFrom').value = c.hor ? c.hor[0] : 8; $('tgaTo').value = c.hor ? c.hor[1] : 22;
   const hh = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${h}:00</option>`).join('');
@@ -4800,6 +4847,7 @@ function tgaMessage(c) {
     `Al abrir y cerrar tus operaciones: ${c.pos ? 'avisar ✅' : 'no avisar ❌'}`,
     `Límites de FTMO (70 % y 90 %) y objetivo: ${c.ftm ? 'avisar ✅' : 'no avisar ❌'}`,
     `Primera vela NY (decisión del día): ${c.pv ? 'avisar ✅' : 'no avisar ❌'}`,
+    `Rango NY (al romperse): ${c.rg ? 'avisar ✅' : 'no avisar ❌'}`,
     `Al llegar a una zona clave: ${yes(TGA_ZON, c.zon)}`,
     `Al pasar a compra o venta: ${c.pun ? `${c.punAs.map(x => TGA_ALI_AS[x]).join(', ')} en ${c.punTf.map(t => TGA_ALI_TF[t]).join(', ')} con ${c.punS.map(x => TGA_PUN[x]).join(', ')} ✅` : 'no avisar ❌'}`,
     `Alineación del semáforo: ${c.ali ? `${c.aliAs.map(x => TGA_ALI_AS[x]).join(', ')} en ${c.aliTf.map(t => TGA_ALI_TF[t]).join(', ')} ✅` : 'no avisar ❌'}`,
@@ -4831,7 +4879,7 @@ $('tgaOn').addEventListener('change', (e) => $('tgaSet').classList.toggle('on', 
 $('tgaSave').addEventListener('click', async () => {
   const { token, chat } = tgCfg(), c = tgaRead(), btn = $('tgaSave');
   if (!token || !chat) { $('tgaStatus').textContent = 'Primero guarda arriba el token de tu bot y tu número de chat.'; return; }
-  if (c.on && !c.us.length && !c.xau.length && !c.news && c.ana == null && c.res == null && !c.vig && c.sem == null && !c.pos && !c.pv && !c.ftm && !c.zon.length && c.cie == null && !c.ali && !c.pun && !c.mt5.length) { $('tgaStatus').textContent = 'No has elegido ningún aviso: marca alguno o apaga el interruptor.'; return; }
+  if (c.on && !c.us.length && !c.xau.length && !c.news && c.ana == null && c.res == null && !c.vig && c.sem == null && !c.pos && !c.pv && !c.rg && !c.ftm && !c.zon.length && c.cie == null && !c.ali && !c.pun && !c.mt5.length) { $('tgaStatus').textContent = 'No has elegido ningún aviso: marca alguno o apaga el interruptor.'; return; }
   if ((c.us.length || c.xau.length) && !c.tf.length) { $('tgaStatus').textContent = 'Elige al menos una temporalidad para las señales.'; return; }
   if (c.ali && (!c.aliTf.length || !c.aliAs.length)) { $('tgaStatus').textContent = 'Para la alineación, elige al menos una temporalidad y un activo.'; return; }
   if (c.pun && (!c.punS.length || !c.punTf.length || !c.punAs.length)) { $('tgaStatus').textContent = 'Para el aviso de compra o venta, elige al menos una puntuación, una temporalidad y un activo.'; return; }

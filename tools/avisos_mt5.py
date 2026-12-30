@@ -18,6 +18,7 @@ GRUPOS = {
     "sqc": ("Squeeze comprimido", True),
     "sql": ("Squeeze liberado", True),
     "pvn": ("Primera vela NY (tu indicador y tu robot)", True),
+    "rgn": ("Rango NY (tu robot)", True),
     "vel": ("Lector de velas", True),
     "sen": ("Señales de los robots", True),
     "ges": ("Gestión: break even, trailing, stops y guardián", True),
@@ -33,6 +34,9 @@ VIEJO = 20 * 60          # lo apuntado hace más de 20 min no se manda (p. ej. s
 _PVN = re.compile(r" · (?:hoy )?(?:compra|venta|COMPRA|VENTA) (?:FUERTE|floja) en \S+ \(fuerza "
                   r"| · \d{4}\.\d\d\.\d\d: (?:(?:compra|venta|COMPRA|VENTA) floja \(fuerza |hora de entrada pasada sin poder decidir"
                   r"|spread \d+ > \d+: no se opera|el precio ya está más allá del stop|ni el volumen mínimo cabe|margen insuficiente)")
+# Tu robot RangoNY, con su nombre de fábrica o por lo de dentro (la rotura y los días que no opera). El guardián va con los demás.
+_RGN = re.compile(r"^(?!.*GUARDIÁN FTMO: equity)(?:Rango NY · |.+? · (?:COMPRA|VENTA) \S+ [\d.]+ lotes a [\d.]+ \| rompe |.+? · (?:RG9 )?\d{4}\.\d\d\.\d\d: "
+                  r"(?:el rango |sin datos del rango|no se pudo entrar a tiempo))")
 _LINEA = re.compile(r"^\S+\t\S+\t(\d\d):(\d\d):(\d\d)\.\d+\tNotifications\tnotification '(.*)' sent to '[^']*'\s*$")
 
 
@@ -58,6 +62,8 @@ def grupo(texto):
     # (se reconoce por lo de dentro, no por el nombre, que puedes cambiar en sus parámetros)
     if t.startswith("SQZ+ADX") or re.search(r" \| [^|]*Squeeze[^|]* \| vela \d\d:\d\d, cierre ", t) or re.search(r": push de prueba, los avisos llegan bien$", t):
         return "sqz"
+    if _RGN.search(t):
+        return "rgn"   # antes que la primera vela: algunos avisos (spread, margen...) dicen lo mismo
     if _PVN.search(t):
         return "pvn"   # se reconoce por lo de dentro, no por el nombre (NY Ind, NY Bot…), que puedes cambiar
     if t.startswith("🕯") or "PROMETEDOR" in t or re.search(r"histórico .*azar", t):
@@ -193,6 +199,18 @@ def _primera_vela(t):
     return T.PRIMERA_VELA, "US100", "Primera vela: hoy no se opera ⚪", [("⚠️", T.esc(_cap(resto)))], n
 
 
+def _rango(t):
+    """Los días que tu robot RangoNY no opera (la entrada y el cierre los lee _operacion)."""
+    n, _, resto = t.partition(" · ")
+    m = re.match(r"^(?:RG9 )?(?:\d{4}\.\d\d\.\d\d(?: (?P<d>COMPRA|VENTA))?: )(?P<x>.+)$", resto)
+    if not m:
+        return None
+    x = re.sub(r":? (?:hoy )?no se opera$|, hoy no se opera$", "", m["x"])
+    x = re.sub(r"(\d\d:\d\d):\d\d \(", r"\1 del servidor (", x)
+    x = re.sub(r"\d{4,}\.\d+", lambda y: T.num(y[0]), x)
+    return T.RANGO, "US100", "Rango NY: hoy no se opera ⚪", [("⚠️", T.esc(_cap((f"{m['d']}: " if m["d"] else "") + x)))], n
+
+
 def _senal(t):
     compra = _direccion(t)
     if compra is None:
@@ -247,15 +265,15 @@ def _operacion(t):
         if m["bal"]:
             lineas.append(("💰", f"Balance {T.esc(m['bal'])}"))
         return emoji, T.activo(m["s"]), f"{m['q']} {T.num(m['eur'])}", lineas, m["n"]
-    m = re.match(r"^(?P<n>.+?) · (?:PV5 )?CIERRE (?:\d{4}\.\d\d\.\d\d )?(?:\d\d:\d\d )?(?P<s>\S+) \| (?P<mot>[^|]+) \| "
+    m = re.match(r"^(?P<n>.+?) · (?:PV5 |RG9 )?CIERRE (?:\d{4}\.\d\d\.\d\d )?(?:\d\d:\d\d )?(?P<s>\S+) \| (?P<mot>[^|]+) \| "
                  r"(?P<eur>[+-][\d.]+) EUR \| R=(?P<r>[+-][\d.]+)$", t)
     if m:
         v = float(m["eur"])
         emoji, que = (T.GANADA, "GANADA") if v > 0 else (T.PERDIDA, "PERDIDA") if v < 0 else (T.A_CERO, "A CERO")
         return (emoji, T.activo(m["s"]), f"{que} {'+' if v > 0 else ''}{T.num(v)} €",
                 [("📝", f"Motivo: {T.esc(_MOTIVO.get(m['mot'].strip(), m['mot'].strip()))} · {T.num(m['r'])} R")], m["n"])
-    m = re.match(r"^(?P<n>.+?) · (?:PV5 )?(?P<d>COMPRA|VENTA) (?P<s>\S+) (?P<l>[\d.]+) lotes a (?P<e>[\d.]+) \| stop (?P<sl>[\d.]+) "
-                 r"\((?P<pts>\d+) puntos, (?P<eur>[\d.]+) EUR\)(?: \| fuerza (?P<fz>[\d.]+) ATR)?$", t)
+    m = re.match(r"^(?P<n>.+?) · (?:PV5 |RG9 )?(?P<d>COMPRA|VENTA) (?P<s>\S+) (?P<l>[\d.]+) lotes a (?P<e>[\d.]+)(?: \| rompe (?P<rompe>[\d.]+))? \| stop (?P<sl>[\d.]+) "
+                 r"\((?P<pts>\d+) puntos, (?P<eur>[\d.]+) EUR\)(?: \| fuerza (?P<fz>[\d.]+) ATR| \| rango [\d.]+ puntos)?$", t)
     if m:
         return (T.ABIERTA, T.activo(m["s"]), f"{T.lado(m['d'] == 'COMPRA')} abierta",
                 [("💵", f"Entrada {T.num(m['e'])} · 📦 {T.num(m['l'])} lotes"),
@@ -344,7 +362,7 @@ def _otro(t):
     return T.OTRO, _sujeto(t), T.esc(_limpio(titulo) or titulo), lineas, ""
 
 
-_LECTORES = {"sqz": [_squeeze], "sqc": [_squeeze], "sql": [_squeeze], "pvn": [_primera_vela], "vel": [_lector], "sen": [_senal, _squeeze],
+_LECTORES = {"sqz": [_squeeze], "sqc": [_squeeze], "sql": [_squeeze], "pvn": [_primera_vela], "rgn": [_rango, _operacion], "vel": [_lector], "sen": [_operacion, _senal, _squeeze],
              "res": [_operacion], "ges": [_gestion], "vig": [_vigilante]}
 
 

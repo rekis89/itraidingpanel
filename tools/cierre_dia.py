@@ -119,6 +119,18 @@ def bloque_pv(e):
     return f"🕞 Primera vela NY: {lado.lower()} floja ({pos.num(e['fuerza'])} ATR) · hoy no se operó"
 
 
+def bloque_rango(datos, hoy):
+    """El rango NY de hoy (lo que calcula rango_ny.py), si ya se ha resuelto."""
+    e = ((datos or {}).get("us100.json") or {}).get("rango")
+    if not e or dt.date.fromtimestamp(e["t0"]) != hoy or e["fase"] not in ("roto", "nada"):
+        return None
+    if e["fase"] == "nada":
+        return "📐 Rango NY: no se rompió · hoy no se operó"
+    fin = {"stop": "saltó el stop", "hora": "cerró a su hora"}.get(e["fin"], "en curso")
+    return (f"📐 Rango NY: <b>{'COMPRA' if e['dir'] > 0 else 'VENTA'}</b> a las {_hora(e['rompe'])} · stop {pos.num(e['stop'])}"
+            f" · {fin} ({pos.num(e['r'], 1).replace('-', '−')} R)")
+
+
 def bloque_manana(eventos, manana, pais, traducir):
     """Eventos de alto impacto de mañana (horas de España)."""
     if manana.weekday() >= 5:
@@ -166,6 +178,9 @@ def informe(fotos, historial, datos, avisos, alineaciones, pv, eventos, pais, tr
     linea_pv = bloque_pv(pv)
     if linea_pv:
         mercado.append(linea_pv)
+    linea_rg = bloque_rango(datos, hoy)
+    if linea_rg:
+        mercado.append(linea_rg)
     if mercado:
         partes.append("\n".join(mercado))
 

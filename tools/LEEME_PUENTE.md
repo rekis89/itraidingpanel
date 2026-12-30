@@ -27,6 +27,7 @@ El puente es un pequeño programa que lee las velas del **US100.cash** y del **X
 | `avisos_mt5.py` | Lee los avisos que tus MT5 mandan al móvil (Squeeze, lector de velas, robots...) para reenviarlos a Telegram, ordenados con el formato común. |
 | `plantilla.py` | El formato común de todos los avisos de Telegram (emoji del tipo, activo, qué pasa, datos y pie) y la lista de emojis. |
 | `primera_vela.py` | Calcula la decisión del día de tu robot PrimeraVelaNY (primera vela de Nueva York en el US100), igual que el robot y el panel. |
+| `rango_ny.py` | Sigue el rango NY del día de tu robot RangoNY (US100) con velas de 1 minuto y ticks: lo enseña el panel y lo avisa Telegram. |
 | `cierre_dia.py` | Da forma al cierre del día por Telegram (cuentas, operaciones de hoy, límites de FTMO, señales, alineaciones, primera vela NY y eventos de mañana). |
 | `semaforo.py` | Calcula el semáforo del panel (la puntuación de −6 a +6 de cada temporalidad) para los avisos de paso a compra o venta y de alineación por Telegram. |
 | `zonas.py` | Calcula las zonas clave de soporte y resistencia (las mismas que «Zonas clave ahora» del panel) para el aviso por Telegram. |
@@ -321,6 +322,18 @@ Y te lo manda por Telegram una vez al día. Se activa o desactiva en ☰ Ajustes
 Los avisos que tu indicador `PrimeraVelaNY_Indicator` y tu robot mandan al móvil con la decisión del día (fuerte, floja, o por qué no se opera) tienen su propia casilla en *Avisos de tus MetaTrader al móvil*: **Primera vela NY (indicador y robot)**, activada por defecto. Se reconocen por lo que dicen, no por el nombre que les pongas (`NY Ind`, `NY Bot`…). Si solo quieres el aviso del puente, quítala. Las entradas, cierres y problemas del robot siguen en *Señales de los robots* / *Otros*.
 
 En el panel, las tarjetas del **US100** y del **Nasdaq 100** tienen un recuadro con la cuenta atrás hasta la decisión, la decisión (con la barra de fuerza contra el mínimo de 1,36), la entrada, el stop y cómo va la operación en R hasta las 22:59. La del Nasdaq 100 usa también el US100 de tu MT5 (es la señal real del robot, no la del QQQ). Con el panel abierto también te avisa (☰ Ajustes → *Primera vela NY (US100)*).
+
+## Rango de Nueva York (tu robot RangoNY)
+
+El puente sigue con las reglas de `RangoNY_EA` (v1.01), con velas de 1 minuto y ticks del US100:
+
+- **Rango:** máximo y mínimo de 16:00 a 16:30 del servidor (normalmente de 15:00 a 15:30 en España).
+- **Rotura:** hasta las 19:00 del servidor (18:00), en cuanto el precio pasa del máximo → COMPRA; si baja del mínimo → VENTA. Una vez al día.
+- **Stop:** 3 × ATR 14 de 15 min desde la entrada. Cierra a las 22:59 del servidor.
+
+Mientras puede romperse lo mira cada 15 segundos. Al romperse, publica en el momento y te avisa por Telegram con la entrada aproximada y el stop; si a la hora límite sigue dentro, también te lo dice. Se activa o desactiva en ☰ Ajustes → *Rango NY (US100)* (si no lo has guardado nunca, está activado; en el mensaje fijado es `rg=1`/`rg=0`) y respeta la pausa y el horario. El día ya avisado queda en `salida\rango_ny.json`. Enseña lo que toca según las reglas; no sabe si el robot ha entrado de verdad.
+
+Lo que manda el propio robot (entrada, cierre y por qué no opera) tiene su casilla en *Avisos de tus MetaTrader al móvil*: **Rango NY (robot)**, activada por defecto. En el panel sale en una línea al pie del recuadro de la primera vela, y con el panel abierto también avisa.
 
 ## Aviso cuando un activo pasa a COMPRA o VENTA
 

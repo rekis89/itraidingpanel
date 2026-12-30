@@ -34,16 +34,24 @@ def _velas(mt5, simbolo, marco, desde, hasta):
                                  for v in r if desde <= int(v["time"]) <= hasta]
 
 
+def horas(desfase, ahora):
+    """Las horas de hoy en UTC (inicio y fin del rango, última entrada y salida), o None si es fin de semana."""
+    ns = int(ahora) + desfase
+    dia = ns - ns % 86400
+    if dt.datetime.fromtimestamp(dia, dt.timezone.utc).weekday() >= 5:
+        return None
+    return {k: dia + RG[k][0] * 3600 + RG[k][1] * 60 - desfase for k in ("ini", "fin", "hasta", "salida")}
+
+
 def leer(mt5, simbolo, desfase, ahora):
     """Estado del rango del día (horas en UTC) o None si aún no ha empezado (o es fin de semana). MT5 ya conectado.
 
     fase: 'midiendo', 'espera' (sin romper), 'nada' (no se rompió a tiempo), 'sin_datos' (festivo o hueco) o 'roto'."""
     ns = int(ahora) + desfase                               # ahora en hora del servidor
-    dia = ns - ns % 86400
-    hora = lambda k: dia + RG[k][0] * 3600 + RG[k][1] * 60
-    ini, t0, hasta, salida = hora("ini"), hora("fin"), hora("hasta"), hora("salida")
-    if ns < ini or dt.datetime.fromtimestamp(dia, dt.timezone.utc).weekday() >= 5:
+    h = horas(desfase, ahora)
+    if not h or ahora < h["ini"]:
         return None
+    ini, t0, hasta, salida = (h[k] + desfase for k in ("ini", "fin", "hasta", "salida"))
     m1 = _velas(mt5, simbolo, mt5.TIMEFRAME_M1, ini, min(ns, salida - 1))
     rango = [v for v in m1 if v[0] < t0]
     e = {"t0": t0 - desfase, "fase": "midiendo"}
@@ -91,3 +99,27 @@ def leer(mt5, simbolo, desfase, ahora):
     r = -1.0 if fuera else d * (m1[-1][4] - entrada) / abs(entrada - stop)
     return {**e, "fase": "roto", "dir": d, "rompe": seg - desfase, "entrada": round(entrada, 2), "stop": stop, "r": round(r, 2),
             "fin": "stop" if fuera else "hora" if ns >= salida else None}
+
+
+def _hora(ts):
+    return dt.datetime.fromtimestamp(ts).strftime("%H:%M")   # hora de este ordenador (España)
+
+
+def texto(e, desfase):
+    """Mensaje de Telegram (HTML, formato común de plantilla.py): se ha roto el rango, o a la hora límite sigue sin romperse."""
+    import plantilla as T
+    n = T.num
+    ancho = ("📏", f"Rango de {n(e['min'])} a {n(e['max'])} ({n(e['max'] - e['min'], 0)} puntos)")
+    if e["fase"] == "nada":
+        return T.mensaje(T.RANGO, "US100", "Rango NY: no se rompió ⚪", [
+            ("💤", f"A las {_hora(horas(desfase, e['t0'])['hasta'])} seguía dentro: hoy no se opera."), ancho],
+            T.PANEL_ORIGEN, "como tu robot RangoNY")
+    sube = e["dir"] > 0
+    lineas = [("🔓", f"Rompe el {'máximo' if sube else 'mínimo'} {n(e['max'] if sube else e['min'])}"), ancho,
+              ("💵", f"Entrada aprox. {n(e['entrada'])}"),
+              ("🛑", f"Stop {n(e['stop'])} ({n(abs(e['entrada'] - e['stop']), 0)} puntos)")]
+    if e["fin"] == "stop":
+        lineas.append(("❌", "El stop ya ha saltado: hoy no vuelve a entrar"))
+    else:
+        lineas.append(("⏰", f"Cierra la operación a las {_hora(horas(desfase, e['t0'])['salida'])} (hora de España)"))
+    return T.mensaje(T.RANGO, "US100", f"Rango NY: {T.lado(sube)}", lineas, T.PANEL_ORIGEN, "como tu robot RangoNY", e["rompe"])
