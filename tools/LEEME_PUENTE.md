@@ -192,7 +192,7 @@ Con el puente encendido, le escribes al bot y te contesta tu ordenador en 1 o 2 
 
 ## Comprar y vender desde la web
 
-La tarjeta **🛒 Operar · cuenta manual** del panel solo aparece en los navegadores donde has puesto tu bot (☰ Ajustes → Telegram). Eliges US100 u oro y el lote, pulsas COMPRAR o VENDER, se abre Telegram y pulsas *Iniciar*. El bot te enseña precio, stop y riesgo, y tienes 45 segundos para confirmar.
+La tarjeta **🛒 Operar · ✋ Cuenta Manual** del panel solo aparece en los navegadores donde has puesto tu bot (☰ Ajustes → Telegram). Eliges US100 u oro y el lote, pulsas COMPRAR o VENDER, se abre Telegram y pulsas *Iniciar*. El bot te enseña precio, stop y riesgo, y tienes 45 segundos para confirmar.
 
 - **Modo prueba (el de fábrica):** al confirmar, tu ordenador le pregunta a MetaTrader si aceptaría la orden (`order_check`) y te lo dice. No abre nada.
 - **Modo real:** al confirmar, la abre. Se activa con `/operar real` (pide confirmación) y se quita con `/operar prueba`. Queda guardado en `salida\operar_real.json`, solo en este ordenador. Cada mensaje del bot dice en qué modo estás.

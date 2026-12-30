@@ -1220,9 +1220,20 @@
     <div id="posBody"></div>
   </section>
 
+  <section class="panel min" id="statCard" aria-labelledby="statTitle" hidden>
+    <div class="panel-head">
+      <h2 id="statTitle"><span class="ficha verde" aria-hidden="true">📊</span>Estadísticas de tus operaciones</h2>
+      <span class="res-meta muted" id="statMeta"></span>
+      <button class="qs-toggle" id="statToggle" aria-expanded="false" aria-controls="statBody" title="Ver las estadísticas">
+        <span class="qs-toggle-txt">Ver</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+    </div>
+    <div id="statBody"></div>
+  </section>
+
   <section class="panel min" id="opCard" aria-labelledby="opTitle" hidden>
     <div class="panel-head">
-      <h2 id="opTitle"><span class="ficha ambar" aria-hidden="true">🛒</span>Operar · cuenta manual</h2>
+      <h2 id="opTitle"><span class="ficha ambar" aria-hidden="true">🛒</span>Operar · ✋&nbsp;Cuenta Manual</h2>
       <span class="op-test">📲 Se confirma en Telegram</span>
       <button class="qs-toggle" id="opToggle" aria-expanded="false" aria-controls="opBox" title="Ver los botones de operar">
         <span class="qs-toggle-txt">Ver</span>
@@ -1242,17 +1253,6 @@
         Tienes 45 segundos para confirmar. El mensaje dice si estás en <b>modo prueba</b> (no abre nada) o en <b>modo real</b>;
         se cambia en Telegram con <b>/operar real</b> y <b>/operar prueba</b>.</p>
     </div>
-  </section>
-
-  <section class="panel min" id="statCard" aria-labelledby="statTitle" hidden>
-    <div class="panel-head">
-      <h2 id="statTitle"><span class="ficha verde" aria-hidden="true">📊</span>Estadísticas de tus operaciones</h2>
-      <span class="res-meta muted" id="statMeta"></span>
-      <button class="qs-toggle" id="statToggle" aria-expanded="false" aria-controls="statBody" title="Ver las estadísticas">
-        <span class="qs-toggle-txt">Ver</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
-    </div>
-    <div id="statBody"></div>
   </section>
   </div>
 
