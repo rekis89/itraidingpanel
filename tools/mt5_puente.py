@@ -71,8 +71,7 @@ import resumen_semanal as rs  # noqa: E402
 import bot_telegram as bot  # noqa: E402
 import posiciones as pos  # noqa: E402
 import avisos_mt5  # noqa: E402
-import primera_vela  # noqa: E402
-import rango_ny  # noqa: E402
+import rotura_ny10  # noqa: E402
 import semaforo  # noqa: E402
 import cierre_dia  # noqa: E402
 import zonas  # noqa: E402
@@ -135,8 +134,7 @@ MT5_LOCK = threading.Lock()                 # el bucle y las órdenes del bot no
 ESTADO = {"inicio": time.time(), "datos": None, "error": None, "error_desde": None, "ultima_pub": None, "posiciones": None}
 PUB_LOCK = threading.Lock()                 # el bucle y el hilo de las posiciones no publican a la vez
 POS_VISTAS = SALIDA / "posiciones_vistas.json"   # las posiciones que vio la última vez (para saber cuáles se abren o cierran)
-RG_AVISADO = SALIDA / "rango_ny.json"       # día (t0) cuyo rango NY ya se resolvió (roto, o sin romper a la hora límite)
-PV_AVISADA = SALIDA / "primera_vela.json"   # día (t0) cuya decisión de la primera vela NY ya se miró
+RN_AVISADO = SALIDA / "rotura_ny10.json"    # día (t0) cuyo rango de Rotura NY 10 ya se resolvió (roto, o sin romper a la hora límite)
 CIERRE = SALIDA / "cierre.json"             # si el cierre del día de hoy ya se mandó
 CIERRE_POR_DEFECTO = 21                      # hora del cierre del día si no se ha elegido otra en el panel
 CIERRE_MARGEN_H = 3                          # con el ordenador apagado a esa hora, lo manda al encenderlo (hasta 3 h después, el mismo día)
@@ -149,12 +147,12 @@ PUNTUACION = SALIDA / "puntuacion.json"   # última puntuación vista de cada ac
 # Aviso al pasar a COMPRA o VENTA, si el panel no dice otra cosa (lo mismo que TGA_DEF en index.html)
 PUN_PUNTOS = [3, 4, 5, 6, -3, -4, -5, -6]
 PUN_POR_DEFECTO = {"puntos": PUN_PUNTOS, "temporalidades": ["15m"], "activos": ["us100", "gold", "btc"]}
-PV_MARGEN_H = 3                    # con el ordenador apagado a esa hora, la manda al encenderlo (hasta 3 h después)
+RN_MARGEN_H = 3                    # con el ordenador apagado al romperse, avisa al encenderlo (hasta 3 h después)
 ZONAS_AVISADAS = SALIDA / "zonas_avisadas.json"   # zonas clave ya avisadas (para no repetir)
 ZON_REPETIR_H = 4                  # la misma zona no se vuelve a avisar hasta 4 h después
 ZON_ACTIVOS = {"US100.cash": ("us100", "US100", "clasico"), "XAUUSD": ("gold", "Oro", "xau")}   # como ACTIVOS en semaforo.py
 HIST_CADA = 5 * 60                 # cada cuánto lee el historial de operaciones cerradas (y al cerrarse una)
-RG_CADA = 15                       # segundos entre cada mirada al rango NY mientras puede romperse (15:30 a 18:00)
+RN_CADA = 15                       # segundos entre cada mirada a Rotura NY 10 mientras puede romperse (15:30 a 18:00)
 POS_CADA = 30                      # segundos entre cada mirada a tus posiciones
 POS_PUB_CADA = 5 * 60              # con posiciones abiertas, las publica (cifradas) cada 5 min; al abrir o cerrar, en el momento
 POS_VIEJA_H = 12                   # al encender el ordenador, no avisa de lo que se abrió o cerró hace más de 12 h
@@ -334,14 +332,14 @@ def leer_lector(simbolo, desfase_h):
     return out
 
 
-def leer_rango(simbolo, desfase):
-    """Lo que hace hoy tu robot RangoNY (solo el US100). Si falla, el resto del panel se publica igual."""
+def leer_rotura(simbolo, desfase):
+    """Lo que hace hoy tu robot Rotura NY 10 (solo el US100). Si falla, el resto del panel se publica igual."""
     if SIMBOLOS.get(simbolo) != "us100.json":
         return None
     try:
-        return rango_ny.leer(mt5, simbolo, desfase, time.time())
+        return rotura_ny10.leer(mt5, simbolo, desfase, time.time())
     except Exception as e:
-        log(f"Rango NY: {e}")
+        log(f"Rotura NY 10: {e}")
         return None
 
 
@@ -352,7 +350,7 @@ def generar():
         try:
             horas = desfase_servidor_horas()
             velas = {s: leer_velas(s, horas * 3600) for s in SIMBOLOS}
-            rango = {s: leer_rango(s, horas * 3600) for s in SIMBOLOS}
+            rotura = {s: leer_rotura(s, horas * 3600) for s in SIMBOLOS}
         finally:
             mt5.shutdown()  # solo cierra el enlace con Python; MT5 sigue abierto
     ahora = int(time.time())
@@ -365,7 +363,7 @@ def generar():
             "velas": velas[simbolo],
             "squeeze": leer_squeeze(simbolo, horas),     # de tu indicador en MT5 (vacío si no lo tienes puesto)
             "lector": leer_lector(simbolo, horas),       # de tu Lector de Velas en MT5 (igual)
-            **({"rango": rango[simbolo]} if rango[simbolo] else {}),   # el rango de hoy de tu robot RangoNY
+            **({"rn10": rotura[simbolo]} if rotura[simbolo] else {}),   # lo que hace hoy tu robot Rotura NY 10
         }
         for simbolo, archivo in SIMBOLOS.items()
     }
@@ -458,15 +456,15 @@ def config_telegram():
 #   ...|vig=1  (avisar si el puente o MT5 dejan de funcionar; si no está, sí)
 #   ...|sem=7  (hora del resumen semanal de señales del sábado; vacío o si no está = no)
 #   ...|pos=1  (avisar cuando se abre o se cierra una operación de tu cuenta; si no está, sí)
-#   ...|pv=1  (mandar la decisión del día de la primera vela NY de tu robot PrimeraVelaNY; si no está, sí)
-#   ...|rg=1  (avisar cuando se rompe el rango NY de tu robot RangoNY, o si a las 18:00 no se ha roto; si no está, sí)
+#   ...|rn=1  (avisar cuando entra tu robot Rotura NY 10 al romperse el rango, o si a las 18:00 no se ha roto; si no está, sí)
+#        (pv y rg eran de la Primera vela NY y del Rango NY, robots que ya no usas: si están, no se miran)
 #   ...|ali=15m,1h,4h,1d|alc=us100,gold,btc,btceur  (avisos de alineación del semáforo: temporalidades que deben
 #        coincidir y activos; ali vacío o si no está = no; alc si no está = todos)
 #   ...|pun=3,4,5,6,-3,-4,-5,-6|put=15m|pua=us100,gold,btc  (aviso cuando un activo pasa a COMPRA o VENTA: puntuaciones,
 #        temporalidades y activos; pun vacío = no; si no está, todas en 15M)
 #   ...|cie=21  (hora del cierre del día por Telegram, todos los días; vacío = no; si no está, a las 21)
 #   ...|ftm=1  (avisar al acercarte a los límites de pérdida de FTMO y al llegar al objetivo; si no está, sí)
-#   ...|mt5=sqz,sqc,sql,pvn,rgn,vel,sen,ges,vig,otr  (qué avisos de tus MT5 al móvil reenviar, ver avisos_mt5.py; si no está, los de por defecto)
+#   ...|mt5=sqz,sqc,sql,rnt,vel,sen,ges,vig,otr  (qué avisos de tus MT5 al móvil reenviar, ver avisos_mt5.py; si no está, los de por defecto)
 #   ...|zon=us100,gold  (aviso al llegar el precio a una zona clave de soporte o resistencia; vacío = no; si no está, los dos)
 # (1/0 = activados o en pausa · señales del US100 y del oro · temporalidades · minutos antes de las noticias (0 = no) · horario)
 _web = {"en": 0, "ajustes": None}
@@ -497,16 +495,14 @@ def leer_ajustes_web(texto, cfg):
             "noticias": {"minutos": minutos, "divisas": divisas} if minutos else False,
             "horario": [int(hor.group(1)), int(hor.group(2))] if hor else None,
             "analisis": hora("ana"), "resumen": hora("res"), "vigilar": kv.get("vig") != "0",
-            "semanal": hora("sem"), "posiciones": kv.get("pos") != "0", "primera_vela": kv.get("pv") != "0",
-            "rango_ny": kv.get("rg") != "0",
+            "semanal": hora("sem"), "posiciones": kv.get("pos") != "0", "rotura_ny10": kv.get("rn") != "0",
             "ftmo": kv.get("ftm") != "0",
             "zonas": [x for x in ("us100", "gold") if x in lista("zon")] if "zon" in kv else None,
             "cierre": hora("cie") if "cie" in kv else CIERRE_POR_DEFECTO,
-            # mt5v=2: la lista ya trae «Primera vela NY»; en las guardadas antes, esos avisos se siguen mandando como hasta ahora
             # mt5v=3: ya trae el Squeeze comprimido (sqc) y liberado (sql); en las guardadas antes, van con el Squeeze
-            # mt5v=4: ya trae el Rango NY (rgn); en las guardadas antes, sale marcado
-            "avisos_mt5": ([g for g in lista("mt5") if g in avisos_mt5.GRUPOS] + ([] if "mt5v" in kv else ["pvn"])
-                           + ([] if kv.get("mt5v", "") >= "4" else ["rgn"])
+            # mt5v=5: ya trae Rotura NY 10 (rnt); en las guardadas antes, sale marcado
+            "avisos_mt5": ([g for g in lista("mt5") if g in avisos_mt5.GRUPOS]
+                           + ([] if kv.get("mt5v", "") >= "5" else ["rnt"])
                            + (["sqc", "sql"] if "sqz" in lista("mt5") and kv.get("mt5v", "") < "3" else [])) if "mt5" in kv else None,
             "alineacion": {"temporalidades": [t for t in semaforo.TFS if t in lista("ali")],
                            "activos": [x for x in semaforo.ACTIVOS if x in lista("alc")] if "alc" in kv else list(semaforo.ACTIVOS)}
@@ -541,8 +537,7 @@ def describir(a):
     partes.append("con aviso si el puente falla" if a.get("vigilar", True) else "sin aviso si el puente falla")
     partes.append(f"resumen semanal el sábado a las {a['semanal']}:00" if a.get("semanal") is not None else "sin resumen semanal")
     partes.append("con avisos de tus operaciones" if a.get("posiciones", True) else "sin avisos de tus operaciones")
-    partes.append("con la primera vela NY" if a.get("primera_vela", True) else "sin la primera vela NY")
-    partes.append("con el rango NY" if a.get("rango_ny", True) else "sin el rango NY")
+    partes.append("con Rotura NY 10" if a.get("rotura_ny10", True) else "sin Rotura NY 10")
     cie = a.get("cierre", CIERRE_POR_DEFECTO)
     partes.append(f"cierre del día a las {cie}:00" if cie is not None else "sin cierre del día")
     partes.append("con avisos de los límites de FTMO" if a.get("ftmo", True) else "sin avisos de los límites de FTMO")
@@ -1066,55 +1061,25 @@ def revisar_posiciones(estado):
 AVISOS_MT5 = SALIDA / "avisos_mt5.json"
 
 
-def avisar_primera_vela(datos, ahora=None):
-    """Manda por Telegram la decisión del día de tu robot PrimeraVelaNY (una vez al día, en cuanto cierra la vela de las 9:30 NY)."""
-    d = datos.get("us100.json")
-    if not d:
-        return
+def avisar_rotura(e, desfase, ahora=None):
+    """Manda por Telegram (una vez al día) que se ha roto el rango de Rotura NY 10, o que a la hora límite no se ha roto."""
     ahora = ahora or time.time()
-    e = primera_vela.estado(d, ahora)
-    if e["fase"] not in ("hecha", "sin_vela") or ahora - e["decision"] > PV_MARGEN_H * 3600:
-        return
-    try:
-        if json.loads(PV_AVISADA.read_text(encoding="utf-8")).get("t0") == e["t0"]:
-            return
-    except Exception:
-        pass
+    RN_AVISADO.write_text(json.dumps({"t0": e["t0"]}), encoding="utf-8")    # se resuelve una vez al día, se mande o no
+    que = "sin romper" if e["fase"] == "nada" else f"{'COMPRA' if e['dir'] > 0 else 'VENTA'} a las {rotura_ny10._hora(e['rompe'])}"
     cfg = config_telegram()
     if not cfg:
         return
-    PV_AVISADA.write_text(json.dumps({"t0": e["t0"]}), encoding="utf-8")    # se mira una vez al día, se mande o no
-    resumen_pv = "sin vela (festivo)" if e["fase"] == "sin_vela" else \
-        f"{'compra' if e['dir'] > 0 else 'venta' if e['dir'] < 0 else 'nada'} {'FUERTE' if e.get('fuerte') else 'floja'} ({e['fuerza']:.2f} ATR)"
-    if not cfg.get("primera_vela", True):
-        log(f"Primera vela NY: {resumen_pv}, sin mandar (desactivada en Ajustes).")
-        return
-    if en_silencio(cfg):
-        log(f"Primera vela NY: {resumen_pv}, sin mandar (en pausa o fuera de horario).")
-        return
-    enviar(cfg, primera_vela.texto(e), html=True)
-    log(f"Primera vela NY enviada: {resumen_pv}.")
-
-
-def avisar_rango(e, desfase, ahora=None):
-    """Manda por Telegram (una vez al día) que se ha roto el rango NY, o que a la hora límite no se ha roto."""
-    ahora = ahora or time.time()
-    RG_AVISADO.write_text(json.dumps({"t0": e["t0"]}), encoding="utf-8")    # se resuelve una vez al día, se mande o no
-    que = "sin romper" if e["fase"] == "nada" else f"{'COMPRA' if e['dir'] > 0 else 'VENTA'} a las {rango_ny._hora(e['rompe'])}"
-    cfg = config_telegram()
-    if not cfg:
-        return
-    motivo = ("desactivado en Ajustes" if not cfg.get("rango_ny", True) else "en pausa o fuera de horario" if en_silencio(cfg) else
-              "ya hace rato" if ahora - e.get("rompe", ahora) > PV_MARGEN_H * 3600 else None)
+    motivo = ("desactivado en Ajustes" if not cfg.get("rotura_ny10", True) else "en pausa o fuera de horario" if en_silencio(cfg) else
+              "ya hace rato" if ahora - e.get("rompe", ahora) > RN_MARGEN_H * 3600 else None)
     if motivo:
-        log(f"Rango NY: {que}, sin mandar ({motivo}).")
+        log(f"Rotura NY 10: {que}, sin mandar ({motivo}).")
         return
-    enviar(cfg, rango_ny.texto(e, desfase), html=True)
-    log(f"Rango NY enviado: {que}.")
+    enviar(cfg, rotura_ny10.texto(e, desfase), html=True)
+    log(f"Rotura NY 10 enviado: {que}.")
 
 
-def revisar_rango(ahora=None):
-    """Una mirada al rango NY. Devuelve los segundos que faltan para la siguiente.
+def revisar_rotura(ahora=None):
+    """Una mirada a Rotura NY 10. Devuelve los segundos que faltan para la siguiente.
     Al romperse, publica en el momento (la web no espera a la siguiente vela) y avisa por Telegram."""
     datos = ESTADO.get("datos") or {}
     d = datos.get("us100.json")
@@ -1122,44 +1087,44 @@ def revisar_rango(ahora=None):
         return 30
     ahora = ahora or time.time()
     desfase = int(d["desfase_servidor_h"]) * 3600
-    h = rango_ny.horas(desfase, ahora)
+    h = rotura_ny10.horas(desfase, ahora)
     if not h or ahora > h["hasta"] + 3600:
         return 300
     if ahora < h["fin"]:
         return min(300, max(1, h["fin"] + 2 - ahora))
     try:
-        if json.loads(RG_AVISADO.read_text(encoding="utf-8")).get("t0") == h["fin"]:
+        if json.loads(RN_AVISADO.read_text(encoding="utf-8")).get("t0") == h["fin"]:
             return 300
     except Exception:
         pass
     with MT5_LOCK:
         conectar()
         try:
-            e = rango_ny.leer(mt5, d["simbolo"], desfase, ahora)
+            e = rotura_ny10.leer(mt5, d["simbolo"], desfase, ahora)
         finally:
             mt5.shutdown()
     if not e or e["fase"] not in ("roto", "nada"):
-        return RG_CADA
+        return RN_CADA
     try:
-        avisar_rango(e, desfase, ahora)
+        avisar_rotura(e, desfase, ahora)
     finally:
-        d = (ESTADO.get("datos") or datos)["us100.json"]     # las velas más recientes, con el rango de ahora
-        d["rango"] = e
+        d = (ESTADO.get("datos") or datos)["us100.json"]     # las velas más recientes, con la rotura de ahora
+        d["rn10"] = e
         publicar({"us100.json": d})
     return 300
 
 
-def vigilar_rango():
+def vigilar_rotura():
     """Hilo aparte: tu robot entra en cuanto se rompe el rango, así que aquí se mira cada pocos segundos."""
     ultimo = None
     while True:
         try:
-            espera, ultimo = revisar_rango(), None
+            espera, ultimo = revisar_rotura(), None
         except Exception as e:
             espera = 30
             if str(e) != ultimo:                             # el mismo error seguido (MT5 cerrado...) se apunta una vez
                 ultimo = str(e)
-                log(f"Rango NY: {e}")
+                log(f"Rotura NY 10: {e}")
         time.sleep(espera)
 
 
@@ -1559,14 +1524,10 @@ def cierre_del_dia(prueba=False, ver=False):
     if avisos is None:
         avisos = AVISOS_POR_DEFECTO
     try:
-        pv = primera_vela.estado(datos["us100.json"], time.time()) if datos and dt.date.today().weekday() < 5 else None
-    except Exception:
-        pv = None
-    try:
         eventos = calendario()
     except Exception:
         eventos = _calendario.get("eventos") or []
-    texto = cierre_dia.informe(lista_cuentas(fotos), historial, datos, avisos, alineaciones_de_hoy(), pv,
+    texto = cierre_dia.informe(lista_cuentas(fotos), historial, datos, avisos, alineaciones_de_hoy(),
                                eventos, PAIS, en_espanol, PANEL)
     if ver:
         print(ad.sin_formato(texto))
@@ -1831,7 +1792,7 @@ def bucle():
     bot.arrancar(sys.modules[__name__])   # órdenes del bot de Telegram (/estado, /precio...), en otro hilo
     threading.Thread(target=vigilar_posiciones, name="posiciones", daemon=True).start()
     threading.Thread(target=vigilar_avisos_mt5, name="avisos_mt5", daemon=True).start()
-    threading.Thread(target=vigilar_rango, name="rango_ny", daemon=True).start()
+    threading.Thread(target=vigilar_rotura, name="rotura_ny10", daemon=True).start()
     ultima_huella, ultima_pub, fallos = None, 0, 0
     while True:
         guardia = vigilante(180)
@@ -1879,10 +1840,6 @@ def bucle():
                 avisar_zonas(datos)          # el precio llega a una zona clave de soporte o resistencia
             except Exception as e:
                 log(f"Telegram (zona clave): {e}")
-            try:
-                avisar_primera_vela(datos)   # después de publicar: la web ya tiene la vela cuando llega el aviso
-            except Exception as e:
-                log(f"Telegram (primera vela NY): {e}")
             try:
                 quizas_cierre()              # el cierre del día, a su hora (con las velas recién leídas)
             except Exception as e:

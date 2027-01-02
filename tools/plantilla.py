@@ -14,7 +14,7 @@ import html
 import re
 
 # Emoji de cada tipo de aviso (el primero del mensaje)
-SENAL, NO_OPERADA, SEMAFORO, ZONA, SQUEEZE, VWAP, LECTOR, PRIMERA_VELA, RANGO = "⚡", "⏸️", "🚦", "🧱", "🌀", "🟣", "🕯️", "🗽", "📐"
+SENAL, NO_OPERADA, SEMAFORO, ZONA, SQUEEZE, VWAP, LECTOR, ROTURA = "⚡", "⏸️", "🚦", "🧱", "🌀", "🟣", "🕯️", "📐"
 ABIERTA, GANADA, PERDIDA, A_CERO, PARCIAL = "📥", "✅", "❌", "⚖️", "✂️"
 GESTION, TRAILING, FTMO, OBJETIVO = "🛡️", "🚀", "🚨", "🏆"
 NOTICIA, VIGILANTE, PUENTE, PRUEBA, OTRO = "📰", "👁️", "🔌", "🔔", "📲"
@@ -28,8 +28,7 @@ LEYENDA = [
     (SQUEEZE, "Squeeze (SQZ+ADX)"),
     (VWAP, "VWAP"),
     (LECTOR, "Lector de velas"),
-    (PRIMERA_VELA, "Primera vela NY"),
-    (RANGO, "Rango NY"),
+    (ROTURA, "Rotura NY 10"),
     (ABIERTA, "Operación abierta"),
     (f"{GANADA} {PERDIDA} {A_CERO}", "Operación cerrada: ganada, perdida o a cero"),
     (PARCIAL, "Cierre parcial"),

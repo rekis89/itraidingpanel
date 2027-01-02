@@ -5,7 +5,7 @@ Junta en un solo mensaje:
   - cada cuenta: resultado del día (cerradas + flotante, desde las 0:00 de Praga como FTMO), las operaciones
     cerradas hoy con su robot, lo que queda abierto y cómo vas con los límites de FTMO;
   - las señales de hoy de tus avisos (las mismas que te habrían llegado), las alineaciones del semáforo
-    y la decisión de la primera vela NY;
+    y lo que hizo tu robot Rotura NY 10;
   - los eventos de alto impacto de mañana.
 Solo da forma al texto: los datos los recoge mt5_puente.py.
 """
@@ -105,29 +105,18 @@ def bloque_senales(datos, avisos, desde):
     return lineas
 
 
-def bloque_pv(e):
-    if not e or e.get("fase") == "espera":
+def bloque_rotura(datos, hoy):
+    """Rotura NY 10 hoy (lo que calcula rotura_ny10.py), si ya se ha resuelto."""
+    e = ((datos or {}).get("us100.json") or {}).get("rn10")
+    if not e or dt.date.fromtimestamp(e["t0"]) != hoy or e["fase"] not in ("roto", "nada", "festivo"):
         return None
-    if e["fase"] == "sin_vela":
-        return "🕞 Primera vela NY: hoy no hubo vela de las 9:30 (festivo en EE. UU.)"
-    if e["fase"] != "hecha":
-        return None
-    lado = "COMPRA" if e["dir"] > 0 else "VENTA" if e["dir"] < 0 else "nada"
-    if e.get("fuerte"):
-        return (f"🕞 Primera vela NY: <b>{lado} fuerte</b> ({pos.num(e['fuerza'])} ATR) · stop {pos.num(e['stop'])}"
-                " · el robot la opera")
-    return f"🕞 Primera vela NY: {lado.lower()} floja ({pos.num(e['fuerza'])} ATR) · hoy no se operó"
-
-
-def bloque_rango(datos, hoy):
-    """El rango NY de hoy (lo que calcula rango_ny.py), si ya se ha resuelto."""
-    e = ((datos or {}).get("us100.json") or {}).get("rango")
-    if not e or dt.date.fromtimestamp(e["t0"]) != hoy or e["fase"] not in ("roto", "nada"):
-        return None
+    if e["fase"] == "festivo":
+        return "📐 Rotura NY 10: hoy no operó (festivo o media sesión en EE. UU.)"
     if e["fase"] == "nada":
-        return "📐 Rango NY: no se rompió · hoy no se operó"
-    fin = {"stop": "saltó el stop", "hora": "cerró a su hora"}.get(e["fin"], "en curso")
-    return (f"📐 Rango NY: <b>{'COMPRA' if e['dir'] > 0 else 'VENTA'}</b> a las {_hora(e['rompe'])} · stop {pos.num(e['stop'])}"
+        return "📐 Rotura NY 10: no se rompió el rango · hoy no se operó"
+    fin = {"stop": f"cerró en el stop a las {_hora(e['sale'])}", "hora": "cerró a su hora"}[e["fin"]] if e["fin"] else \
+        f"en curso · stop {pos.num(e['stop'])}"
+    return (f"📐 Rotura NY 10: <b>{'COMPRA' if e['dir'] > 0 else 'VENTA'}</b> a las {_hora(e['rompe'])}"
             f" · {fin} ({pos.num(e['r'], 1).replace('-', '−')} R)")
 
 
@@ -151,12 +140,12 @@ def bloque_manana(eventos, manana, pais, traducir):
     return ["• Ninguno de alto impacto. Día tranquilo de noticias."]
 
 
-def informe(fotos, historial, datos, avisos, alineaciones, pv, eventos, pais, traducir, panel, ahora=None):
+def informe(fotos, historial, datos, avisos, alineaciones, eventos, pais, traducir, panel, ahora=None):
     """Mensaje del cierre del día (HTML de Telegram).
 
     fotos: [foto de cada cuenta] (lista_cuentas) · historial: {id: {"ops": [...]}} o None
     datos: velas del puente · avisos: {símbolo: {tipos, temporalidades}} · alineaciones: [(ts, nombre, 'buy'/'sell')]
-    pv: estado de la primera vela NY de hoy (o None) · eventos: calendario de la semana."""
+    eventos: calendario de la semana."""
     ahora = ahora or dt.datetime.now()
     hoy = ahora.date()
     inicio = pos.medianoche_praga(ahora.timestamp())   # el día de FTMO (0:00 en España)
@@ -175,12 +164,9 @@ def informe(fotos, historial, datos, avisos, alineaciones, pv, eventos, pais, tr
         mercado.append("🧭 <b>Alineaciones del semáforo</b>")
         mercado += [f"• {_hora(ts)} {'🟢' if v == 'buy' else '🔴'} {html.escape(n)} {'al alza ▲' if v == 'buy' else 'a la baja ▼'}"
                     for ts, n, v in alineaciones]
-    linea_pv = bloque_pv(pv)
-    if linea_pv:
-        mercado.append(linea_pv)
-    linea_rg = bloque_rango(datos, hoy)
-    if linea_rg:
-        mercado.append(linea_rg)
+    rotura = bloque_rotura(datos, hoy)
+    if rotura:
+        mercado.append(rotura)
     if mercado:
         partes.append("\n".join(mercado))
 

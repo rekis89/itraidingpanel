@@ -402,8 +402,7 @@ def o_ajustes(cfg, arg):
     lineas.append("• Horario de los avisos: " + (f"de {h[0]} a {h[1]} h" if h else "siempre"))
     lineas.append("• Aviso si el puente falla: " + ("sí" if cfg.get("vigilar", True) else "no"))
     lineas.append("• Aviso al abrir y cerrar tus operaciones: " + ("sí" if cfg.get("posiciones", True) else "no"))
-    lineas.append("• Decisión de la primera vela NY: " + ("sí" if cfg.get("primera_vela", True) else "no"))
-    lineas.append("• Rotura del rango NY: " + ("sí" if cfg.get("rango_ny", True) else "no"))
+    lineas.append("• Rotura NY 10 (al romperse el rango): " + ("sí" if cfg.get("rotura_ny10", True) else "no"))
     lineas.append("• Límites de FTMO (70 % y 90 %) y objetivo: " + ("sí, a cualquier hora" if cfg.get("ftmo", True) else "no"))
     pun = cfg.get("puntuacion", P.PUN_POR_DEFECTO)
     lineas.append("• Al pasar a compra o venta: " + (
