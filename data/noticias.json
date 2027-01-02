@@ -1,34 +1,76 @@
 {
- "updated": "2027-01-02T16:32:05Z",
+ "updated": "2027-01-02T21:04:32Z",
  "source": "Google Noticias",
  "items": [
   {
-   "title": "Strategy acumuló más bitcoin en 2026, pero redujo su BTC por acción",
-   "source": "CriptoNoticias",
-   "link": "https://news.google.com/rss/articles/CBMikwFBVV95cUxPR2lfYXhHMFhCTUpGR01UVnNaQ0NCWkktaWdiM2RpVHh1bHlTSjJ6SW5tUUdEUTBlMnlMNVJlNVk0cFZ5M2FMblpULVpQRGZJdVlIV1NZOHMtTHlqZHpiTkl2V3dyVWdOa2Eyc0ZBNVkwQzBoMzVndGd2cTBIRzhaWktMby1YSXl5Y2Z1aDBqenU2WlU?oc=5",
-   "time": "2027-01-02T16:27:02Z",
+   "title": "Tim Draper reitera: bitcoin llegará a 250 000 dólares por hiperinflación",
+   "source": "Bitcoin News",
+   "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxPeXRoY3JBOGh4eGp0U3pvdmxJX3pfakJFZlpfOGM1dkRFYVpOc3FjQUdrcWFQNG0tUjVINURLdmlGaXppOUlZelBYbEkxUWUtbG9jWlRIN3hvY0VVQ3FSTEFUT3BWUDd1VWZUMEhQRXd3VE0xbFV5eTJSRGVmSHJxVkVEUlNsbEI2UUJuSWcwbWJSWjJMdWVmcHlKRnlQZFpsRHhHaDVvVUxaU3VqTUE?oc=5",
+   "time": "2027-01-02T20:48:43Z",
    "asset": "btc"
   },
   {
-   "title": "La mayor plataforma de criptomonedas de Irán suspendió los retiros mientras EE. UU. e Israel lanzaban ataques aéreos",
-   "source": "Cryptonews.net",
-   "link": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE5LcFRBTWZYMTFSQVlJSndqVUh5Y1c5Qm9SeEJlTjNBYkFGa2t0aU50SDJHQ0RiWTJPM1Rwb0NySGJTQ052VEVDSUxoa3RCYVBhbVBJcTVsS3pGMnM?oc=5",
-   "time": "2027-01-02T16:26:18Z",
+   "title": "Las exportaciones mineras cerraron 2026 en casi US$ 9.000 millones, pero preocupa la caída del precio del oro",
+   "source": "econojournal.com.ar",
+   "link": "https://news.google.com/rss/articles/CBMipAFBVV95cUxPWTgwbUhNUWZnQWlnZUExTTV1MVQ0MmhiMnhlc0daVENuc2o5U2pmZDhZc2dEZUg2U091UktROE43eHdUNm1QNXZUMFJsTmd3V1F3NDZVYUZaXzRYU3VuMGJoV3lYdTF5eEw0WWlSZ0p3dklsOHZiWElHeERCWlA5TVVYQzhEYVBhZXJTWmhWMm9wOU1aWnZucVJhRjM2Ym12bUYwLQ?oc=5",
+   "time": "2027-01-02T20:31:44Z",
+   "asset": "gold"
+  },
+  {
+   "title": "Bitcoin hoy: precio, cotización y variación del mercado al 2 de enero",
+   "source": "La Nación",
+   "link": "https://news.google.com/rss/articles/CBMivAFBVV95cUxOUGowVVI0VlltT21wamhacEFjRVFtXzJnaDlMNnUtX3hIeWtlRGs5WUtsTElYaUx5VWIwTjZvSGlVOFRrQVpvQ2dydktOSnVYdWtPNmZhTGJwMl9TNWpoUTQtME1xeUlOOEJDQlVpYlhEWXh0UmYtanVTTEtERF9pUnRpVmJJSEw4MHhJVVd3TmpYaW1iWEl6Y3FzY1E5NE1uX19WNWJ3YVBOOXlPc2dTdVV1RmROeEJBaFA5Vg?oc=5",
+   "time": "2027-01-02T20:00:00Z",
+   "asset": "btc"
+  },
+  {
+   "title": "El petróleo se dispara rumbo a los 100 dólares mientras el oro repunta y el bitcoin retrocede por la escalada en el Golfo",
+   "source": "Aurora Israel",
+   "link": "https://news.google.com/rss/articles/CBMiggFBVV95cUxOT1d4TmsySUhrUGhnX3JWRFVRamR1M1NvdnNXTnhDWjdnY2Y0SmdOX0p4U2dIWFBrMWhKR0pDemFtTkdSelVKQzhqU3BmNWhkcHZGY1pBcnBnS1B2dnVHT1ltS29tTjE2YnVScHhNTzRNeG9xOEpySFgtZVRsdC1HOTR3?oc=5",
+   "time": "2027-01-02T19:53:08Z",
+   "asset": "btc"
+  },
+  {
+   "title": "Trump, la guerra y Wall Street: cómo reaccionan los mercados ante las decisiones militares de Estados Unidos",
+   "source": "Revista Digital Minera REDIMIN",
+   "link": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxQajRVWUpFSWNCRzBVRkVScjlmMmtyaWhLVHl3dmpkWnV2eTM3X1Q0dWZfRUtuYXp6QjF2bWxOSkRKdl9RQWVEMTBMMVJ2ODRPbkFJbEFIOGN4OUpTQzl2bUN4RnhycXoxLWVoTFNBcnR3X0xXR3A3alhWLUhydTdSQWtObXpVUnE1TDlhcXlORW9SVHpUTjJMWnV3OVpaNVVPMlhhLTV4c0JYRTh6VGJ3YzVoOHpEOHkzdTVLSmg4Z1dCamQxVzdpQQ?oc=5",
+   "time": "2027-01-02T19:40:00Z",
+   "asset": "nasdaq"
+  },
+  {
+   "title": "1 BCH a VERIFED - de Bitcoin Cash a Verifed Tipo de cambio en vivo",
+   "source": "Bleap",
+   "link": "https://news.google.com/rss/articles/CBMidkFVX3lxTE1Ua1JXSUNCY0xYUXV0Z1A3RWYyVDhSSFFwSGhrQVNPUUQzMi02Yzdfel84N2xJUUpCZW5ZV2RGZ1pYUEdWYXV0dWVEc25BVVpRTkRIMHppZFhiYnJBdC1rMUV2V0F2Ry13TE9QdTd5WDBIblhmZlE?oc=5",
+   "time": "2027-01-02T19:33:29Z",
+   "asset": "btc"
+  },
+  {
+   "title": "Valor de las reservas de bitcoin de El Salvador cayó más de 41% en 2026",
+   "source": "Banca y Negocios",
+   "link": "https://news.google.com/rss/articles/CBMisgFBVV95cUxQWVVfTnFEdzYxaUU1cDQ3bHV0RFFONFE2QU9SSWg2VVFrSEcyNG1qTl8tMFBtNTB6ZEs5QU1HS3pGeHJGM1BjNV9WVnVWR1RZWGdkcTAwUWFxQi1sUDlUcERrSkswSWFyejRsaWVKdXZBTlNBSWZVOFZpWEFqQTNYY1ZsYVV1cFpGWldfYmhTNDVRSXBwZG1NbFZPa1R6QVFYLUljYktQR2EwOUVuMUNKeVZB?oc=5",
+   "time": "2027-01-02T19:32:22Z",
    "asset": "btc"
   },
   {
    "title": "La desaparición de cajeros automáticos de bitcoin en 2026: 12 327 menos",
    "source": "Bitcoin News",
    "link": "https://news.google.com/rss/articles/CBMirAFBVV95cUxPa3VweHR0VzJER0F4dXFNcE1HeW83bDFQNjhDY20yYUdjVmdGQUc1c3RiVm0tT1dtNkI3MGV4VEtZRklmRE96elF1aTM1cDkyaGNZQ2ZCOGZXYVo1RDJ2OER5Uzk2d0czNUtKWnFCNDdQd05EUzR1WW9iQjNvcnVraEFtREVyTUVYNll3amppNlRFcXRTSmZ1cllCd24zZy1wRDFfUlBaMEdmeXFx?oc=5",
-   "time": "2027-01-02T16:11:47Z",
+   "time": "2027-01-02T19:16:07Z",
    "asset": "btc"
   },
   {
-   "title": "El bitcoin cae 5 % por ataques en Irán y temor en mercados globales",
-   "source": "Bitcoin News",
-   "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxOcGVzZ3drRkNvSjVLN1JpVURsak1aa0ptOUVsWEM5ajctdEhHR21KVFA0OTU0T0dkT2duV0JIb2FwNXFvZlJOYkhkc0FpRzR4OThUWXdBeGx5a3NIREJnMG9pN1hvX09ReGpyVjZxbjBFcC1QRGdCTDhiQWtGMTBVV21zYkZTYmVjZGNkUll1UHE1RHh5d09PN3U3WktoQklBeGNfRjZ4VnNVU3hVcmc?oc=5",
-   "time": "2027-01-02T16:09:17Z",
-   "asset": "btc"
+   "title": "Balance definitivo 2026: así cerraron la BMV y Wall Street tras la última sesión del año",
+   "source": "Mi bolsillo",
+   "link": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxPVHlBdkxNWFpnNXpNa0VuaTNYZzhBcHY4RDBINThrYktab2NFa19WRFhMX0plaFdQOS1fRlNwdm9HbThoeEVYNHNKOFZieURyZWRaMlFDdkJQMmlDRjljT2pCUUlhZ3NYN3BLa2J1RTU4czFtcVVHZzhmUC1lbjFZLTU2ZHBkdGNPUjFYT2t1cXJJbldvTjJOTEI2Z2o4eThrZWhJa092ZXFPRTBZRVRhZGIyLVc2UXNnOHB2NDRkZHlXcndSNkwtRHNXTXowTnZXanZXOA?oc=5",
+   "time": "2027-01-02T17:20:00Z",
+   "asset": "nasdaq"
+  },
+  {
+   "title": "Terremoto financiero global: hackean la IA de Amazon, Trump choca con la Fed y giro en Wall Street",
+   "source": "Negocios.com",
+   "link": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxNLTJWNTZxYUtOY2xmd1B1b3dFVS1FYjAwOFF5VE5JcnV1YUQxTkdjcWxUMWZCSzJjeWhDUjdRdldQZzg3dUcxX3F2U2p5VkdpOGprNHhjOF9WQWpMQVFPLUlfbDFBcjZXQ01yWTRuUDNvSV9fc0NNOWQ1S1kwZ2hOX3o4c2pONHBJSEc2dW8tYjluZVJaRDkzaUZIWkNmcUo1anIyMXlKSzJWaEV5SUlWZXlmUzNiN2RlX0xrVklUR2lyWlQyd0w0TFo1NzZyVXo0dHpEeNIB2gFBVV95cUxOVk1XOGhwVHRfVjE5TEpmMHhGNnBUazZmMmxzeG4zSGszUDEtWnJBQkd5YTFDeWlQMmt0Mlp6bjVXWEJYYlg0ZC1DaFAxSks3anBXZE5uRWR0eEQtZ3g1Z2lETTVwZEtmX1NJQkRoblFWTGx5alFyb01GbGxDZVRCSWZfNTg4MFp5MGdQOXFjeW1WTFpYUVNtWk82b2pZQjA0Mkp4eGwzQV9pdzRFQzRwd09ZRVZNTXU1ZUt0TGp6N2hOWEYzNDhEdE9CbWEzVG04QzRfamhiSDY2Zw?oc=5",
+   "time": "2027-01-02T16:16:18Z",
+   "asset": "nasdaq"
   },
   {
    "title": "Wall Street cierra 2026 en positivo en un año marcado por la guerra y la IA",
@@ -38,18 +80,11 @@
    "asset": "nasdaq"
   },
   {
-   "title": "Bitcoin hoy: precio, cotización y variación del mercado al 2 de enero",
-   "source": "La Nación",
-   "link": "https://news.google.com/rss/articles/CBMivAFBVV95cUxOUGowVVI0VlltT21wamhacEFjRVFtXzJnaDlMNnUtX3hIeWtlRGs5WUtsTElYaUx5VWIwTjZvSGlVOFRrQVpvQ2dydktOSnVYdWtPNmZhTGJwMl9TNWpoUTQtME1xeUlOOEJDQlVpYlhEWXh0UmYtanVTTEtERF9pUnRpVmJJSEw4MHhJVVd3TmpYaW1iWEl6Y3FzY1E5NE1uX19WNWJ3YVBOOXlPc2dTdVV1RmROeEJBaFA5Vg?oc=5",
-   "time": "2027-01-02T16:00:00Z",
-   "asset": "btc"
-  },
-  {
-   "title": "Por qué Arthur Hayes acaba de vender todas sus criptomonedas, 25 días después de haber recomprado",
-   "source": "BeInCrypto",
-   "link": "https://news.google.com/rss/articles/CBMifEFVX3lxTE9uOXFtVlVld0ZBak5SdUt6UktFT2hOUm5EZVIxU0JfS2FPdlVpU1BhdlhkeXVSZGZveDRYTEZSQUVXZ0lCMW5aQ19wVk81Ym1qVGZOSnloYlhTWFZsNDdxb0xNRlZvbEwzNmlmQlI0VWRWRVlISE82enNwWE4?oc=5",
-   "time": "2027-01-02T15:49:00Z",
-   "asset": "btc"
+   "title": "Los precios del oro hoy, 3 de enero de 2027, se encuentran en un estado de hibernación; el oro y la plata han perdido su brillo, pero ¿volverán a resplandecer en 2027?",
+   "source": "Vietnam.vn",
+   "link": "https://news.google.com/rss/articles/CBMitgFBVV95cUxNVS1OeU84dWFLaUZ0blVKWi1zZkJVamhRNVpQZm5hZjZJQVN0dERuZTVTMmJCZEs5YWt4U1IzNTIwQ05iZlotWURtT2dVUERwYlFCdzlTWnR0SUFua2p5QThCbm5lX0Z2MTY2Q2gtX0lEN0E1MUlPMjlKV05pZ0RHaWVyaXR3aVRmeWNkZ29tNUxmcVdFUGtHRG1YZDYyOFp2eUgxN2F2dkxDLUFpZkRtbkNjUXdKdw?oc=5",
+   "time": "2027-01-02T15:50:17Z",
+   "asset": "gold"
   },
   {
    "title": "Robo en una tienda de metales preciosos de Shibuya",
@@ -62,8 +97,15 @@
    "title": "WALL STREET CIERRA 2026 CON PÉRDIDAS EN SU ÚLTIMA JORNADA, PERO CONSERVA GANANCIAS ANUALES",
    "source": "El Heraldo de San Luis Potosí.",
    "link": "https://news.google.com/rss/articles/CBMizgFBVV95cUxPQ2dMVUwwbzU3SUp1S1JydHNORVB2TjZ5SWk0QkVDcGVrbW93R2JEYTRjUHVweWY0ZWZZYXlZbEFlMW54Skc5MFFuUVBocFEyakl5N1RZb0lvTGg1QU9KTGc3YWgxVVJVWFNXMnJ3WjdNR1FTck5hcTRhMlRIYkppMzBndnlGREUtc1VhT1JxNkVVR3JOaElsbHp1NzF1OElpWE5DX2IyczUycEVBbWM2LUlqSmhJV1hkVU15WnhkMHlQd3BjSVNiQnh2eEowUQ?oc=5",
-   "time": "2027-01-02T14:27:15Z",
+   "time": "2027-01-02T14:28:32Z",
    "asset": "nasdaq"
+  },
+  {
+   "title": "Enero y el oro: ¿Un mes mágico pese a las dudas del mercado?",
+   "source": "Negocios.com",
+   "link": "https://news.google.com/rss/articles/CBMioAFBVV95cUxQZVVxTWd3eEh0dzlEVkZid3MtX1BUcFpDcjd2V01XZ2dtbGMwYUJRSVAzdjNDNDRxQ0ZOMzVxUVV6UWk0a1Y1Yk0tNkEyMXU5SFMxTmRNV2toSklFRlRqRzFiOXhQZ2M5b2V6VWs2WXhlX0F5T2JUd1ZXX09UZURLcGFia2RmX3ZNVi1nTW9qZzdxUFFqR3pxV0ptT2lKcEpF0gGmAUFVX3lxTE1WYUM4N1g0T0RBUUtHNUlCajZ2N21TWnp4YzRuSnVJNzdDR0x0T3NTeWtZUVZyQjZLZ056cG1xR2F4VUZHZUthLTJSYTYyV3pscHRDbVNaaTZDRnBRdHVTRHh6LU45MHkxREs2WmgxcmNudG5rYllWdjFPanQxMDhmWVhrRkpIMGdKOHczOFFoTHdLbWNlYVV0Umw5VVJxTzFtSURSN0E?oc=5",
+   "time": "2027-01-02T13:49:52Z",
+   "asset": "gold"
   },
   {
    "title": "El oro podría volver a repuntar en 2027, pero probablemente no alcanzará máximos históricos",
@@ -84,48 +126,6 @@
    "source": "FinanceFeeds",
    "link": "https://news.google.com/rss/articles/CBMihAFBVV95cUxOcGpEWFluclRlWEV3VENNODZIWm5sQnlnN24wODRpaVFmX2YwX3VzY3d2OHBQbTFEc0s0d1BZcU5WenlfcEhPXzhpRWpLMkRsNFZhUlZoMDRydWk0TnkxNklIWnkzUTlFemc5MkVNS0tnSVJkRFJIRGVUWmVPVVQwR2hpUHA?oc=5",
    "time": "2027-01-02T09:55:02Z",
-   "asset": "gold"
-  },
-  {
-   "title": "Dow Jones, S&P 500 y Nasdaq 100: La previsión para 2027 apunta a ganancias pese a las subidas de tipos de la Fed",
-   "source": "FXEmpire",
-   "link": "https://news.google.com/rss/articles/CBMi7wFBVV95cUxQbEtOYWRucTZpUjhISnBNUkd2SWFTOTR1UjZkMElmM1hSZUlMbmMzM2dRaEFCZU5GZ3JUTmdON0xlMlhkRXlNUnBGRUhhSVlMLVlFWmN5WC0zTHlKVWI0OUM4cWJSWHB2V3U1QkEtdFJMQ183V1hMOHh3aVk1aTBRSnpsMzJHZHBaV1QyaDBmNlE5X3AwN0lzRUI5b2VMeEFlUDA5NF9DdGhBOEFUNGVmRm5hOTFGSFpfVXo4bzJESFg3Q1dlMVpSZ2ltZjR3RUNKUjd3M21EWU5kQzNmVHMyM2NzbGt4WGhNY1c5RDltbw?oc=5",
-   "time": "2027-01-02T06:08:19Z",
-   "asset": "nasdaq"
-  },
-  {
-   "title": "1 SPL a XAUT - de USD1 a Tether Gold Tipo de cambio en vivo",
-   "source": "Bleap",
-   "link": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE8wUTdYN0dqdzdVa3ZReTg1TFoxTTlQRjlaNjRfTjRhMG51QnR2ejBlZ2dKbHdWeFBPT3k3YWt5cWZRS3pPSGJxdTRKUS1LVDdnYkZMeW8zdkV6bl83MFJsajVGaURCUQ?oc=5",
-   "time": "2027-01-02T06:01:03Z",
-   "asset": "gold"
-  },
-  {
-   "title": "Los analistas coinciden: el oro y el petróleo se preparan para un cambio de ciclo en 2027",
-   "source": "Líder Actual",
-   "link": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxOYThHODhhVk1tbFhtaURJWWx1LU0xMXZjUktpak5HQjZXQ3YyS1QwZU1STEdDNWdlY2FuNTdkOFhDcHVHYXA2YkpmMHdMM2haNm51UDUxbnkxWXRxYmhiakRzaGNKbE9HaTR0TXFRVG1PYkZFM1RoaVcwOEVMbnhiRFctekhURjZQUmxUZC15cTBYQ25JTVdiODhSaWZqRE5sZzZkZ0pSRWpwX0FIUmpHb191V1ozdGpKLWVOOGNNNThQMzR0Tlp4MEc1X3N4Z3M4TzQzNUdFTEJEZw?oc=5",
-   "time": "2027-01-02T05:30:00Z",
-   "asset": "gold"
-  },
-  {
-   "title": "El riesgo país subió 40% en 2026 y la mayoría de las acciones argentinas perdió en Wall Street",
-   "source": "radio master lujan",
-   "link": "https://news.google.com/rss/articles/CBMixAFBVV95cUxPUWt5bHJPaFJ1eUgtNUNuazRiMnpVX0VPeTZjQ2dUZzhzT0tuZ1pCZS1pSGxmSnY2dUpYVFlrRXRxNkpoYzk1Ry1wTVNnd3NWZjFKNzdiNGg4bDdDSGxtLXVaSnJHYjlka1U2cFV3NlItUU03TUZ4Sko0dk9jaUZhUmJsZ2V2ejRjWjVGeG0tdEQwSWp0NTREeVVDMkpjN3NTX2RXeHl2dXphTnpJTkl5V1pfR0llNDVxakhYaWNDRnI5eEtG?oc=5",
-   "time": "2027-01-02T05:00:50Z",
-   "asset": "nasdaq"
-  },
-  {
-   "title": "La sed de capital en Wall Street está a punto de intensificarse aún más",
-   "source": "El Confidencial",
-   "link": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxNRlJQaldyNHViTFpLM3kzNEl2b3hlQTR6cE0ybnEtSW8td1lGYnhqZHp3OElhT0F5MFVCWG9MbElfcDl2MEpVRnVicnpsejgtaU1YSFU2TG5iMkdYdnkzTExIeHBoQlkwSmZTdk5DSTM5d19tY1hhMXplV1pWMFVBTTI2OGE3dkMxTHZiRm9YcFdKemt2MjF0bVl4OGRfN2dULVE2anhKVmlPQ3NnT3RsOWI1dGhJVFJDYlRZS2hQMVlzQ2M?oc=5",
-   "time": "2027-01-02T04:00:00Z",
-   "asset": "nasdaq"
-  },
-  {
-   "title": "Precio del oro hoy, 2 de enero de 2027: Se dispara en casi medio millón de dongs.",
-   "source": "Vietnam.vn",
-   "link": "https://news.google.com/rss/articles/CBMihgFBVV95cUxQZ3RxRUwtT3ZqZVhPRjdlMkQ5SmZkRkRnTWh1ejJlb2FlLTJrcW84emNGU1Jnb3R6Y3VtNFJOcm96QVZIOVlRRTdMOTYtcGdYQ0pWVjJuN0pCTE5JLV8zWE9ZREJiaUN4bWptZ2x1LWkxU3dyc2l5dW1vbnViN3BUWkI5WEk2UQ?oc=5",
-   "time": "2027-01-02T02:41:00Z",
    "asset": "gold"
   }
  ]
